@@ -1075,6 +1075,13 @@
     "finalized": "{{title}} is set",
     "setTime": "Set the time",
     "hold": "Tentative: {{title}}",
-    "holdLabel": "Tentative hold for {{title}}, {{time}}"
+    "holdLabel": "Tentative hold for {{title}}, {{time}}",
+    "dragRow": "Draggable time",
+    "dragLabel": "Drag {{time}}: Space to pick up, arrows to move, Space to drop",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "busyCount_one": "{{count}} person busy",
+    "busyCount_other": "{{count}} people busy",
+    "gridHint": "Click a free half hour in the week to add a time there. Hatched: someone is busy."
   }
 }

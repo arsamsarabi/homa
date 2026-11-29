@@ -746,6 +746,11 @@
               "minLength": 1
             },
             "maxItems": 50
+          },
+          "exceptPollId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leave this poll's own tentative holds out (for the poll's editor)"
           }
         },
         "required": [

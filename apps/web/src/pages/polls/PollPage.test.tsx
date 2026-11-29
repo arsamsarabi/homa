@@ -57,11 +57,12 @@ describe('poll page', () => {
       return user(url, req);
     });
     const cannot = await screen.findByRole('list', { name: "Can't make it" });
-    await waitFor(() => expect(within(cannot).getByText(/Sat, Dec 7/)).toBeTruthy());
+    await waitFor(() => expect(within(cannot).getByText(/Sat, Dec 7/, { selector: 'p' })).toBeTruthy());
     expect(within(cannot).getByText('Busy in your calendar')).toBeTruthy();
 
     const unranked = screen.getByRole('list', { name: 'Not ranked yet' });
-    const row = (d: RegExp): HTMLElement => within(unranked).getByText(d).closest('li') as HTMLElement;
+    const row = (d: RegExp): HTMLElement =>
+      within(unranked).getByText(d, { selector: 'p' }).closest('li') as HTMLElement;
     const [tue, fri] = [row(/Tue, Dec 10/), row(/Fri, Dec 6/)];
     fireEvent.click(within(tue).getByRole('button', { name: 'Rank' }));
     fireEvent.click(within(fri).getByRole('button', { name: 'Rank' }));

@@ -54,3 +54,40 @@ export function move(b: Ballot, id: string, by: -1 | 1): Ballot {
   [ranked[i], ranked[j]] = [ranked[j] as string, ranked[i] as string];
   return { ...b, ranked };
 }
+
+export type BallotGroup = keyof Ballot;
+
+/** Puts a slot into `group` at `index` (a drag's drop), taking it out of wherever it was. */
+export function drop(b: Ballot, id: string, group: BallotGroup, index: number): Ballot {
+  const r = without(b, id);
+  const list = [...r[group]];
+  list.splice(Math.max(0, Math.min(index, list.length)), 0, id);
+  return { ...r, [group]: list };
+}
+
+/** The editor's week grid: 07:00 to 23:00 in half hours. */
+export const GRID = { fromMinute: 7 * 60, toMinute: 23 * 60, step: 30 } as const;
+
+/**
+ * Who is busy in each half hour of a week, keyed by "day:minute" (day 0–6 from `days[0]`). `days`
+ * are wall dates in `tz`; `busy` intervals are instants.
+ */
+export function busyCells(
+  days: readonly Date[],
+  tz: string,
+  busy: readonly { userId: string; busy: readonly { start: string; end: string }[] }[],
+  toInstant: (wall: Date, tz: string) => Date,
+): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  days.forEach((day, d) => {
+    for (let m = GRID.fromMinute; m < GRID.toMinute; m += GRID.step) {
+      const from = toInstant(new Date(day.getTime() + m * 60_000), tz).getTime();
+      const to = from + GRID.step * 60_000;
+      const who = busy
+        .filter((p) => p.busy.some((b) => new Date(b.start).getTime() < to && new Date(b.end).getTime() > from))
+        .map((p) => p.userId);
+      if (who.length) out.set(`${d}:${m}`, who);
+    }
+  });
+  return out;
+}

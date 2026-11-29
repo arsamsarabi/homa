@@ -70,7 +70,7 @@ export const signedInWith =
             ? json({ items: [], unread: 0 })
             : url.pathname === '/api/notification-channels'
               ? json({ items: [], email: false })
-              : ['/api/people', '/api/circles', '/api/invites'].includes(url.pathname)
+              : ['/api/people', '/api/circles', '/api/invites', '/api/holds'].includes(url.pathname)
                 ? json([])
                 : json({ error: `unexpected ${url.pathname}` }, 404);
 

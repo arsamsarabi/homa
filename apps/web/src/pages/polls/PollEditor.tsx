@@ -31,6 +31,7 @@ import { travelDuration } from '@/services/event-form';
 import { slotLabel } from '@/services/polls';
 import { instantOf, wallOf } from '@/services/zones';
 import { useAnnouncer } from '@/stores';
+import { SlotGrid } from './SlotGrid';
 import { SuggestTimes } from './SuggestTimes';
 
 const LENGTHS = [30, 60, 90, 120, 180] as const;
@@ -317,6 +318,17 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
                 onAdd={(starts: string[]): void => starts.forEach(addSlot)}
               />
             </Group>
+            <Text size="xs" c="dimmed">
+              {t('polls.gridHint')}
+            </Text>
+            <SlotGrid
+              durationMinutes={duration}
+              tz={zone}
+              slots={slots}
+              people={chosen.map((x) => x.userId)}
+              pollId={poll?.id}
+              onAdd={addSlot}
+            />
             <Stack
               gap={4}
               component="ul"

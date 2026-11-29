@@ -6,6 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { z } from 'zod';
 import { homaClient, unwrap } from '@/api';
 import { calendarKeys } from '@/hooks/calendar';
 import {
@@ -63,6 +64,37 @@ export const useHolds = (from: Date, to: Date): UseQueryResult<Hold[]> =>
           homaClient.GET('/holds', { params: { query: { from: from.toISOString(), to: to.toISOString() } } }),
         ),
       ),
+  });
+
+export type PersonBusy = { userId: string; shared: boolean; busy: { start: string; end: string }[] };
+const AvailabilitySchema = z.object({
+  people: z.array(
+    z.object({
+      userId: z.string(),
+      shared: z.boolean(),
+      busy: z.array(z.object({ start: z.string(), end: z.string() })),
+    }),
+  ),
+});
+
+/** Busy time for these people in [from, to), as far as you can see it; a poll's own holds left out. */
+export const usePeopleBusy = (
+  from: Date,
+  to: Date,
+  userIds: readonly string[],
+  exceptPollId?: string,
+): UseQueryResult<PersonBusy[]> =>
+  useQuery({
+    queryKey: ['availability', from.toISOString(), to.toISOString(), [...userIds].sort(), exceptPollId ?? null],
+    enabled: userIds.length > 0,
+    queryFn: async (): Promise<PersonBusy[]> =>
+      AvailabilitySchema.parse(
+        await unwrap(
+          homaClient.POST('/availability', {
+            body: { from: from.toISOString(), to: to.toISOString(), userIds: [...userIds], exceptPollId },
+          }),
+        ),
+      ).people,
   });
 
 export type PollFields = {

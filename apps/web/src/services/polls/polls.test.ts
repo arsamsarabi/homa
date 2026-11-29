@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Poll } from '@/schemas';
-import { cannot, move, rank, slotLabel, startBallot, unrank } from './polls';
+import { busyCells, cannot, drop, move, rank, slotLabel, startBallot, unrank } from './polls';
 
 const poll = (responded: boolean, ranked: string[] = [], no: string[] = []): Poll =>
   ({
@@ -34,4 +34,23 @@ test('rows move between the groups and within the order', () => {
   b = cannot(b, 'b');
   expect(b).toEqual({ ranked: ['a'], unranked: ['c'], cannot: ['b'] });
   expect(unrank(b, 'b').unranked).toEqual(['c', 'b']);
+});
+
+test('a drop puts the slot at its place in the group it lands in', () => {
+  const b = { ranked: ['a', 'b'], unranked: ['c'], cannot: [] };
+  expect(drop(b, 'c', 'ranked', 1)).toEqual({ ranked: ['a', 'c', 'b'], unranked: [], cannot: [] });
+  expect(drop(b, 'a', 'ranked', 1)).toEqual({ ranked: ['b', 'a'], unranked: ['c'], cannot: [] });
+  expect(drop(b, 'b', 'cannot', 9)).toEqual({ ranked: ['a'], unranked: ['c'], cannot: ['b'] });
+});
+
+test('busy cells mark the half hours someone is busy', () => {
+  const monday = new Date('2030-12-02T00:00:00Z');
+  const cells = busyCells(
+    [monday],
+    'UTC',
+    [{ userId: 'sam', busy: [{ start: '2030-12-02T09:10:00Z', end: '2030-12-02T10:00:00Z' }] }],
+    (wall: Date): Date => wall,
+  );
+  expect([...cells.keys()]).toEqual(['0:540', '0:570']);
+  expect(cells.get('0:540')).toEqual(['sam']);
 });
