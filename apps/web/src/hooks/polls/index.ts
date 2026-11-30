@@ -1,8 +1,10 @@
 export { type GuestMutations, guestPollKey, useGuestMutations, useGuestPoll, useJoinPoll } from './useGuestPoll';
+export { type GuestLinkArgs, type ShareLink, shareLinkKey, useGuestLink, useShareLink } from './usePollLinks';
 export {
   type PersonBusy,
   type PollFields,
   type PollMutations,
+  type PollPerson,
   type PollView,
   pollKeys,
   type SuggestFields,

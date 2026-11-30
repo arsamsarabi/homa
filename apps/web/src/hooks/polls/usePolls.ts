@@ -97,6 +97,12 @@ export const usePeopleBusy = (
       ).people,
   });
 
+/** Someone in a poll besides you: a member, a new guest by email, or a guest already in it. */
+export type PollPerson =
+  | { userId: string; required: boolean }
+  | { email: string; required: boolean }
+  | { guestId: string; required: boolean };
+
 export type PollFields = {
   title: string;
   description: string | null;
@@ -104,7 +110,7 @@ export type PollFields = {
   durationMinutes: number;
   tz: string;
   slots: string[];
-  people: { userId: string; required: boolean }[];
+  people: PollPerson[];
   deadline: string | null;
   quorum: number | null;
   holds: boolean;

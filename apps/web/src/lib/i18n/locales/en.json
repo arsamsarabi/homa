@@ -1082,7 +1082,17 @@
     "nextWeek": "Next week",
     "busyCount_one": "{{count}} person busy",
     "busyCount_other": "{{count}} people busy",
-    "gridHint": "Click a free half hour in the week to add a time there. Hatched: someone is busy."
+    "gridHint": "Click a free half hour in the week to add a time there. Hatched: someone is busy.",
+    "inviteEmail": "Invite {{email}} by email",
+    "guest": "guest",
+    "copy": "Copy",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "newLink": "New link",
+    "newLinkHint": "The old link stops working.",
+    "shareLink": "Share link",
+    "shareHint": "Anyone with this link can join as a guest.",
+    "noEmail": "Email isn't set up on this Homa. Copy each link and send it yourself."
   },
   "guestPoll": {
     "namePrompt": "What's your name?",

@@ -1,4 +1,4 @@
-import { Button, Table, Text, Title } from '@mantine/core';
+import { Badge, Button, Table, Text, Title } from '@mantine/core';
 import { IconStarFilled } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -112,7 +112,14 @@ export function PollResults({ poll, onPick }: PollResultsProps): JSX.Element {
               const busy = new Set(poll.busy?.find((b) => b.participantId === x.id)?.slotIds ?? []);
               return (
                 <Table.Tr key={x.id}>
-                  <Table.Th scope="row">{required(x.id) ? t('polls.requiredName', { name: x.name }) : x.name}</Table.Th>
+                  <Table.Th scope="row">
+                    {required(x.id) ? t('polls.requiredName', { name: x.name }) : x.name}
+                    {x.guest && (
+                      <Badge ms="xs" size="xs" variant="light" color="gray">
+                        {t('polls.guest')}
+                      </Badge>
+                    )}
+                  </Table.Th>
                   {poll.slots.map((s) => {
                     const n = a?.ranked.indexOf(s.id) ?? -1;
                     return (
