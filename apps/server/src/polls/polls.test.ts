@@ -290,7 +290,7 @@ describe.skipIf(!testDatabaseUrl)('polls', () => {
     ]);
   });
 
-  test('a guest shows up as one, emailed only to the organizer, and survives a change of people', async () => {
+  test('a guest shows up as one, emailed only to the organizer, and kept when listed in a change of people', async () => {
     const p = await opened();
     const [guest] = await repo.setGuests(t.db, p.id, [], [{ email: 'cy@example.org', required: false }]);
     const seen = (await call('GET', `/polls/${p.id}`)).body as unknown as Poll;
@@ -303,7 +303,9 @@ describe.skipIf(!testDatabaseUrl)('polls', () => {
     });
     const asBob = (await call('GET', `/polls/${p.id}`, undefined, users.bob.cookie)).body as unknown as Poll;
     expect(asBob.participants.find((x) => x.id === guest?.id)?.email).toBeNull();
-    const res = await call('PATCH', `/polls/${p.id}`, { people: [{ userId: users.eve.id, required: false }] });
+    const res = await call('PATCH', `/polls/${p.id}`, {
+      people: [{ userId: users.eve.id, required: false }, { guestId: guest?.id }],
+    });
     expect(res.status).toBe(200);
     const after = res.body as unknown as Poll;
     expect(after.participants.map((x) => x.name).sort()).toEqual(['ada', 'cy', 'eve']);

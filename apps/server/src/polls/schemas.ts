@@ -8,6 +8,7 @@ const When = z.iso.datetime({ offset: true }).transform((v) => new Date(v));
 const Hhmm = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/, 'a time like 18:30');
 
 export const Id = z.object({ id: z.uuid() });
+export const ParticipantParam = z.object({ id: z.uuid(), pid: z.uuid() });
 
 const Person = z.object({ id: z.string(), name: z.string() });
 
@@ -98,7 +99,19 @@ export const PollSummary = z
 
 export const PollListQuery = z.object({ view: z.enum(['mine', 'answer', 'past']).default('mine') });
 
-const PersonInput = z.object({ userId: z.string().min(1), required: z.boolean().default(false) });
+const Member = z.object({ userId: z.string().min(1), required: z.boolean().default(false) });
+/** A member by id, anyone by email (a member if the address has an account), or a guest already in the poll. */
+const PersonInput = z.union([
+  Member,
+  z.object({
+    email: z
+      .email()
+      .max(254)
+      .transform((e) => e.toLowerCase()),
+    required: z.boolean().default(false),
+  }),
+  z.object({ guestId: z.uuid(), required: z.boolean().default(false) }),
+]);
 
 // No defaults here: zod applies a default inside .partial() too, so a patch would reset fields.
 const PollFields = z.object({
@@ -108,10 +121,10 @@ const PollFields = z.object({
   durationMinutes: z.int().min(POLL_LIMITS.minMinutes).max(POLL_LIMITS.maxMinutes),
   tz: Tz,
   slots: z.array(When).max(POLL_LIMITS.slots).openapi({ description: 'Slot starts; each lasts durationMinutes' }),
-  people: z
-    .array(PersonInput)
-    .max(POLL_LIMITS.participants)
-    .openapi({ description: 'Everyone but you; you are always in, and required' }),
+  people: z.array(PersonInput).max(POLL_LIMITS.participants).openapi({
+    description:
+      'Everyone but you; you are always in, and required. Guests not listed (by guestId or email) are removed',
+  }),
   deadline: When.nullable(),
   quorum: z.int().min(1).nullable(),
   holds: z.boolean(),
@@ -147,7 +160,7 @@ export const SuggestInput = z
     to: When,
     durationMinutes: z.int().min(POLL_LIMITS.minMinutes).max(POLL_LIMITS.maxMinutes),
     tz: Tz,
-    people: z.array(PersonInput).max(AVAILABILITY_LIMITS.maxPeople - 1),
+    people: z.array(Member).max(AVAILABILITY_LIMITS.maxPeople - 1),
     days: z.enum(['any', 'weekdays', 'weekends']).default('any'),
     between: z.object({ from: Hhmm, to: Hhmm }).nullable().default(null),
   })
@@ -165,6 +178,8 @@ export const Suggestion = z
     busy: z.array(z.string()).openapi({ description: 'User ids busy then' }),
   })
   .openapi('PollSuggestion');
+
+export const GuestLink = z.object({ url: z.url() }).openapi('PollGuestLink');
 
 export const Prefill = z.object({ cannot: z.array(z.uuid()) }).openapi('PollPrefill');
 

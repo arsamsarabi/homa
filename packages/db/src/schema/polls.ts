@@ -49,7 +49,7 @@ export const polls = pgTable(
     openedAt: timestamp('opened_at', { withTimezone: true }),
     closedAt: timestamp('closed_at', { withTimezone: true }),
     finalizedAt: timestamp('finalized_at', { withTimezone: true }),
-    /** The share link's version; null means off. */
+    /** The share link's version; null (never on) or negative (the last version, turned off) means off. */
     joinVersion: integer('join_version'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })

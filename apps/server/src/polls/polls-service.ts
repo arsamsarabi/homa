@@ -16,7 +16,14 @@ import type { z } from '@hono/zod-openapi';
 import { getAvailability } from '@/calendar/availability-service';
 import { requireEditCalendar } from '@/calendar/calendars-service';
 import { createEvent } from '@/calendar/events-service';
+import type { EmailLanguage } from '@/email/layout';
+import { errorFields, log } from '@/log';
+import type { Mail } from '@/reminders';
+import { whenText } from '@/reminders/channels/message';
+import { type GuestMailKind, guestEmail } from './guest-email';
+import type { GuestLinks } from './guest-links';
 import { notifyPoll } from './notices';
+import { pollIcs } from './poll-ics';
 import type { AnswerInput, PollInput, PollPatch, SuggestInput } from './schemas';
 
 const DAY_MS = 86_400_000;
@@ -24,6 +31,48 @@ const MINUTE = 60_000;
 
 type Fields = z.output<typeof PollInput>;
 type Patch = z.output<typeof PollPatch>;
+type PersonIn = Fields['people'][number];
+
+/** What building a guest's link needs: the signer and the app's address. */
+export type PollLinks = { links: GuestLinks; appUrl: string };
+/** Sending guest emails; absent when SMTP isn't set up. */
+export type PollMail = PollLinks & { send: (m: Mail) => Promise<void>; language: EmailLanguage };
+
+type GuestRow = Pick<repo.PollParticipantRow, 'id' | 'guestEmail' | 'linkVersion'>;
+
+const guestUrl = (l: PollLinks, id: string, version: number): string =>
+  new URL(`/p/${l.links.make('guest', id, version)}`, l.appUrl).href;
+const shareUrl = (l: PollLinks, pollId: string, version: number): string =>
+  new URL(`/p/join/${l.links.make('join', pollId, version)}`, l.appUrl).href;
+
+/**
+ * Emails each guest with an address their personal link. Run after the transaction commits; a
+ * failed email is logged and never fails the request.
+ */
+async function mailGuests(
+  mail: PollMail | undefined,
+  poll: Pick<repo.PollRow, 'id' | 'title'>,
+  kind: GuestMailKind,
+  organizer: string,
+  guests: readonly GuestRow[],
+  more: (g: GuestRow) => { when?: string; ics?: string } = () => ({}),
+): Promise<void> {
+  if (!mail) return;
+  for (const g of guests) {
+    if (!g.guestEmail || g.linkVersion == null) continue;
+    const url = guestUrl(mail, g.id, g.linkVersion);
+    try {
+      await mail.send(
+        guestEmail(mail.language, kind, g.guestEmail, { organizer, title: poll.title, url, ...more(g) }, mail.appUrl),
+      );
+    } catch (err) {
+      log.warn('poll guest email failed', { pollId: poll.id, ...errorFields(err) });
+    }
+  }
+}
+
+const organizerName = async (db: Executor, userId: string): Promise<string> =>
+  (await repo.userNames(db, [userId])).get(userId) ?? '';
 
 /** Everything a poll response needs. */
 export type PollView = {
@@ -80,21 +129,57 @@ function checkDeadline(deadline: Date | null | undefined, now: Date): void {
     throw new ValidationError(`The deadline can be at most ${POLL_LIMITS.deadlineDays} days ahead`);
 }
 
-/** Everyone but the organizer, once each; the organizer is added as required. */
+type People = {
+  members: { userId: string; required: boolean }[];
+  keep: { id: string; required: boolean }[];
+  add: { email: string; required: boolean }[];
+};
+
+/**
+ * Splits `people` into members (the organizer first, required), guests of `pollId` to keep, and
+ * new guests to invite. An email with an account adds that member; one already a guest keeps them.
+ */
 async function checkPeople(
   db: Executor,
   organizerId: string,
-  people: readonly { userId: string; required: boolean }[],
-): Promise<{ userId: string; required: boolean }[]> {
-  const others = [...new Map(people.filter((p) => p.userId !== organizerId).map((p) => [p.userId, p])).values()];
-  const found = await repo.existingUserIds(
-    db,
-    others.map((p) => p.userId),
-  );
-  if (others.some((p) => !found.has(p.userId))) throw new ValidationError('Unknown person');
-  if (others.length + 1 > POLL_LIMITS.participants)
+  pollId: string | null,
+  people: readonly PersonIn[],
+): Promise<People> {
+  const guests = pollId ? (await repo.listParticipants(db, [pollId])).filter((x) => !x.userId) : [];
+  const members = new Map<string, { userId: string; required: boolean }>();
+  const keep = new Map<string, { id: string; required: boolean }>();
+  const add = new Map<string, { email: string; required: boolean }>();
+  const member = (userId: string, required: boolean): void => {
+    if (userId !== organizerId) members.set(userId, { userId, required });
+  };
+  for (const p of people) {
+    if ('userId' in p) member(p.userId, p.required);
+    else if ('guestId' in p) {
+      if (!guests.some((g) => g.id === p.guestId)) throw new ValidationError('Unknown person');
+      keep.set(p.guestId, { id: p.guestId, required: p.required });
+    } else {
+      const userId = await repo.findUserIdByEmail(db, p.email);
+      const guest = guests.find((g) => g.guestEmail === p.email);
+      if (userId) member(userId, p.required);
+      else if (guest) keep.set(guest.id, { id: guest.id, required: p.required });
+      else add.set(p.email, { email: p.email, required: p.required });
+    }
+  }
+  const found = await repo.existingUserIds(db, [...members.keys()]);
+  if ([...members.keys()].some((u) => !found.has(u))) throw new ValidationError('Unknown person');
+  if (members.size + keep.size + add.size + 1 > POLL_LIMITS.participants)
     throw new ValidationError(`A poll can have at most ${POLL_LIMITS.participants} people`);
-  return [{ userId: organizerId, required: true }, ...others];
+  return {
+    members: [{ userId: organizerId, required: true }, ...members.values()],
+    keep: [...keep.values()],
+    add: [...add.values()],
+  };
+}
+
+/** Writes the poll's people; returns the guests it added. */
+async function setPeople(db: Executor, pollId: string, p: People): Promise<GuestRow[]> {
+  await repo.setParticipants(db, pollId, p.members);
+  return repo.setGuests(db, pollId, p.keep, p.add);
 }
 
 function checkQuorum(quorum: number | null | undefined, people: number): void {
@@ -107,8 +192,8 @@ export async function createPoll(db: Db, userId: string, f: Fields, now = new Da
       throw new ValidationError(`You can have at most ${POLL_LIMITS.openPerOrganizer} polls going`);
     if (f.calendarId) await requireEditCalendar(tx, userId, f.calendarId);
     checkDeadline(f.deadline, now);
-    const people = await checkPeople(tx, userId, f.people);
-    checkQuorum(f.quorum, people.length);
+    const people = await checkPeople(tx, userId, null, f.people);
+    checkQuorum(f.quorum, people.members.length + people.add.length);
     const poll = await repo.insertPoll(tx, {
       organizerUserId: userId,
       title: f.title,
@@ -122,14 +207,21 @@ export async function createPoll(db: Db, userId: string, f: Fields, now = new Da
       calendarId: f.calendarId,
     });
     await repo.setSlots(tx, poll.id, checkSlots(f.slots, f.durationMinutes));
-    await repo.setParticipants(tx, poll.id, people);
+    await setPeople(tx, poll.id, people);
     return poll.id;
   });
   return getPoll(db, userId, id);
 }
 
-export async function updatePoll(db: Db, userId: string, id: string, f: Patch, now = new Date()): Promise<PollView> {
-  await db.transaction(async (tx) => {
+export async function updatePoll(
+  db: Db,
+  userId: string,
+  id: string,
+  f: Patch,
+  mail?: PollMail,
+  now = new Date(),
+): Promise<PollView> {
+  const invite = await db.transaction(async (tx) => {
     const p = await organizedPoll(tx, userId, id);
     if (!editable(p)) throw new ValidationError('A finished poll can’t change');
     if (f.durationMinutes !== undefined && f.durationMinutes !== p.durationMinutes && p.status !== 'draft')
@@ -138,13 +230,9 @@ export async function updatePoll(db: Db, userId: string, id: string, f: Patch, n
     if (f.deadline !== undefined) checkDeadline(f.deadline, now);
     const duration = f.durationMinutes ?? p.durationMinutes;
     const before = await repo.listParticipants(tx, [id]);
-    let people = before.flatMap((x) => (x.userId ? [{ userId: x.userId, required: x.required }] : []));
-    const guests = before.length - people.length;
-    if (f.people) {
-      people = await checkPeople(tx, userId, f.people);
-      await repo.setParticipants(tx, id, people);
-    }
-    checkQuorum(f.quorum === undefined ? p.quorum : f.quorum, people.length + guests);
+    const people = f.people && (await checkPeople(tx, userId, id, f.people));
+    const added = people ? await setPeople(tx, id, people) : [];
+    checkQuorum(f.quorum === undefined ? p.quorum : f.quorum, await repo.countParticipants(tx, id));
     if (f.slots) await repo.setSlots(tx, id, checkSlots(f.slots, duration));
     else if (f.durationMinutes !== undefined) {
       const slots = await repo.listSlots(tx, [id]);
@@ -168,38 +256,48 @@ export async function updatePoll(db: Db, userId: string, id: string, f: Patch, n
       ...(f.holds !== undefined && { holds: f.holds }),
       ...(f.calendarId !== undefined && { calendarId: f.calendarId }),
     });
-    // People added to a poll that's already out hear about it.
-    if (p.status === 'open') {
-      const had = new Set(memberIds(before));
-      const added = people.map((x) => x.userId).filter((u) => !had.has(u));
-      const organizer = (await repo.userNames(tx, [userId])).get(userId) ?? '';
-      await notifyPoll(tx, { id, title: f.title ?? p.title }, 'opened', added, {
-        at: p.deadline ?? now,
-        key: 'added',
-        organizer,
-        now,
-      });
-    }
+    // People added to a poll that's already out hear about it; guests by email, once committed.
+    if (p.status !== 'open' || !people) return null;
+    const had = new Set(memberIds(before));
+    const organizer = await organizerName(tx, userId);
+    const joined = people.members.map((x) => x.userId).filter((u) => !had.has(u));
+    await notifyPoll(tx, { id, title: f.title ?? p.title }, 'opened', joined, {
+      at: p.deadline ?? now,
+      key: 'added',
+      organizer,
+      now,
+    });
+    return { organizer, title: f.title ?? p.title, guests: added };
   });
+  if (invite) await mailGuests(mail, { id, title: invite.title }, 'invite', invite.organizer, invite.guests);
   return getPoll(db, userId, id);
 }
 
 /** Deletes a draft or finished poll; cancels one that's out (and tells its people). */
-export async function deletePoll(db: Db, userId: string, id: string, now = new Date()): Promise<void> {
-  await db.transaction(async (tx) => {
+export async function deletePoll(db: Db, userId: string, id: string, mail?: PollMail, now = new Date()): Promise<void> {
+  const cancelled = await db.transaction(async (tx) => {
     const p = await organizedPoll(tx, userId, id);
     if (p.status === 'open' || p.status === 'closed') {
       await repo.updatePoll(tx, id, { status: 'cancelled', closedAt: now });
-      const people = memberIds(await repo.listParticipants(tx, [id])).filter((u) => u !== userId);
+      const all = await repo.listParticipants(tx, [id]);
+      const people = memberIds(all).filter((u) => u !== userId);
       await notifyPoll(tx, p, 'cancelled', people, { at: now, key: 'cancel', now });
-      return;
+      return { poll: p, organizer: await organizerName(tx, userId), guests: all.filter((x) => !x.userId) };
     }
     await repo.deletePoll(tx, id);
+    return null;
   });
+  if (cancelled) await mailGuests(mail, cancelled.poll, 'cancelled', cancelled.organizer, cancelled.guests);
 }
 
-export async function openPoll(db: Db, userId: string, id: string, now = new Date()): Promise<PollView> {
-  await db.transaction(async (tx) => {
+export async function openPoll(
+  db: Db,
+  userId: string,
+  id: string,
+  mail?: PollMail,
+  now = new Date(),
+): Promise<PollView> {
+  const sent = await db.transaction(async (tx) => {
     const p = await organizedPoll(tx, userId, id);
     if (p.status !== 'draft') throw new ValidationError('Only a draft can be sent');
     const [slots, people] = await Promise.all([repo.listSlots(tx, [id]), repo.listParticipants(tx, [id])]);
@@ -208,9 +306,11 @@ export async function openPoll(db: Db, userId: string, id: string, now = new Dat
     if (!others.length) throw new ValidationError('Add at least one person');
     checkDeadline(p.deadline, now);
     await repo.updatePoll(tx, id, { status: 'open', openedAt: now });
-    const organizer = (await repo.userNames(tx, [userId])).get(userId) ?? '';
+    const organizer = await organizerName(tx, userId);
     await notifyPoll(tx, p, 'opened', memberIds(others), { at: p.deadline ?? now, key: 'open', organizer, now });
+    return { poll: p, organizer, guests: others.filter((x) => !x.userId) };
   });
+  await mailGuests(mail, sent.poll, 'invite', sent.organizer, sent.guests);
   return getPoll(db, userId, id);
 }
 
@@ -424,6 +524,7 @@ export async function finalizePoll(
   userId: string,
   id: string,
   input: { slotId: string; calendarId: string },
+  mail?: PollMail,
   now = new Date(),
 ): Promise<PollView> {
   const { poll, slot } = await db.transaction(async (tx) => {
@@ -482,6 +583,21 @@ export async function finalizePoll(
     memberIds(participants).filter((u) => u !== userId),
     { at: slot.startAt, key: 'final', now },
   );
+  if (mail) {
+    const when = whenText(
+      { occurrenceStart: slot.startAt, allDay: false },
+      { email: '', homeTz: poll.tz, language: mail.language },
+    );
+    const ics = pollIcs(poll, slot);
+    await mailGuests(
+      mail,
+      poll,
+      'finalized',
+      await organizerName(db, userId),
+      participants.filter((x) => !x.userId),
+      (g) => ({ when, ...(coming.has(g.id) && { ics }) }),
+    );
+  }
   return getPoll(db, userId, id);
 }
 
@@ -522,4 +638,73 @@ export async function closeDuePolls(db: Db, now = new Date()): Promise<{ closed:
     reminded++;
   }
   return { closed, reminded };
+}
+
+/** The poll (organizer only) and one of its guests; anything else is a 404. */
+async function organizedGuest(
+  db: Executor,
+  userId: string,
+  pollId: string,
+  pid: string,
+): Promise<{ poll: repo.PollRow; guest: GuestRow & { linkVersion: number } }> {
+  const poll = await organizedPoll(db, userId, pollId);
+  const g = await repo.findParticipantById(db, pid);
+  if (!g || g.pollId !== pollId || g.userId || g.linkVersion == null) throw new NotFoundError();
+  return { poll, guest: { ...g, linkVersion: g.linkVersion } };
+}
+
+/** A guest's personal link, the same one that was emailed. */
+export async function guestLink(db: Db, userId: string, pollId: string, pid: string, l: PollLinks): Promise<string> {
+  const { guest } = await db.transaction((tx) => organizedGuest(tx, userId, pollId, pid));
+  return guestUrl(l, guest.id, guest.linkVersion);
+}
+
+/** A new personal link for a guest: the old one stops working. Emailed while the poll is open. */
+export async function newGuestLink(
+  db: Db,
+  userId: string,
+  pollId: string,
+  pid: string,
+  l: PollLinks,
+  mail?: PollMail,
+): Promise<string> {
+  const { poll, guest, organizer } = await db.transaction(async (tx) => {
+    const found = await organizedGuest(tx, userId, pollId, pid);
+    const linkVersion = found.guest.linkVersion + 1;
+    await repo.updateGuest(tx, pid, { linkVersion });
+    return { ...found, guest: { ...found.guest, linkVersion }, organizer: await organizerName(tx, userId) };
+  });
+  if (poll.status === 'open') await mailGuests(mail, poll, 'invite', organizer, [guest]);
+  return guestUrl(l, guest.id, guest.linkVersion);
+}
+
+/**
+ * The poll's share link. `on` turns it on or replaces it (the old link stops working), `off` turns
+ * it off (and returns ''), `get` returns it (404 while off). Off is stored as the last version
+ * negated rather than null, so turning it on again never revives an old link.
+ */
+export async function shareLink(
+  db: Db,
+  userId: string,
+  pollId: string,
+  action: 'on' | 'off' | 'get',
+  l: PollLinks,
+): Promise<string> {
+  return db.transaction(async (tx) => {
+    const p = await organizedPoll(tx, userId, pollId);
+    if (action === 'off') {
+      if (p.joinVersion != null && p.joinVersion > 0)
+        await repo.updatePoll(tx, pollId, { joinVersion: -p.joinVersion });
+      return '';
+    }
+    if (action === 'get') {
+      if (p.joinVersion == null || p.joinVersion <= 0) throw new NotFoundError();
+      return shareUrl(l, pollId, p.joinVersion);
+    }
+    if (p.status !== 'draft' && p.status !== 'open')
+      throw new ValidationError('Only a draft or open poll can have a share link');
+    const joinVersion = Math.abs(p.joinVersion ?? 0) + 1;
+    await repo.updatePoll(tx, pollId, { joinVersion });
+    return shareUrl(l, pollId, joinVersion);
+  });
 }

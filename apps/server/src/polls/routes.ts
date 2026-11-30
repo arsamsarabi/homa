@@ -2,16 +2,23 @@
 // organize or take part in is a 404.
 import type { Db } from '@homa/db';
 import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
+import type { Context } from 'hono';
 import { type Auth, requireUser, type UserVars } from '@/auth';
+import { emailLanguage } from '@/auth/emails';
 import { errorResponses as errors, jsonBody, jsonContent, newApi } from '@/http/openapi';
+import { getInstanceSettings } from '@/instance/instance-service';
+import type { NotifySettings } from '@/reminders';
+import { guestLinks } from './guest-links';
 import * as polls from './polls-service';
 import { holdOut, pollOut, pollSummaryOut } from './responses';
 import {
   AnswerInput,
   FinalizeInput,
+  GuestLink,
   Hold,
   HoldQuery,
   Id,
+  ParticipantParam,
   Poll,
   PollInput,
   PollListQuery,
@@ -30,6 +37,11 @@ const one: Record<200 | 400 | 401 | 403 | 404, ReturnType<typeof jsonContent>> =
   401: errors[401],
   403: errors[403],
   404: errors[404],
+};
+
+const link: Record<200 | 400 | 401 | 403 | 404, ReturnType<typeof jsonContent>> = {
+  ...one,
+  200: jsonContent(GuestLink, 'The link'),
 };
 
 const r = {
@@ -141,6 +153,51 @@ const r = {
     request: { params: Id },
     responses: { 200: jsonContent(Prefill, 'Clashing times'), 401: errors[401], 404: errors[404] },
   }),
+  guestLink: createRoute({
+    method: 'get',
+    path: '/polls/{id}/participants/{pid}/link',
+    operationId: 'getPollGuestLink',
+    tags,
+    summary: 'A guest’s personal link, to copy (the one that was emailed)',
+    request: { params: ParticipantParam },
+    responses: link,
+  }),
+  newGuestLink: createRoute({
+    method: 'post',
+    path: '/polls/{id}/participants/{pid}/link',
+    operationId: 'newPollGuestLink',
+    tags,
+    summary: 'A new personal link for a guest: the old one stops working; emailed while the poll is open',
+    request: { params: ParticipantParam },
+    responses: link,
+  }),
+  getShareLink: createRoute({
+    method: 'get',
+    path: '/polls/{id}/share-link',
+    operationId: 'getPollShareLink',
+    tags,
+    summary: 'The poll’s share link, to copy (404 while it is off)',
+    request: { params: Id },
+    responses: link,
+  }),
+  newShareLink: createRoute({
+    method: 'post',
+    path: '/polls/{id}/share-link',
+    operationId: 'newPollShareLink',
+    tags,
+    summary: 'Turn the share link on, or replace it (the old one stops working)',
+    request: { params: Id },
+    responses: link,
+  }),
+  deleteShareLink: createRoute({
+    method: 'delete',
+    path: '/polls/{id}/share-link',
+    operationId: 'deletePollShareLink',
+    tags,
+    summary: 'Turn the share link off',
+    request: { params: Id },
+    responses: { 204: { description: 'Off' }, 401: errors[401], 403: errors[403], 404: errors[404] },
+  }),
   holds: createRoute({
     method: 'get',
     path: '/holds',
@@ -152,8 +209,16 @@ const r = {
   }),
 };
 
-/** Poll and hold routes. Without `deps` (the OpenAPI dump) they're described but answer 401. */
-export function pollsApi(deps?: { db: Db; auth: Auth }): OpenAPIHono<UserVars> {
+/**
+ * Poll and hold routes. Without `deps` (the OpenAPI dump) they're described but answer 401.
+ * `secret` signs guest links; `notify` gives the app's address and, with SMTP, guest emails.
+ */
+export function pollsApi(deps?: {
+  db: Db;
+  auth: Auth;
+  notify?: NotifySettings;
+  secret?: string;
+}): OpenAPIHono<UserVars> {
   const app = newApi<UserVars>();
   for (const path of ['/polls', '/polls/*', '/holds']) app.use(path, requireUser(deps?.auth));
   const db = (): Db => {
@@ -161,6 +226,19 @@ export function pollsApi(deps?: { db: Db; auth: Auth }): OpenAPIHono<UserVars> {
     return deps.db;
   };
   const id = (c: { req: { valid: (k: 'param') => { id: string } } }): string => c.req.valid('param').id;
+  const links = (): polls.PollLinks => {
+    if (!deps?.secret || !deps.notify) throw new Error('poll link routes ran without a secret or app address');
+    return { links: guestLinks(deps.secret), appUrl: deps.notify.appUrl };
+  };
+  const mail = async (c: Context): Promise<polls.PollMail | undefined> => {
+    const send = deps?.notify?.sendMail;
+    if (!send || !deps?.secret) return undefined;
+    return {
+      ...links(),
+      send,
+      language: emailLanguage(c.req.raw, (await getInstanceSettings(db())).defaultLanguage),
+    };
+  };
 
   return app
     .openapi(r.list, async (c) =>
@@ -183,24 +261,42 @@ export function pollsApi(deps?: { db: Db; auth: Auth }): OpenAPIHono<UserVars> {
     })
     .openapi(r.get, async (c) => c.json(pollOut(await polls.getPoll(db(), c.var.userId, id(c))), 200))
     .openapi(r.update, async (c) =>
-      c.json(pollOut(await polls.updatePoll(db(), c.var.userId, id(c), c.req.valid('json'))), 200),
+      c.json(pollOut(await polls.updatePoll(db(), c.var.userId, id(c), c.req.valid('json'), await mail(c))), 200),
     )
     .openapi(r.remove, async (c) => {
-      await polls.deletePoll(db(), c.var.userId, id(c));
+      await polls.deletePoll(db(), c.var.userId, id(c), await mail(c));
       return c.body(null, 204);
     })
-    .openapi(r.open, async (c) => c.json(pollOut(await polls.openPoll(db(), c.var.userId, id(c))), 200))
+    .openapi(r.open, async (c) => c.json(pollOut(await polls.openPoll(db(), c.var.userId, id(c), await mail(c))), 200))
     .openapi(r.close, async (c) => c.json(pollOut(await polls.closePoll(db(), c.var.userId, id(c))), 200))
     .openapi(r.reopen, async (c) =>
       c.json(pollOut(await polls.reopenPoll(db(), c.var.userId, id(c), c.req.valid('json').deadline)), 200),
     )
     .openapi(r.finalize, async (c) =>
-      c.json(pollOut(await polls.finalizePoll(db(), c.var.userId, id(c), c.req.valid('json'))), 200),
+      c.json(pollOut(await polls.finalizePoll(db(), c.var.userId, id(c), c.req.valid('json'), await mail(c))), 200),
     )
     .openapi(r.answer, async (c) =>
       c.json(pollOut(await polls.answerPoll(db(), c.var.userId, id(c), c.req.valid('json'))), 200),
     )
     .openapi(r.prefill, async (c) => c.json({ cannot: await polls.prefill(db(), c.var.userId, id(c)) }, 200))
+    .openapi(r.guestLink, async (c) => {
+      const p = c.req.valid('param');
+      return c.json({ url: await polls.guestLink(db(), c.var.userId, p.id, p.pid, links()) }, 200);
+    })
+    .openapi(r.newGuestLink, async (c) => {
+      const p = c.req.valid('param');
+      return c.json({ url: await polls.newGuestLink(db(), c.var.userId, p.id, p.pid, links(), await mail(c)) }, 200);
+    })
+    .openapi(r.getShareLink, async (c) =>
+      c.json({ url: await polls.shareLink(db(), c.var.userId, id(c), 'get', links()) }, 200),
+    )
+    .openapi(r.newShareLink, async (c) =>
+      c.json({ url: await polls.shareLink(db(), c.var.userId, id(c), 'on', links()) }, 200),
+    )
+    .openapi(r.deleteShareLink, async (c) => {
+      await polls.shareLink(db(), c.var.userId, id(c), 'off', links());
+      return c.body(null, 204);
+    })
     .openapi(r.holds, async (c) => {
       const q = c.req.valid('query');
       return c.json((await polls.listHolds(db(), c.var.userId, q.from, q.to)).map(holdOut), 200);

@@ -33,6 +33,8 @@ export type AppDeps = {
   notify?: NotifySettings;
   demo?: boolean;
   oidc?: OidcSettings | null;
+  /** BETTER_AUTH_SECRET, which also signs poll guest links. */
+  secret?: string;
 };
 
 /** The /api routes. Without `deps` (tests, the OpenAPI dump) routes that need a user answer 401. */
