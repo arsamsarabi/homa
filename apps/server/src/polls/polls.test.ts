@@ -239,6 +239,13 @@ describe.skipIf(!testDatabaseUrl)('polls', () => {
       userIds: [users.ada.id],
     });
     expect((busy.body.people as { busy: unknown[] }[])[0]?.busy).toHaveLength(3);
+    const editing = await call('POST', '/availability', {
+      from: '2027-12-01T00:00:00Z',
+      to: '2027-12-10T00:00:00Z',
+      userIds: [users.ada.id],
+      exceptPollId: p.id,
+    });
+    expect((editing.body.people as { busy: unknown[] }[])[0]?.busy).toHaveLength(0);
     await call('POST', `/polls/${p.id}/close`);
     expect((await call('GET', `/holds${range}`)).body).toHaveLength(0);
   });

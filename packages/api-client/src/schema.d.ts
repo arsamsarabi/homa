@@ -1443,6 +1443,11 @@ export interface components {
             /** Format: date-time */
             to: string;
             userIds: string[];
+            /**
+             * Format: uuid
+             * @description Leave this poll's own tentative holds out (for the poll's editor)
+             */
+            exceptPollId?: string;
         };
         Settings: {
             /**

@@ -1,1 +1,13 @@
-export { type Ballot, cannot, move, rank, slotLabel, startBallot, unrank } from './polls';
+export {
+  type Ballot,
+  type BallotGroup,
+  busyCells,
+  cannot,
+  drop,
+  GRID,
+  move,
+  rank,
+  slotLabel,
+  startBallot,
+  unrank,
+} from './polls';

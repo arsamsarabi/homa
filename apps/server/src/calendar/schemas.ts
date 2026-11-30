@@ -207,6 +207,10 @@ export const AvailabilityInput = z
     from: When,
     to: When,
     userIds: z.array(z.string().min(1)).max(AVAILABILITY_LIMITS.maxPeople),
+    exceptPollId: z
+      .uuid()
+      .optional()
+      .openapi({ description: "Leave this poll's own tentative holds out (for the poll's editor)" }),
   })
   .refine((q) => q.to > q.from, { message: 'to must be after from', path: ['to'] })
   .refine((q) => q.to.getTime() - q.from.getTime() <= AVAILABILITY_LIMITS.maxRangeDays * 86_400_000, {

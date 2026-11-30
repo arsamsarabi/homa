@@ -2,6 +2,7 @@
 import { Stack, Text, Title, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import type { CSSProperties, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HoldChip } from '@/pages/calendar/hold-chip';
 import { useCalendarPageModel, useTravelLabel } from '@/pages/calendar/model';
 import { occurrenceTitle } from '@/services/calendar-sharing';
 import { sameDay } from '@/services/dates';
@@ -18,7 +19,7 @@ export function AgendaView(): JSX.Element {
   if (!groups.length) return <Text c="dimmed">{t('calendar.agendaEmpty')}</Text>;
   return (
     <Stack component="section" aria-label={t('calendar.views.agenda')} gap="lg">
-      {groups.map(({ day, items }) => (
+      {groups.map(({ day, items, holds }) => (
         <section key={day.toISOString()}>
           <Title order={3} size="h4" mb={6} aria-current={sameDay(day, today) ? 'date' : undefined}>
             {formats.weekdayLong.format(day)}
@@ -63,6 +64,9 @@ export function AgendaView(): JSX.Element {
                 </UnstyledButton>
               );
             })}
+            {holds.map((h) => (
+              <HoldChip key={`${h.pollId}${h.start.toISOString()}`} hold={h} time={formats.time} />
+            ))}
           </Stack>
         </section>
       ))}

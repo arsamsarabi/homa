@@ -70,6 +70,21 @@ describe('calendar page', () => {
     expect(screen.getByText('High Street')).toBeTruthy();
   });
 
+  test('tentative holds from open polls show in the agenda and week, and open their poll', async () => {
+    const hold = { pollId: 'p1', title: 'Book club', start: at(19), end: at(20) };
+    const withHolds = (url: URL, req: Request): Response | Promise<Response> =>
+      url.pathname === '/api/holds' ? json([hold]) : api(() => json([]))(url, req);
+    renderApp('/?view=agenda', withHolds);
+    const link = await screen.findByRole('link', { name: /Tentative hold for Book club/ });
+    expect(link.getAttribute('href')).toBe('/polls/p1');
+    expect(link.textContent).toContain('Tentative: Book club');
+    cleanup();
+    renderApp('/?view=week', withHolds);
+    expect((await screen.findByRole('link', { name: /Tentative hold for Book club/ })).getAttribute('href')).toBe(
+      '/polls/p1',
+    );
+  });
+
   test('hiding a calendar from the filter announces success', async () => {
     const stamp = '2026-11-01T00:00:00Z';
     const [mine, holidays] = calendars;
