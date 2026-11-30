@@ -49,7 +49,7 @@ test('ask a group, answer, and set the time @smoke', async ({ page, browser }) =
   await unranked.getByRole('listitem').first().getByRole('button', { name: "Can't" }).click();
   await expect(bobPage.getByRole('list', { name: 'Your order' }).getByRole('listitem')).toHaveCount(1);
   await bobPage.getByRole('button', { name: 'Save my answer' }).click();
-  await expect(bobPage.getByText('Answer saved')).toBeAttached();
+  await expect(bobPage.getByText('Answer saved').first()).toBeAttached();
 
   // Ada sees it recommended and sets it; it lands in both calendars.
   await page.reload();
@@ -61,7 +61,7 @@ test('ask a group, answer, and set the time @smoke', async ({ page, browser }) =
   const modal = page.getByRole('dialog', { name: 'Set the time' });
   await expect(modal.getByText('1 other person gets it in their calendar.')).toBeVisible();
   await modal.getByRole('button', { name: 'Set the time' }).click();
-  await expect(page.getByText(/The time is set/)).toBeVisible();
+  await expect(page.getByText(/The time is set/).first()).toBeVisible();
 
   await bobPage.goto('/polls?tab=past');
   await expect(bobPage.getByRole('link', { name: new RegExp(title) })).toBeVisible();
