@@ -4,6 +4,7 @@ export {
   type PersonBusy,
   type PollFields,
   type PollMutations,
+  type PollPatch,
   type PollPerson,
   type PollView,
   pollKeys,

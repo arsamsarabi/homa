@@ -137,7 +137,7 @@ type People = {
 };
 
 /**
- * Splits `people` into members (the organizer first, required), guests of `pollId` to keep, and
+ * Splits `people` into members (the organizer first, required), listed guests of `pollId` (to update), and
  * new guests to invite. An email with an account adds that member (any guest with that email stays
  * as they are); an email already a guest keeps them.
  */
@@ -173,7 +173,8 @@ async function checkPeople(
   }
   const found = await repo.existingUserIds(db, [...members.keys()]);
   if ([...members.keys()].some((u) => !found.has(u))) throw new ValidationError('Unknown person');
-  if (members.size + keep.size + add.size + 1 > POLL_LIMITS.participants)
+  // Every guest of the poll stays unless removed first, so all of them count.
+  if (members.size + guests.length + add.size + 1 > POLL_LIMITS.participants)
     throw new ValidationError(`A poll can have at most ${POLL_LIMITS.participants} people`);
   return {
     members: [{ userId: organizerId, required: true }, ...members.values()],
@@ -236,6 +237,7 @@ export async function updatePoll(
     if (f.deadline !== undefined) checkDeadline(f.deadline, now);
     const duration = f.durationMinutes ?? p.durationMinutes;
     const before = await repo.listParticipants(tx, [id]);
+    if (f.removeGuests) await repo.removeGuests(tx, id, f.removeGuests);
     const people = f.people && (await checkPeople(tx, userId, id, f.people));
     const added = people ? await setPeople(tx, id, people) : [];
     checkQuorum(f.quorum === undefined ? p.quorum : f.quorum, await repo.countParticipants(tx, id));

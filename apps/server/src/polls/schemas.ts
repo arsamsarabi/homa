@@ -123,22 +123,29 @@ const PollFields = z.object({
   slots: z.array(When).max(POLL_LIMITS.slots).openapi({ description: 'Slot starts; each lasts durationMinutes' }),
   people: z.array(PersonInput).max(POLL_LIMITS.participants).openapi({
     description:
-      'Everyone but you; you are always in, and required. Guests not listed (by guestId or email) are removed',
+      'Everyone but you; you are always in, and required. Members not listed are removed; guests not listed stay (remove them with removeGuests)',
   }),
+  removeGuests: z
+    .array(z.uuid())
+    .max(POLL_LIMITS.participants)
+    .optional()
+    .openapi({ description: 'Guests (participant ids) to take out of the poll, answers and all' }),
   deadline: When.nullable(),
   quorum: z.int().min(1).nullable(),
   holds: z.boolean(),
   calendarId: z.uuid().nullable(),
 });
 
-export const PollInput = PollFields.extend({
-  description: PollFields.shape.description.default(null),
-  location: PollFields.shape.location.default(null),
-  deadline: PollFields.shape.deadline.default(null),
-  quorum: PollFields.shape.quorum.default(null),
-  holds: PollFields.shape.holds.default(false),
-  calendarId: PollFields.shape.calendarId.default(null),
-}).openapi('PollInput');
+export const PollInput = PollFields.omit({ removeGuests: true })
+  .extend({
+    description: PollFields.shape.description.default(null),
+    location: PollFields.shape.location.default(null),
+    deadline: PollFields.shape.deadline.default(null),
+    quorum: PollFields.shape.quorum.default(null),
+    holds: PollFields.shape.holds.default(false),
+    calendarId: PollFields.shape.calendarId.default(null),
+  })
+  .openapi('PollInput');
 export const PollPatch = PollFields.partial()
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'nothing to change')
   .openapi('PollPatch');

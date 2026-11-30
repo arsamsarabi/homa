@@ -158,9 +158,8 @@ export async function setParticipants(
 type ParticipantRow = typeof pollParticipants.$inferSelect;
 
 /**
- * Makes the poll's guests `keep` plus `add`: deletes EVERY guest of the poll not in `keep`
- * (share-link guests included, with their answers), so callers must keep those they mean to.
- * Updates `required` on those kept and invites the new addresses. Returns the rows it added.
+ * Updates `required` on the poll's guests in `keep` and invites the new addresses in `add`. Never
+ * deletes a guest (one may have joined by the share link meanwhile): see `removeGuests`. Returns the rows it added.
  */
 export async function setGuests(
   db: Executor,
@@ -168,16 +167,6 @@ export async function setGuests(
   keep: readonly { id: string; required: boolean }[],
   add: readonly { email: string; required: boolean }[],
 ): Promise<ParticipantRow[]> {
-  const ids = keep.map((k) => k.id);
-  await db
-    .delete(pollParticipants)
-    .where(
-      and(
-        eq(pollParticipants.pollId, pollId),
-        isNull(pollParticipants.userId),
-        ids.length ? notInArray(pollParticipants.id, ids) : undefined,
-      ),
-    );
   for (const k of keep)
     await db
       .update(pollParticipants)
@@ -189,6 +178,16 @@ export async function setGuests(
     .values(add.map((a) => ({ pollId, guestEmail: a.email.toLowerCase(), required: a.required, linkVersion: 1 })))
     .onConflictDoNothing()
     .returning();
+}
+
+/** Deletes these guests of the poll, answers and all; ids that aren't its guests are ignored. */
+export async function removeGuests(db: Executor, pollId: string, ids: readonly string[]): Promise<void> {
+  if (!ids.length) return;
+  await db
+    .delete(pollParticipants)
+    .where(
+      and(eq(pollParticipants.pollId, pollId), isNull(pollParticipants.userId), inArray(pollParticipants.id, [...ids])),
+    );
 }
 
 /** A guest who joined through the share link (or was added one at a time). */

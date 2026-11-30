@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { AmountPicker, ConfirmCloseModal } from '@/components';
 import { useCalendars } from '@/hooks/calendar';
 import { useConfirmClose } from '@/hooks/confirm-close';
-import { type PollFields, type PollPerson, usePollMutations } from '@/hooks/polls';
+import { type PollFields, usePollMutations } from '@/hooks/polls';
 import { useHomeZone } from '@/hooks/settings';
 import type { Poll } from '@/schemas';
 import { isWritableCalendar } from '@/services/calendar-sharing';
@@ -54,7 +54,7 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
   const [error, setError] = useState<string>();
   const [duration, setDuration] = useState(60);
   const [chosen, setChosen] = useState<Chosen[]>([]);
-  // Saved guests taken off in this edit; any other guest on the poll (one who joined meanwhile) stays.
+  // Saved guests taken off in this edit. The server keeps any guest not listed (one may join meanwhile).
   const [removed, setRemoved] = useState<string[]>([]);
   const [slots, setSlots] = useState<string[]>([]);
   const [adding, setAdding] = useState('');
@@ -89,13 +89,6 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
     setSlots((was) => (was.includes(iso) ? was : [...was, iso].sort()));
   };
   const writable = (calendars.data ?? []).filter(isWritableCalendar);
-  /** Guests on the latest poll who aren't listed here and weren't removed: they joined while editing. */
-  const joined = (): PollPerson[] => {
-    const listed = new Set(chosen.flatMap((x) => (x.kind === 'guest' && x.id ? [x.id] : [])));
-    return (poll?.participants ?? []).flatMap((x): PollPerson[] =>
-      x.guest && !listed.has(x.id) && !removed.includes(x.id) ? [{ guestId: x.id, required: x.required }] : [],
-    );
-  };
 
   const save =
     (send: boolean) =>
@@ -113,7 +106,7 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
         durationMinutes: duration,
         tz: zone,
         slots,
-        people: [...chosen.map(toPerson), ...joined()],
+        people: chosen.map(toPerson),
         deadline: deadlineWall ? instantOf(deadlineWall, zone).toISOString() : null,
         quorum: typeof quorum === 'number' ? quorum : null,
         holds,
@@ -138,7 +131,15 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
       };
       if (poll) {
         const { durationMinutes, tz: _tz, ...rest } = fields;
-        update.mutate({ id: poll.id, ...rest, ...(draft && { durationMinutes }) }, { onSuccess: done, onError: fail });
+        update.mutate(
+          {
+            id: poll.id,
+            ...rest,
+            ...(draft && { durationMinutes }),
+            ...(removed.length > 0 && { removeGuests: removed }),
+          },
+          { onSuccess: done, onError: fail },
+        );
       } else create.mutate(fields, { onSuccess: done, onError: fail });
     };
 

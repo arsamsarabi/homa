@@ -117,6 +117,9 @@ export type PollFields = {
   calendarId: string | null;
 };
 
+/** A change to a poll; `removeGuests` takes those guests out (guests not in `people` otherwise stay). */
+export type PollPatch = Partial<PollFields> & { id: string; removeGuests?: string[] };
+
 export type SuggestFields = {
   from: string;
   to: string;
@@ -129,7 +132,7 @@ export type SuggestFields = {
 
 export type PollMutations = {
   create: UseMutationResult<Poll, Error, PollFields>;
-  update: UseMutationResult<Poll, Error, Partial<PollFields> & { id: string }>;
+  update: UseMutationResult<Poll, Error, PollPatch>;
   remove: UseMutationResult<void, Error, string>;
   open: UseMutationResult<Poll, Error, string>;
   close: UseMutationResult<Poll, Error, string>;
@@ -154,7 +157,7 @@ export function usePollMutations(): PollMutations {
       onSuccess: put,
     }),
     update: useMutation({
-      mutationFn: async ({ id, ...body }: Partial<PollFields> & { id: string }): Promise<Poll> =>
+      mutationFn: async ({ id, ...body }: PollPatch): Promise<Poll> =>
         PollSchema.parse(await unwrap(homaClient.PATCH('/polls/{id}', { ...path(id), body }))),
       onSuccess: put,
     }),

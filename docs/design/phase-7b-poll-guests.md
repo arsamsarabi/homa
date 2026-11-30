@@ -50,7 +50,7 @@ polls
 - **Draft.** Guests are listed but not emailed.
 - **Open.** Guests added before opening are emailed when it opens; guests added later are emailed on save.
 - **Share link.** Only while the poll is open. Joining a closed, finalized or cancelled poll shows its state and no form.
-- **Removing a guest.** The organizer can remove any guest, which deletes their answers and kills their link.
+- **Removing a guest.** The organizer can remove any guest, which deletes their answers and kills their link. The editor sends the removed guests in `removeGuests`; leaving a guest out of `people` keeps them.
 
 ## API
 
@@ -58,7 +58,7 @@ Organizer routes (signed in) extend 7a:
 
 | Route | What |
 | --- | --- |
-| `POST /api/polls`, `PATCH /api/polls/{id}` | `people` accepts `{ email, required }` beside `{ userId, required }` |
+| `POST /api/polls`, `PATCH /api/polls/{id}` | `people` accepts `{ email, required }` and `{ guestId, required }` beside `{ userId, required }`. A PATCH removes members it doesn't list, but never guests: it removes only the guest ids in `removeGuests`, so a guest who joins by the share link while the organizer edits isn't lost. A listed guest stays a guest even if an account has their email; an email with an account adds that member beside any guest with that email |
 | `POST /api/polls/{id}/share-link` | Turn the share link on, or replace it (bumps `join_version`); returns the URL |
 | `GET /api/polls/{id}/share-link` | The current share link, to copy |
 | `DELETE /api/polls/{id}/share-link` | Turn it off |

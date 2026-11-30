@@ -3541,7 +3541,7 @@
               ]
             },
             "maxItems": 100,
-            "description": "Everyone but you; you are always in, and required. Guests not listed (by guestId or email) are removed"
+            "description": "Everyone but you; you are always in, and required. Members not listed are removed; guests not listed stay (remove them with removeGuests)"
           },
           "deadline": {
             "type": [
@@ -3780,7 +3780,16 @@
               ]
             },
             "maxItems": 100,
-            "description": "Everyone but you; you are always in, and required. Guests not listed (by guestId or email) are removed"
+            "description": "Everyone but you; you are always in, and required. Members not listed are removed; guests not listed stay (remove them with removeGuests)"
+          },
+          "removeGuests": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 100,
+            "description": "Guests (participant ids) to take out of the poll, answers and all"
           },
           "deadline": {
             "type": [

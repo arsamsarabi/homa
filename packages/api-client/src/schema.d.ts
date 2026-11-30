@@ -2382,7 +2382,7 @@ export interface components {
             tz: string;
             /** @description Slot starts; each lasts durationMinutes */
             slots: string[];
-            /** @description Everyone but you; you are always in, and required. Guests not listed (by guestId or email) are removed */
+            /** @description Everyone but you; you are always in, and required. Members not listed are removed; guests not listed stay (remove them with removeGuests) */
             people: ({
                 userId: string;
                 /** @default false */
@@ -2454,7 +2454,7 @@ export interface components {
             tz?: string;
             /** @description Slot starts; each lasts durationMinutes */
             slots?: string[];
-            /** @description Everyone but you; you are always in, and required. Guests not listed (by guestId or email) are removed */
+            /** @description Everyone but you; you are always in, and required. Members not listed are removed; guests not listed stay (remove them with removeGuests) */
             people?: ({
                 userId: string;
                 /** @default false */
@@ -2470,6 +2470,8 @@ export interface components {
                 /** @default false */
                 required: boolean;
             })[];
+            /** @description Guests (participant ids) to take out of the poll, answers and all */
+            removeGuests?: string[];
             /** Format: date-time */
             deadline?: string | null;
             quorum?: number | null;

@@ -151,24 +151,33 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
     expect(mails.map((m) => m.to)).toEqual(['kim@example.com']);
   });
 
-  test('a share-link guest kept by guestId keeps their answers; one left out is removed', async () => {
+  test('a guest left out of people stays, answers and all; removeGuests takes one out', async () => {
     const p = await open(await create([{ userId: users.bob.id }]));
-    const [kept, dropped] = await Promise.all([
+    const [kept, unlisted] = await Promise.all([
       repo.insertGuest(t.db, { pollId: p.id, guestName: 'Kai', guestEmail: null }),
       repo.insertGuest(t.db, { pollId: p.id, guestName: 'Lou', guestEmail: null }),
     ]);
     const slot = p.slots[0]?.id ?? '';
-    await repo.replaceAnswers(t.db, kept.id, { ranked: [slot], cannot: [], holds: false }, new Date());
+    await repo.replaceAnswers(t.db, unlisted.id, { ranked: [slot], cannot: [], holds: false }, new Date());
+    // Lou joined by the share link after the organizer's editor loaded, so the PATCH doesn't list them.
     const res = await call('PATCH', `/polls/${p.id}`, {
       people: [{ userId: users.bob.id }, { guestId: kept.id, required: true }],
     });
     expect(res.status).toBe(200);
     const after = res.body as unknown as Poll & { answers: { participantId: string; ranked: string[] }[] };
-    expect(after.participants.map((x) => x.id)).toContain(kept.id);
-    expect(after.participants.map((x) => x.id)).not.toContain(dropped.id);
-    expect(after.answers.find((a) => a.participantId === kept.id)?.ranked).toEqual([slot]);
-    // A guest id from elsewhere is refused.
-    expect((await call('PATCH', `/polls/${p.id}`, { people: [{ guestId: dropped.id }] })).status).toBe(400);
+    expect((after.participants.find((x) => x.id === kept.id) as unknown as { required: boolean }).required).toBe(true);
+    expect(after.participants.map((x) => x.id)).toContain(unlisted.id);
+    expect(after.answers.find((a) => a.participantId === unlisted.id)?.ranked).toEqual([slot]);
+
+    // A member's participant id in removeGuests is ignored: only guests are removed.
+    const bob = after.participants.find((x) => x.userId === users.bob.id)?.id ?? '';
+    const ok = await call('PATCH', `/polls/${p.id}`, { removeGuests: [unlisted.id, bob] });
+    expect(ok.status).toBe(200);
+    const ids = (ok.body as unknown as Poll).participants.map((x) => x.id);
+    expect(ids).not.toContain(unlisted.id);
+    expect(ids).toEqual(expect.arrayContaining([kept.id, bob]));
+    // A guest id that isn't in the poll is refused in people.
+    expect((await call('PATCH', `/polls/${p.id}`, { people: [{ guestId: unlisted.id }] })).status).toBe(400);
   });
 
   test('a guest whose email gets an account stays a guest; the email adds that member beside them', async () => {
@@ -265,9 +274,9 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
 
   test('removing guests below the quorum is refused', async () => {
     const p = await create([{ email: 'sam@example.com' }, { email: 'kim@example.com' }], { quorum: 3 });
-    const res = await call('PATCH', `/polls/${p.id}`, { people: [{ guestId: guest(p, 'sam').id }] });
+    const res = await call('PATCH', `/polls/${p.id}`, { removeGuests: [guest(p, 'kim').id] });
     expect(res.status).toBe(400);
-    expect((await call('PATCH', `/polls/${p.id}`, { people: [{ email: 'kim@example.com' }] })).status).toBe(400);
+    expect((await call('GET', `/polls/${p.id}`)).body.participants).toHaveLength(3);
   });
 
   describe('guest routes', () => {
