@@ -1,3 +1,4 @@
+export { type GuestMutations, guestPollKey, useGuestMutations, useGuestPoll, useJoinPoll } from './useGuestPoll';
 export {
   type PersonBusy,
   type PollFields,

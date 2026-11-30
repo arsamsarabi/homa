@@ -47,7 +47,8 @@ export const PollSchema = z.object({
   holds: z.boolean(),
   calendarId: z.string().nullable(),
   finalSlotId: z.string().nullable(),
-  organizer: Person,
+  // A guest's view hides the organizer's id.
+  organizer: z.object({ id: z.string().nullable(), name: z.string() }),
   slots: z.array(PollSlotSchema),
   participants: z.array(PollParticipantSchema),
   answers: z.array(z.object({ participantId: z.string(), ranked: z.array(z.string()), cannot: z.array(z.string()) })),
@@ -57,6 +58,12 @@ export const PollSchema = z.object({
   createdAt: isoDateTime,
 });
 export type Poll = z.infer<typeof PollSchema>;
+
+/** A poll as the guest of a personal link sees it, with who they are and whether they may sign up. */
+export const GuestPollSchema = PollSchema.extend({
+  guest: z.object({ name: z.string().nullable(), email: z.string().nullable(), canRegister: z.boolean() }),
+});
+export type GuestPoll = z.infer<typeof GuestPollSchema>;
 
 export const PollSummarySchema = z.object({
   id: z.string(),
@@ -83,3 +90,6 @@ export type Hold = z.infer<typeof HoldSchema>;
 export const POLL_TABS = ['answer', 'mine', 'past'] as const;
 export type PollTab = (typeof POLL_TABS)[number];
 export const PollsSearchSchema = z.object({ tab: z.enum(POLL_TABS).optional().catch(undefined) });
+
+/** `?joined=1` when a guest just joined from a share link: the page asks them to bookmark it. */
+export const GuestPollSearchSchema = z.object({ joined: z.coerce.boolean().optional().catch(undefined) });

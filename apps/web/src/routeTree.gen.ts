@@ -22,8 +22,10 @@ import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppRemindersRouteImport } from './routes/_app/reminders'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
+import { Route as PTokenRouteImport } from './routes/p.$token'
 import { Route as AppPollsIndexRouteImport } from './routes/_app/polls.index'
 import { Route as AppPollsPollIdRouteImport } from './routes/_app/polls.$pollId'
+import { Route as PJoinTokenRouteImport } from './routes/p.join.$token'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -89,6 +91,11 @@ const AppTasksRoute = AppTasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => AppRoute,
 } as any)
+const PTokenRoute = PTokenRouteImport.update({
+  id: '/p/$token',
+  path: '/p/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppPollsIndexRoute = AppPollsIndexRouteImport.update({
   id: '/polls/',
   path: '/polls/',
@@ -98,6 +105,11 @@ const AppPollsPollIdRoute = AppPollsPollIdRouteImport.update({
   id: '/polls/$pollId',
   path: '/polls/$pollId',
   getParentRoute: () => AppRoute,
+} as any)
+const PJoinTokenRoute = PJoinTokenRouteImport.update({
+  id: '/p/join/$token',
+  path: '/p/join/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -113,7 +125,9 @@ export interface FileRoutesByFullPath {
   '/reminders': typeof AppRemindersRoute
   '/settings': typeof AppSettingsRoute
   '/tasks': typeof AppTasksRoute
+  '/p/$token': typeof PTokenRoute
   '/polls/$pollId': typeof AppPollsPollIdRoute
+  '/p/join/$token': typeof PJoinTokenRoute
   '/polls/': typeof AppPollsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -128,8 +142,10 @@ export interface FileRoutesByTo {
   '/reminders': typeof AppRemindersRoute
   '/settings': typeof AppSettingsRoute
   '/tasks': typeof AppTasksRoute
+  '/p/$token': typeof PTokenRoute
   '/': typeof AppIndexRoute
   '/polls/$pollId': typeof AppPollsPollIdRoute
+  '/p/join/$token': typeof PJoinTokenRoute
   '/polls': typeof AppPollsIndexRoute
 }
 export interface FileRoutesById {
@@ -146,8 +162,10 @@ export interface FileRoutesById {
   '/_app/reminders': typeof AppRemindersRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/tasks': typeof AppTasksRoute
+  '/p/$token': typeof PTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/polls/$pollId': typeof AppPollsPollIdRoute
+  '/p/join/$token': typeof PJoinTokenRoute
   '/_app/polls/': typeof AppPollsIndexRoute
 }
 export interface FileRouteTypes {
@@ -165,7 +183,9 @@ export interface FileRouteTypes {
     | '/reminders'
     | '/settings'
     | '/tasks'
+    | '/p/$token'
     | '/polls/$pollId'
+    | '/p/join/$token'
     | '/polls/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -180,8 +200,10 @@ export interface FileRouteTypes {
     | '/reminders'
     | '/settings'
     | '/tasks'
+    | '/p/$token'
     | '/'
     | '/polls/$pollId'
+    | '/p/join/$token'
     | '/polls'
   id:
     | '__root__'
@@ -197,8 +219,10 @@ export interface FileRouteTypes {
     | '/_app/reminders'
     | '/_app/settings'
     | '/_app/tasks'
+    | '/p/$token'
     | '/_app/'
     | '/_app/polls/$pollId'
+    | '/p/join/$token'
     | '/_app/polls/'
   fileRoutesById: FileRoutesById
 }
@@ -210,6 +234,8 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  PTokenRoute: typeof PTokenRoute
+  PJoinTokenRoute: typeof PJoinTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -305,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTasksRouteImport
       parentRoute: typeof AppRoute
     }
+    '/p/$token': {
+      id: '/p/$token'
+      path: '/p/$token'
+      fullPath: '/p/$token'
+      preLoaderRoute: typeof PTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/polls/': {
       id: '/_app/polls/'
       path: '/polls'
@@ -318,6 +351,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/polls/$pollId'
       preLoaderRoute: typeof AppPollsPollIdRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/p/join/$token': {
+      id: '/p/join/$token'
+      path: '/p/join/$token'
+      fullPath: '/p/join/$token'
+      preLoaderRoute: typeof PJoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -354,6 +394,8 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  PTokenRoute: PTokenRoute,
+  PJoinTokenRoute: PJoinTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

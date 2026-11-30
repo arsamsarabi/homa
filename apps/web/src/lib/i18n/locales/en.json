@@ -1083,5 +1083,22 @@
     "busyCount_one": "{{count}} person busy",
     "busyCount_other": "{{count}} people busy",
     "gridHint": "Click a free half hour in the week to add a time there. Hatched: someone is busy."
+  },
+  "guestPoll": {
+    "namePrompt": "What's your name?",
+    "nameHint": "People in the poll see it next to your answer.",
+    "continue": "Continue",
+    "from": "{{organizer}} asks when you can do this",
+    "keepTitle": "Keep this poll and its event in your own calendar",
+    "createAccount": "Create an account",
+    "setFor": "{{title}} is set for {{when}}",
+    "addToCalendar": "Add to my calendar",
+    "dead": "This link doesn't work any more. Ask the person who sent it for a new one.",
+    "joinTitle": "Join the poll",
+    "emailOptional": "Email (optional)",
+    "emailHint": "We'll email you your link, so you can come back to it.",
+    "bookmark": "Bookmark this page to change your answer later.",
+    "closed": "Answers are closed.",
+    "cancelled": "This poll was cancelled."
   }
 }
