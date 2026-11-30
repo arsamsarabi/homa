@@ -11,8 +11,6 @@ import { ActionIcon, Button, Group, Paper, Stack, Switch, Text, ThemeIcon, Title
 import { IconArrowDown, IconArrowUp, IconGripVertical } from '@tabler/icons-react';
 import { type ChangeEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePollMutations, usePollPrefill } from '@/hooks/polls';
-import { useHomeZone } from '@/hooks/settings';
 import type { Poll } from '@/schemas';
 import {
   type Ballot,
@@ -32,20 +30,31 @@ import classes from './BallotForm.module.css';
  * Your answer: the times you can make in order, best first, and the ones you can't. Rows drag
  * between the groups (Space lifts, arrows move, Space drops), and buttons do the same without dragging.
  */
-export function BallotForm({ poll }: { poll: Poll }): JSX.Element {
+/** What a save sends: your order, the times you can't make, and whether to hold your ranked times. */
+export type BallotAnswer = { ranked: string[]; cannot: string[]; holds: boolean };
+
+type Props = {
+  poll: Poll;
+  tz: string;
+  /** Slots that clash with your calendar (members only). */
+  clashes?: readonly string[];
+  /** Show the "Hold my ranked times" switch (members only). */
+  withHolds: boolean;
+  saving: boolean;
+  onSave: (b: BallotAnswer) => Promise<void>;
+};
+
+export function BallotForm({ poll, tz, clashes: prefill, withHolds, saving, onSave }: Props): JSX.Element {
   const { t, i18n } = useTranslation();
-  const tz = useHomeZone();
   const me = poll.participants.find((x) => x.id === poll.me.participantId);
-  const prefill = usePollPrefill(poll.id, !me?.responded);
-  const { answer } = usePollMutations();
   const announce = useAnnouncer((s) => s.announce);
-  const [ballot, setBallot] = useState<Ballot>(() => startBallot(poll, prefill.data));
+  const [ballot, setBallot] = useState<Ballot>(() => startBallot(poll, prefill));
   const [holds, setHolds] = useState(me?.holds ?? false);
   const [dirty, setDirty] = useState(false);
   // Once the clashes arrive, they start under can't (until you've changed something).
   useEffect(() => {
-    if (!dirty) setBallot(startBallot(poll, prefill.data));
-  }, [prefill.data, poll.id]);
+    if (!dirty) setBallot(startBallot(poll, prefill));
+  }, [prefill, poll.id]);
 
   const slot = (id: string): string => {
     const s = poll.slots.find((x) => x.id === id);
@@ -55,20 +64,20 @@ export function BallotForm({ poll }: { poll: Poll }): JSX.Element {
     setDirty(true);
     setBallot(next);
   };
-  const clashes = new Set(prefill.data ?? []);
+  const clashes = new Set(prefill ?? []);
   const zoneHint = poll.tz !== tz ? t('polls.zoneHint', { tz: poll.tz }) : undefined;
 
-  const save = (): void =>
-    answer.mutate(
-      { id: poll.id, ranked: ballot.ranked, cannot: ballot.cannot, holds },
-      {
-        onSuccess: (): void => {
-          setDirty(false);
-          announce(t('polls.answerSaved'));
-        },
-        onError: (err: Error): void => announce(t('polls.actionFailed', { message: err.message }), { kind: 'error' }),
-      },
-    );
+  const save = async (): Promise<void> => {
+    try {
+      await onSave({ ranked: ballot.ranked, cannot: ballot.cannot, holds });
+      setDirty(false);
+      announce(t('polls.answerSaved'));
+    } catch (err: unknown) {
+      announce(t('polls.actionFailed', { message: err instanceof Error ? err.message : String(err) }), {
+        kind: 'error',
+      });
+    }
+  };
 
   const onDragEnd = (r: DropResult): void => {
     if (!r.destination) return;
@@ -204,16 +213,18 @@ export function BallotForm({ poll }: { poll: Poll }): JSX.Element {
           </Group>
         ))}
       </DragDropContext>
-      <Group justify="space-between">
-        <Switch
-          label={t('polls.holdMine')}
-          checked={holds}
-          onChange={(e: ChangeEvent<HTMLInputElement>): void => {
-            setDirty(true);
-            setHolds(e.currentTarget.checked);
-          }}
-        />
-        <Button onClick={save} loading={answer.isPending}>
+      <Group justify={withHolds ? 'space-between' : 'flex-end'}>
+        {withHolds && (
+          <Switch
+            label={t('polls.holdMine')}
+            checked={holds}
+            onChange={(e: ChangeEvent<HTMLInputElement>): void => {
+              setDirty(true);
+              setHolds(e.currentTarget.checked);
+            }}
+          />
+        )}
+        <Button onClick={(): void => void save()} loading={saving}>
           {t('polls.save')}
         </Button>
       </Group>
