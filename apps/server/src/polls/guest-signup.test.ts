@@ -110,7 +110,8 @@ describe.skipIf(!testDatabaseUrl)('poll guests signing up', () => {
     const res = await signUp(email, token);
     expect(res.status).toBe(200);
     const user = await userByEmail(email);
-    expect(user?.emailVerified).toBe(true);
+    // A poll link never proves an address: the organizer may have typed anyone's.
+    expect(user?.emailVerified).toBe(false);
     const row = await repo.findParticipantById(t.db, guestRow(p).id);
     expect(row?.userId).toBe(user?.id ?? 'missing');
     const seen = await call('GET', `/polls/${p.id}`, undefined, res.cookie);
@@ -137,18 +138,22 @@ describe.skipIf(!testDatabaseUrl)('poll guests signing up', () => {
     expect(await userByEmail(email)).toBeUndefined();
   });
 
-  test('a share-link guest registers with any address, which still needs confirming', async () => {
-    const { p } = await withGuest(fresh('sam'));
+  /** Joins `p` from its share link (with `email` if given); the joiner's personal link token. */
+  const joinByShareLink = async (p: Poll, name: string, email?: string): Promise<string> => {
     const url = String((await call('POST', `/polls/${p.id}/share-link`)).body.url);
     const join = url.split('/p/join/')[1] ?? '';
     const joined = await app.request(`/api/guest/join/${join}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.8.0.1' },
-      body: JSON.stringify({ name: 'Lee' }),
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.8.0.${++n}` },
+      body: JSON.stringify({ name, ...(email && { email }) }),
     });
-    const token = String(((await joined.json()) as Json).token);
-    const lee = (await repo.findParticipantById(t.db, token.split('.')[0] ?? ''))?.id ?? '';
-    // Another poll's guest at the same address is not claimed: a share link proves no address.
+    return String(((await joined.json()) as Json).token);
+  };
+
+  test('a share-link guest registers with any address, which still needs confirming', async () => {
+    const { p } = await withGuest(fresh('sam'));
+    const token = await joinByShareLink(p, 'Lee');
+    const lee = token.split('.')[0] ?? '';
     const email = fresh('lee');
     const other = await withGuest(email);
     const res = await signUp(email, token);
@@ -159,14 +164,26 @@ describe.skipIf(!testDatabaseUrl)('poll guests signing up', () => {
     expect((await repo.findParticipantById(t.db, guestRow(other.p).id))?.userId).toBeNull();
   });
 
-  test('a proven address also claims that address’s guest places in other polls', async () => {
+  test('registering claims only the link’s own place, not that address’s places in other polls', async () => {
     const email = fresh('sam');
     const first = await withGuest(email);
     const second = await withGuest(email);
     const res = await signUp(email, first.token);
     expect(res.status).toBe(200);
-    const user = await userByEmail(email);
-    expect((await repo.findParticipantById(t.db, guestRow(second.p).id))?.userId).toBe(user?.id ?? 'missing');
+    expect((await repo.findParticipantById(t.db, guestRow(first.p).id))?.userId).not.toBeNull();
+    expect((await repo.findParticipantById(t.db, guestRow(second.p).id))?.userId).toBeNull();
+  });
+
+  test('joining from a share link with someone else’s address proves nothing and claims nothing else', async () => {
+    const victim = fresh('victim');
+    const theirs = await withGuest(victim);
+    const { p } = await withGuest(fresh('sam'));
+    const token = await joinByShareLink(p, 'Mallory', victim);
+    expect(token).toContain('.');
+    const res = await signUp(victim, token);
+    expect(res.status).toBe(200);
+    expect((await userByEmail(victim))?.emailVerified).toBe(false);
+    expect((await repo.findParticipantById(t.db, guestRow(theirs.p).id))?.userId).toBeNull();
   });
 
   test('a guest who ranked the final time of a finalized poll gets the event on registering', async () => {

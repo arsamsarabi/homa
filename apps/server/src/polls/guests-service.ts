@@ -155,7 +155,8 @@ export async function lookupGuestInvite(
 
 /**
  * Checks a guest link for a sign-up with `email`, before the account exists (nothing is claimed).
- * The address is proven when the link was mailed to it. Throws ValidationError otherwise.
+ * Throws ValidationError for an unusable link, or a personal link whose guest has another address.
+ * A poll link never proves the address: an organizer or a share-link joiner types it, unchecked.
  */
 export async function checkGuestSignUp(
   db: Db,
@@ -171,19 +172,19 @@ export async function checkGuestSignUp(
   if (!found || !(await canRegister(db, found.poll.organizerUserId))) throw new ValidationError(INVITE_UNUSABLE);
   const lower = email.toLowerCase();
   if (found.guest.guestEmail && found.guest.guestEmail !== lower) throw new ValidationError(INVITE_OTHER_EMAIL);
-  return { emailProven: found.guest.guestEmail === lower };
+  return { emailProven: false };
 }
 
 /**
- * After the account exists: the link's guest row (and, with a confirmed address, that address's
- * other guest rows) becomes the user's, and a finalized poll's event is copied for each claimed row
- * that ranked the final time. Never throws for a link that stopped working since the check.
+ * After the account exists: the link's own guest row becomes the user's (never other rows by
+ * email, which a poll link doesn't prove), and if its poll is finalized and the guest ranked the
+ * final time, the event is copied for them. Never throws for a link that stopped working since the check.
  */
 export async function claimGuestSignUp(
   db: Db,
   links: GuestLinks,
   token: string,
-  user: { id: string; email: string; emailVerified: boolean },
+  userId: string,
   now = new Date(),
 ): Promise<void> {
   const found = await guestByToken(db, links, token, now).catch((err: unknown) => {
@@ -191,15 +192,10 @@ export async function claimGuestSignUp(
     throw err;
   });
   if (!found) {
-    log.warn('guest link stopped working during sign-up', { userId: user.id });
+    log.warn('guest link stopped working during sign-up', { userId });
     return;
   }
-  const ids = await repo.claimGuests(
-    db,
-    user.id,
-    [found.guest.id],
-    user.emailVerified ? user.email.toLowerCase() : null,
-  );
+  const ids = await repo.claimGuests(db, userId, [found.guest.id], null);
   for (const id of ids) {
     const row = await repo.findParticipantById(db, id);
     const poll = row && (await repo.findPoll(db, row.pollId));
@@ -208,6 +204,6 @@ export async function claimGuestSignUp(
       (a) => a.participantId === id && a.slotId === poll.finalSlotId && a.rank !== null,
     );
     const slot = (await repo.listSlots(db, [poll.id])).find((s) => s.id === poll.finalSlotId);
-    if (ranked && slot) await copyForParticipant(db, poll, slot, user.id);
+    if (ranked && slot) await copyForParticipant(db, poll, slot, userId);
   }
 }

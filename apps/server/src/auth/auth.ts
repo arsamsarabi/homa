@@ -180,10 +180,7 @@ function authConfig(db: Db, opts: AuthOptions) {
             }
             return { data: { ...user, role } };
           },
-          after: async (
-            user: { id: string; email: string; emailVerified: boolean },
-            ctx: { path: string; headers?: Headers } | null,
-          ): Promise<void> => {
+          after: async (user: { id: string }, ctx: { path: string; headers?: Headers } | null): Promise<void> => {
             const selfSignUp = ctx !== null && ctx.path !== '/admin/create-user';
             const inviteToken = selfSignUp ? ctx.headers?.get(INVITE_HEADER) : null;
             const guestToken = inviteToken && links.looksLike(inviteToken) ? inviteToken : null;
@@ -193,7 +190,7 @@ function authConfig(db: Db, opts: AuthOptions) {
             await createCalendar(db, user.id, { name: 'Personal' });
             if (guestToken)
               // The account exists now; a failed claim is logged, never a failed sign-up.
-              await claimGuestSignUp(db, links, guestToken, user).catch((err: unknown) =>
+              await claimGuestSignUp(db, links, guestToken, user.id).catch((err: unknown) =>
                 log.warn('claiming poll guest places failed', {
                   userId: user.id,
                   error: err instanceof Error ? err.message : 'unknown',
