@@ -39,7 +39,10 @@ test('guests answer from a link and make an account @smoke', async ({ page, brow
   await editor.getByLabel('Title').fill(title);
   const people = editor.getByPlaceholder('Search people or circles');
   await people.fill(guest);
-  await page.getByRole('option', { name: `Invite ${guest} by email` }).click();
+  // The drawer header can cover the dropdown, so pick it with the keyboard as polls.spec does.
+  await expect(page.getByRole('option', { name: `Invite ${guest} by email` })).toBeVisible();
+  await people.press('ArrowDown');
+  await people.press('Enter');
   await expect(editor.getByText(guest, { exact: true })).toBeVisible();
   for (const at of ['2030-12-13T14:00', '2030-12-14T15:00']) {
     await editor.getByLabel(/^Add a time/).fill(at);
