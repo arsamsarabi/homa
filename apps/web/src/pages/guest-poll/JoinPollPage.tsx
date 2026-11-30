@@ -2,6 +2,7 @@ import { Alert, Button, Stack, TextInput, Title } from '@mantine/core';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { type ChangeEvent, type FormEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ApiError } from '@/api';
 import { useJoinPoll } from '@/hooks/polls';
 import { GuestLayout } from './GuestLayout';
 
@@ -17,10 +18,9 @@ export function JoinPollPage(): JSX.Element {
     e.preventDefault();
     try {
       const personal = await join.mutateAsync({ name: name.trim(), email: email.trim() || undefined });
-      await navigate({ to: '/p/$token', params: { token: personal }, search: { joined: true } });
-    } catch (err: unknown) {
+      await navigate({ to: '/p/$token', params: { token: personal }, search: { joined: email ? 'email' : 'plain' } });
+    } catch {
       // The mutation's error shows below the form.
-      console.error('could not join the poll', err);
     }
   };
   return (
@@ -45,7 +45,11 @@ export function JoinPollPage(): JSX.Element {
           />
           {join.error && (
             <Alert color="red" role="alert">
-              {t('polls.actionFailed', { message: join.error.message })}
+              {join.error instanceof ApiError && join.error.status === 404
+                ? t('guestPoll.dead')
+                : join.error instanceof ApiError && join.error.status === 429
+                  ? t('guestPoll.tooMany')
+                  : t('polls.actionFailed', { message: join.error.message })}
             </Alert>
           )}
           <Button type="submit" loading={join.isPending}>

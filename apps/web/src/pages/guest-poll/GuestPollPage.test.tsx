@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { GuestPoll } from '@/schemas';
 import { type FakeApi, json, renderApp, setUpInstance } from '@/testing/renderApp';
 
@@ -32,9 +32,7 @@ const guestPoll = (over: Partial<GuestPoll> = {}): GuestPoll => ({
   finalSlotId: null,
   organizer: { id: null, name: 'Ada' },
   slots,
-  participants: [
-    { id: 'pg', userId: null, guest: true, name: 'Cy', email: null, required: false, responded: false, holds: false },
-  ],
+  participants: [cy],
   answers: [],
   results: [],
   busy: null,
@@ -44,18 +42,29 @@ const guestPoll = (over: Partial<GuestPoll> = {}): GuestPoll => ({
   ...over,
 });
 
-/** The instance, signed out, and `api` for everything else. */
+/** The instance, signed out, and `api` for everything else; any other call is recorded as unexpected. */
 const guestApi =
-  (api: FakeApi): FakeApi =>
-  (url, req) =>
-    url.pathname === '/api/instance'
-      ? json(setUpInstance)
-      : url.pathname === '/api/auth/get-session'
-        ? json(null)
-        : api(url, req);
+  (
+    api: (url: URL, req: Request) => Response | undefined | Promise<Response | undefined>,
+    unexpected: string[] = [],
+  ): FakeApi =>
+  async (url, req) => {
+    if (url.pathname === '/api/instance') return json(setUpInstance);
+    if (url.pathname === '/api/auth/get-session') return json(null);
+    const res = await api(url, req);
+    if (res) return res;
+    unexpected.push(url.pathname);
+    return json({ error: `unexpected ${url.pathname}` }, 404);
+  };
+
+/** Answers GET /api/guest/polls/tok with `poll`. */
+const serving =
+  (poll: GuestPoll): ((url: URL) => Response | undefined) =>
+  (url) =>
+    url.pathname === '/api/guest/polls/tok' ? json(poll) : undefined;
 
 describe('guest poll page', () => {
-  test('a guest without a name types one first, then sees the ballot', async () => {
+  test('a guest without a name types one first, then sees the ballot with the title focused', async () => {
     const names: unknown[] = [];
     let poll = guestPoll({ guest: { name: null, email: null, canRegister: false } });
     renderApp(
@@ -66,8 +75,7 @@ describe('guest poll page', () => {
           poll = guestPoll();
           return json(poll);
         }
-        if (url.pathname === '/api/guest/polls/tok') return json(poll);
-        return json({ error: `unexpected ${url.pathname}` }, 404);
+        return url.pathname === '/api/guest/polls/tok' ? json(poll) : undefined;
       }),
     );
     expect(await screen.findByRole('heading', { name: "What's your name?" })).toBeTruthy();
@@ -75,12 +83,13 @@ describe('guest poll page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByRole('button', { name: 'Save my answer' })).toBeTruthy();
     expect(names).toEqual([{ name: 'Cy' }]);
-    expect(screen.getByRole('heading', { level: 1, name: 'Book club' })).toBeTruthy();
+    const title = screen.getByRole('heading', { level: 1, name: 'Book club' });
+    await waitFor(() => expect(document.activeElement).toBe(title));
     expect(screen.getByText('Ada asks when you can do this')).toBeTruthy();
     expect(screen.queryByRole('switch')).toBeNull();
   });
 
-  test('saving sends the answer and offers an account when the guest may register', async () => {
+  test('saving sends the ranked answer and offers an account when the guest may register', async () => {
     const sent: unknown[] = [];
     renderApp(
       '/p/tok',
@@ -89,43 +98,94 @@ describe('guest poll page', () => {
           sent.push(await req.json());
           return json(guestPoll({ participants: [{ ...cy, responded: true }] }));
         }
-        if (url.pathname === '/api/guest/polls/tok') return json(guestPoll());
-        return json({ error: `unexpected ${url.pathname}` }, 404);
+        return serving(guestPoll())(url);
       }),
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Save my answer' }));
+    const unranked = await screen.findByRole('list', { name: 'Not ranked yet' });
+    const fri = within(unranked)
+      .getByText(/Fri, Dec 6/, { selector: 'p' })
+      .closest('li') as HTMLElement;
+    fireEvent.click(within(fri).getByRole('button', { name: 'Rank' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save my answer' }));
     expect(await screen.findByText('Keep this poll and its event in your own calendar')).toBeTruthy();
-    expect(sent).toEqual([{ ranked: [], cannot: [] }]);
+    expect(sent).toEqual([{ ranked: ['s1'], cannot: [] }]);
     expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe('/sign-up?invite=tok');
   });
 
   test('no account card when the guest may not register', async () => {
     renderApp(
       '/p/tok',
-      guestApi((url) =>
-        url.pathname === '/api/guest/polls/tok'
-          ? json(
-              guestPoll({
-                participants: [{ ...cy, responded: true }],
-                guest: { name: 'Cy', email: null, canRegister: false },
-              }),
-            )
-          : json({ error: `unexpected ${url.pathname}` }, 404),
+      guestApi(
+        serving(
+          guestPoll({
+            participants: [{ ...cy, responded: true }],
+            guest: { name: 'Cy', email: null, canRegister: false },
+          }),
+        ),
       ),
     );
     await screen.findByRole('button', { name: 'Save my answer' });
     expect(screen.queryByText('Keep this poll and its event in your own calendar')).toBeNull();
   });
 
-  test('a finalized poll shows its time and the .ics link', async () => {
+  test('guests see the results and everyone’s answers, without any signed-in call', async () => {
+    const unexpected: string[] = [];
+    const ben = { ...cy, id: 'pb', guest: false, name: 'Ben', responded: true };
     renderApp(
       '/p/tok',
-      guestApi((url) =>
-        url.pathname === '/api/guest/polls/tok'
-          ? json(guestPoll({ status: 'finalized', finalSlotId: 's1' }))
-          : json({ error: `unexpected ${url.pathname}` }, 404),
+      guestApi(
+        serving(
+          guestPoll({
+            participants: [cy, ben],
+            answers: [{ participantId: 'pb', ranked: ['s2'], cannot: ['s1'] }],
+            results: [
+              {
+                slotId: 's2',
+                points: 2,
+                canMake: ['pb'],
+                cannot: [],
+                unranked: ['pg'],
+                eligible: true,
+                requiredCannot: [],
+                needed: 1,
+              },
+              {
+                slotId: 's1',
+                points: 0,
+                canMake: [],
+                cannot: ['pb'],
+                unranked: ['pg'],
+                eligible: false,
+                requiredCannot: [],
+                needed: 1,
+              },
+            ],
+          }),
+        ),
+        unexpected,
       ),
     );
+    expect(await screen.findByRole('heading', { level: 2, name: 'Results' })).toBeTruthy();
+    expect(screen.getByText(/Recommended: Sat, Dec 7/)).toBeTruthy();
+    expect(screen.getByRole('rowheader', { name: /Ben/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Pick/ })).toBeNull();
+    expect(unexpected).toEqual([]);
+  });
+
+  test('a closed poll says answers are closed, with no ballot', async () => {
+    renderApp('/p/tok', guestApi(serving(guestPoll({ status: 'closed' }))));
+    expect(await screen.findByText('Answers are closed.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save my answer' })).toBeNull();
+  });
+
+  test('a cancelled poll says so, with no ballot', async () => {
+    renderApp('/p/tok', guestApi(serving(guestPoll({ status: 'cancelled' }))));
+    expect(await screen.findByText('This poll was cancelled.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save my answer' })).toBeNull();
+  });
+
+  test('a finalized poll shows its time and the .ics link', async () => {
+    renderApp('/p/tok', guestApi(serving(guestPoll({ status: 'finalized', finalSlotId: 's1' }))));
     expect(await screen.findByText(/^Book club is set for /)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Add to my calendar' }).getAttribute('href')).toBe(
       '/api/guest/polls/tok/event.ics',
@@ -142,8 +202,10 @@ describe('guest poll page', () => {
       await screen.findByText("This link doesn't work any more. Ask the person who sent it for a new one."),
     ).toBeTruthy();
   });
+});
 
-  test('joining from a share link goes to the new personal link', async () => {
+describe('join poll page', () => {
+  test('joining with an email goes to the new personal link, focused, and says it was emailed', async () => {
     const joined: unknown[] = [];
     renderApp(
       '/p/join/jt',
@@ -152,8 +214,7 @@ describe('guest poll page', () => {
           joined.push(await req.json());
           return json({ token: 'tok2' });
         }
-        if (url.pathname === '/api/guest/polls/tok2') return json(guestPoll());
-        return json({ error: `unexpected ${url.pathname}` }, 404);
+        return url.pathname === '/api/guest/polls/tok2' ? json(guestPoll()) : undefined;
       }),
     );
     expect(await screen.findByRole('heading', { name: 'Join the poll' })).toBeTruthy();
@@ -162,8 +223,44 @@ describe('guest poll page', () => {
       target: { value: 'cy@example.com' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    const note = await screen.findByRole('status');
+    expect(note.textContent).toContain('Bookmark this page to change your answer later.');
+    expect(note.textContent).toContain('We emailed you this link too.');
+    expect(joined).toEqual([{ name: 'Cy', email: 'cy@example.com' }]);
+    const title = await screen.findByRole('heading', { level: 1, name: 'Book club' });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+  });
+
+  test('joining without an email only asks to bookmark', async () => {
+    renderApp(
+      '/p/join/jt',
+      guestApi((url) =>
+        url.pathname === '/api/guest/join/jt'
+          ? json({ token: 'tok2' })
+          : url.pathname === '/api/guest/polls/tok2'
+            ? json(guestPoll())
+            : undefined,
+      ),
+    );
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'Cy' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText('Bookmark this page to change your answer later.')).toBeTruthy();
-    await waitFor(() => expect(joined).toEqual([{ name: 'Cy', email: 'cy@example.com' }]));
-    expect(screen.getByRole('heading', { level: 1, name: 'Book club' })).toBeTruthy();
+    expect(screen.queryByText(/We emailed you/)).toBeNull();
+  });
+
+  test('a dead share link and too many tries say so', async () => {
+    let status = 404;
+    renderApp(
+      '/p/join/jt',
+      guestApi((url) => (url.pathname === '/api/guest/join/jt' ? json({ error: 'nope' }, status) : undefined)),
+    );
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'Cy' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(
+      await screen.findByText("This link doesn't work any more. Ask the person who sent it for a new one."),
+    ).toBeTruthy();
+    status = 429;
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Too many tries. Wait a little and try again.')).toBeTruthy();
   });
 });

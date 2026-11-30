@@ -1109,6 +1109,8 @@
     "emailHint": "We'll email you your link, so you can come back to it.",
     "bookmark": "Bookmark this page to change your answer later.",
     "closed": "Answers are closed.",
-    "cancelled": "This poll was cancelled."
+    "cancelled": "This poll was cancelled.",
+    "emailed": "We emailed you this link too.",
+    "tooMany": "Too many tries. Wait a little and try again."
   }
 }

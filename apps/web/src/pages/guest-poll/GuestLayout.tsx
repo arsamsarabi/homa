@@ -39,7 +39,7 @@ export function GuestLayout({ children }: { children: ReactNode }): JSX.Element 
         <Group gap="xs" wrap="nowrap">
           <Menu position="bottom-end">
             <Menu.Target>
-              <ActionIcon variant="subtle" size="lg" aria-label={t('nav.language')}>
+              <ActionIcon variant="subtle" size={44} aria-label={t('nav.language')}>
                 <IconLanguage size={20} aria-hidden />
               </ActionIcon>
             </Menu.Target>
@@ -59,7 +59,7 @@ export function GuestLayout({ children }: { children: ReactNode }): JSX.Element 
           </Menu>
           <ActionIcon
             variant="subtle"
-            size="lg"
+            size={44}
             aria-label={t(dark ? 'nav.lightTheme' : 'nav.darkTheme')}
             onClick={toggleColorScheme}
           >

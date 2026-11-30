@@ -2,20 +2,20 @@ import { Badge, Button, Table, Text, Title } from '@mantine/core';
 import { IconStarFilled } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useHomeZone } from '@/hooks/settings';
-import type { Poll } from '@/schemas';
+import type { GuestPoll, Poll } from '@/schemas';
 import { slotLabel } from '@/services/polls';
 
 export type PollResultsProps = {
-  poll: Poll;
+  poll: Poll | GuestPoll;
+  /** The zone the times show in. */
+  tz: string;
   /** The organizer picks a time from here; others just see the table. */
   onPick?: (slotId: string) => void;
 };
 
 /** The times in the order the answers put them, with who can make each, and answers by person. */
-export function PollResults({ poll, onPick }: PollResultsProps): JSX.Element {
+export function PollResults({ poll, tz, onPick }: PollResultsProps): JSX.Element {
   const { t, i18n } = useTranslation();
-  const tz = useHomeZone();
   const name = (participantId: string): string => poll.participants.find((x) => x.id === participantId)?.name ?? '';
   const required = (participantId: string): boolean =>
     poll.participants.find((x) => x.id === participantId)?.required ?? false;

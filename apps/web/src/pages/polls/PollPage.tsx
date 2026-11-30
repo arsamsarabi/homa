@@ -142,6 +142,7 @@ function PollDetails({ poll }: { poll: Poll }): JSX.Element {
       {poll.status !== 'draft' && (
         <PollResults
           poll={poll}
+          tz={tz}
           onPick={organizer && (poll.status === 'open' || poll.status === 'closed') ? setPicking : undefined}
         />
       )}

@@ -11,7 +11,7 @@ import { ActionIcon, Button, Group, Paper, Stack, Switch, Text, ThemeIcon, Title
 import { IconArrowDown, IconArrowUp, IconGripVertical } from '@tabler/icons-react';
 import { type ChangeEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Poll } from '@/schemas';
+import type { GuestPoll, Poll } from '@/schemas';
 import {
   type Ballot,
   type BallotGroup,
@@ -34,7 +34,7 @@ import classes from './BallotForm.module.css';
 export type BallotAnswer = { ranked: string[]; cannot: string[]; holds: boolean };
 
 type Props = {
-  poll: Poll;
+  poll: Poll | GuestPoll;
   tz: string;
   /** Slots that clash with your calendar (members only). */
   clashes?: readonly string[];
@@ -95,7 +95,7 @@ export function BallotForm({ poll, tz, clashes: prefill, withHolds, saving, onSa
     row: (id: string, i: number) => JSX.Element,
   ): JSX.Element => (
     <Stack gap="xs">
-      <Title order={3} size="h5">
+      <Title order={2} size="h5">
         {title}
       </Title>
       <Droppable droppableId={key}>

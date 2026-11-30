@@ -1,11 +1,11 @@
 import { Alert, Anchor, Button, Loader, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
-import { type ChangeEvent, type FormEvent, type JSX, useState } from 'react';
+import { type ChangeEvent, type FormEvent, type JSX, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api';
 import { QueryErrorAlert } from '@/components';
 import { useGuestMutations, useGuestPoll } from '@/hooks/polls';
-import { type BallotAnswer, BallotForm } from '@/pages/polls';
+import { type BallotAnswer, BallotForm, PollResults } from '@/pages/polls';
 import type { GuestPoll } from '@/schemas';
 import { slotLabel } from '@/services/polls';
 import { browserTimeZone } from '@/services/zones';
@@ -18,11 +18,13 @@ export function GuestPollPage(): JSX.Element {
   const { joined } = useSearch({ from: '/p/$token' });
   const poll = useGuestPoll(token);
   const dead = poll.error instanceof ApiError && poll.error.status === 404;
+  const [named, setNamed] = useState(false);
   return (
     <GuestLayout>
       {joined && (
-        <Alert color="primary" variant="light">
+        <Alert color="primary" variant="light" role="status">
           {t('guestPoll.bookmark')}
+          {joined === 'email' && ` ${t('guestPoll.emailed')}`}
         </Alert>
       )}
       {poll.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
@@ -32,21 +34,21 @@ export function GuestPollPage(): JSX.Element {
       )}
       {poll.data &&
         (poll.data.guest.name === null ? (
-          <NameStep token={token} />
+          <NameStep token={token} onNamed={(): void => setNamed(true)} />
         ) : (
-          <GuestPollDetails token={token} poll={poll.data} />
+          <GuestPollDetails token={token} poll={poll.data} focusTitle={named || Boolean(joined)} />
         ))}
     </GuestLayout>
   );
 }
 
-function NameStep({ token }: { token: string }): JSX.Element {
+function NameStep({ token, onNamed }: { token: string; onNamed: () => void }): JSX.Element {
   const { t } = useTranslation();
   const { name } = useGuestMutations(token);
   const [value, setValue] = useState('');
   const submit = (e: FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
-    name.mutate(value.trim());
+    name.mutate(value.trim(), { onSuccess: onNamed });
   };
   return (
     <form onSubmit={submit}>
@@ -73,8 +75,21 @@ function NameStep({ token }: { token: string }): JSX.Element {
   );
 }
 
-function GuestPollDetails({ token, poll }: { token: string; poll: GuestPoll }): JSX.Element {
+function GuestPollDetails({
+  token,
+  poll,
+  focusTitle,
+}: {
+  token: string;
+  poll: GuestPoll;
+  /** Move focus to the title, when the page changed under the guest (after naming or joining). */
+  focusTitle: boolean;
+}): JSX.Element {
   const { t, i18n } = useTranslation();
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusTitle) title.current?.focus();
+  }, [focusTitle]);
   const m = useGuestMutations(token);
   const tz = browserTimeZone();
   const final = poll.slots.find((s) => s.id === poll.finalSlotId);
@@ -84,7 +99,9 @@ function GuestPollDetails({ token, poll }: { token: string; poll: GuestPoll }): 
   return (
     <Stack>
       <Stack gap={4}>
-        <Title order={1}>{poll.title}</Title>
+        <Title order={1} ref={title} tabIndex={-1}>
+          {poll.title}
+        </Title>
         <Text c="dimmed">{t('guestPoll.from', { organizer: poll.organizer.name })}</Text>
         {poll.location && <Text size="sm">{poll.location}</Text>}
         {poll.description && <Text size="sm">{poll.description}</Text>}
@@ -107,6 +124,7 @@ function GuestPollDetails({ token, poll }: { token: string; poll: GuestPoll }): 
           </Anchor>
         </Stack>
       )}
+      {poll.status !== 'draft' && <PollResults poll={poll} tz={tz} />}
       {responded && poll.guest.canRegister && (
         <Paper withBorder p="md">
           <Stack gap="sm" align="flex-start">

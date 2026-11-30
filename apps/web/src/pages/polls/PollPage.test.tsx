@@ -96,6 +96,22 @@ describe('poll page', () => {
     await waitFor(() => expect(sent).toEqual([{ ranked: ['s1', 's3'], cannot: ['s2'], holds: false }]));
   });
 
+  test('a member can hold their ranked times, and the save sends it', async () => {
+    const sent: unknown[] = [];
+    renderApp('/polls/p1', async (url, req) => {
+      if (url.pathname === '/api/polls/p1/prefill') return json({ cannot: [] });
+      if (url.pathname === '/api/polls/p1/answers') {
+        sent.push(await req.json());
+        return json(poll);
+      }
+      if (url.pathname === '/api/polls/p1') return json(poll);
+      return user(url, req);
+    });
+    fireEvent.click(await screen.findByRole('switch', { name: 'Hold my ranked times' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save my answer' }));
+    await waitFor(() => expect(sent).toEqual([{ ranked: [], cannot: [], holds: true }]));
+  });
+
   test('the organizer sees results and picks a time', async () => {
     const sent: { path: string; body: unknown }[] = [];
     const mine: Poll = {
