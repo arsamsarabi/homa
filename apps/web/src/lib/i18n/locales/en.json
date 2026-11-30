@@ -1109,13 +1109,14 @@
     "setFor": "{{title}} is set for {{when}}",
     "addToCalendar": "Add to my calendar",
     "dead": "This link doesn't work any more. Ask the person who sent it for a new one.",
-    "joinTitle": "Join the poll",
+    "joinTitle": "Join {{title}}",
     "emailOptional": "Email (optional)",
     "emailHint": "We'll email you your link, so you can come back to it.",
     "bookmark": "Bookmark this page to change your answer later.",
     "closed": "Answers are closed.",
     "cancelled": "This poll was cancelled.",
     "emailed": "We emailed you this link too.",
-    "tooMany": "Too many tries. Wait a little and try again."
+    "tooMany": "Too many tries. Wait a little and try again.",
+    "finalized": "This poll is already set."
   }
 }

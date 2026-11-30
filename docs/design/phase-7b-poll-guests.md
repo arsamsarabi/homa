@@ -59,7 +59,7 @@ Organizer routes (signed in) extend 7a:
 | Route | What |
 | --- | --- |
 | `POST /api/polls`, `PATCH /api/polls/{id}` | `people` accepts `{ email, required }` and `{ guestId, required }` beside `{ userId, required }`. A PATCH removes members it doesn't list, but never guests: it removes only the guest ids in `removeGuests`, so a guest who joins by the share link while the organizer edits isn't lost. A listed guest stays a guest even if an account has their email; an email with an account adds that member beside any guest with that email |
-| `POST /api/polls/{id}/share-link` | Turn the share link on, or replace it (bumps `join_version`); returns the URL |
+| `POST /api/polls/{id}/share-link` | Turn the share link on, or replace it (bumps `join_version`); returns the URL. Open polls only |
 | `GET /api/polls/{id}/share-link` | The current share link, to copy |
 | `DELETE /api/polls/{id}/share-link` | Turn it off |
 | `GET /api/polls/{id}/participants/{pid}/link` | A guest's personal link, to copy (the same link that was emailed) |
@@ -73,7 +73,8 @@ Guest routes (no session; the token is the credential):
 | `PUT /api/guest/polls/{token}/name` | `{ name }` |
 | `PUT /api/guest/polls/{token}/answers` | `{ ranked, cannot }`, while open |
 | `GET /api/guest/polls/{token}/event.ics` | After finalize |
-| `POST /api/guest/join/{joinToken}` | `{ name, email? }` → `{ token }` for the new personal link; emails it when an email is given |
+| `GET /api/guest/join/{joinToken}` | `{ title, organizer, status }` for the join page; 404 for a bad, off or replaced link |
+| `POST /api/guest/join/{joinToken}` | `{ name, email? }` → `{ token, emailed }`: the new personal link, and whether it was actually emailed (only when an email was given and the mail went out) |
 
 - Unknown or expired tokens answer 404, the same as a poll you can't see.
 - Guest routes are rate-limited per IP.
@@ -83,7 +84,7 @@ Guest routes (no session; the token is the credential):
 
 - **Editor.** The people search offers "Invite {email} by email" for a valid email with no match. Guests show an envelope badge, their email (organizer only), a **Copy link** button and the required switch. A **Share link** section has an on/off switch, **Copy** and **New link**. With no SMTP: a note "Email isn't set up on this Homa. Copy each link and send it yourself."
 - **Guest page `/p/{token}`.** Public, outside the app shell, with the Homa header, language switch and theme. First open asks for a name. Then the poll's title, organizer, place, the ranked ballot and **Save my answer**. After saving, a card: "Keep this poll and its event in your own calendar" with **Create an account**, when `canRegister`. After finalize: the chosen time and **Add to my calendar** (`.ics`).
-- **Join page `/p/join/{joinToken}`.** Name and optional email, then redirects to the new personal link. The page tells the guest to bookmark it, and that it was emailed when they gave an email.
+- **Join page `/p/join/{joinToken}`.** "Join {title}" and "{organizer} asks when you can do this", then name and optional email, then redirects to the new personal link. The page tells the guest to bookmark it, and that it was emailed only when the mail actually went out. A closed, finalized or cancelled poll shows its state and no form; a dead link says so.
 - **Sign-up.** Opened from the guest page with the token, so the email is pre-filled and locked for personal links. After sign-up the poll is in **Polls**.
 - **Results and lists.** Guests show their name with a small "guest" tag.
 

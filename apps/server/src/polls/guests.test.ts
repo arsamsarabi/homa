@@ -222,7 +222,10 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
   });
 
   test('the share link turns on, is copied, turns off, and comes back new', async () => {
-    const p = await create([{ userId: users.bob.id }]);
+    const draft = await create([{ userId: users.bob.id }]);
+    const refused = await call('POST', `/polls/${draft.id}/share-link`);
+    expect([refused.status, refused.body.error]).toEqual([400, 'Only an open poll can have a share link']);
+    const p = await open(draft);
     const on = await call('POST', `/polls/${p.id}/share-link`);
     expect(on.status).toBe(200);
     expect(String(on.body.url)).toStartWith(`${ORIGIN}/p/join/`);
@@ -380,7 +383,8 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
 
       mails.length = 0;
       const kai = await asGuest('POST', `/guest/join/${join}`, { name: 'Kai', email: 'Kai@Example.com' });
-      expect(kai.status).toBe(200);
+      expect([kai.status, kai.body.emailed]).toEqual([200, true]);
+      expect(lee.body.emailed).toBe(false);
       expect(mails.map((m) => [m.to, m.subject])).toEqual([['kai@example.com', 'Your link for Book club']]);
       expect(tokenIn(mails[0])).toBe(String(kai.body.token));
       const again = await asGuest('POST', `/guest/join/${join}`, { name: 'Kai 2', email: 'kai@example.com' });
@@ -389,6 +393,19 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
       expect((await asGuest('POST', `/guest/join/${join}`, { name: 'Eve', email: 'eve@example.com' })).status).toBe(
         200,
       );
+    });
+
+    test('a share link tells the join page the poll’s title, organizer and state', async () => {
+      const p = await open(await create([{ userId: users.bob.id }]));
+      const join = await shareToken(p);
+      const info = await asGuest('GET', `/guest/join/${join}`);
+      expect([info.status, info.body]).toEqual([200, { title: 'Book club', organizer: 'ada', status: 'open' }]);
+      await call('POST', `/polls/${p.id}/close`);
+      expect((await asGuest('GET', `/guest/join/${join}`)).body.status).toBe('closed');
+      const replaced = await asGuest('GET', `/guest/join/${join.slice(0, -2)}xx`);
+      expect(replaced.status).toBe(404);
+      await call('DELETE', `/polls/${p.id}/share-link`);
+      expect((await asGuest('GET', `/guest/join/${join}`)).status).toBe(404);
     });
 
     test('off, replaced and closed share links refuse; so does a full poll', async () => {

@@ -14,7 +14,7 @@ import * as guests from './guests-service';
 import type { PollMail } from './polls-service';
 import { fixedWindow } from './rate-limit';
 import { guestPollOut } from './responses';
-import { GuestAnswerInput, GuestNameInput, GuestPoll, GuestToken, JoinInput, JoinResult } from './schemas';
+import { GuestAnswerInput, GuestNameInput, GuestPoll, GuestToken, JoinInfo, JoinInput, JoinResult } from './schemas';
 
 const tags = ['Poll guests'];
 const HOUR_MS = 3_600_000;
@@ -65,6 +65,15 @@ const r = {
       404: errors[404],
       429: errors[429],
     },
+  }),
+  joinInfo: createRoute({
+    method: 'get',
+    path: '/guest/join/{token}',
+    operationId: 'getPollJoin',
+    tags,
+    summary: 'What a share link joins: the poll’s title, organizer and state',
+    request: { params: GuestToken },
+    responses: { 200: jsonContent(JoinInfo, 'The poll'), 404: errors[404], 429: errors[429] },
   }),
   join: createRoute({
     method: 'post',
@@ -136,6 +145,7 @@ export function guestPollsApi(deps?: {
       // Keyed by the poll the link names, so a forged link can't spend another poll's allowance.
       const pollId = links().read('join', t)?.id ?? 'unknown';
       if (!joins(`${ipOf(c)} ${pollId}`)) throw new TooManyRequestsError();
-      return c.json({ token: await guests.joinPoll(db(), links(), t, c.req.valid('json'), await mail(c)) }, 200);
-    });
+      return c.json(await guests.joinPoll(db(), links(), t, c.req.valid('json'), await mail(c)), 200);
+    })
+    .openapi(r.joinInfo, async (c) => c.json(await guests.joinInfo(db(), links(), token(c)), 200));
 }

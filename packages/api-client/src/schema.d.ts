@@ -1327,7 +1327,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** What a share link joins: the poll’s title, organizer and state */
+        get: operations["getPollJoin"];
         put?: never;
         /** Join a poll from its share link as a new guest; returns the personal link token */
         post: operations["joinPoll"];
@@ -2540,11 +2541,20 @@ export interface components {
         PollJoinResult: {
             /** @description The new guest’s personal link token */
             token: string;
+            /** @description True only when the link was actually emailed */
+            emailed: boolean;
         };
         PollJoinInput: {
             name: string;
             /** Format: email */
             email?: string;
+        };
+        PollJoinInfo: {
+            title: string;
+            /** @description The organizer’s name */
+            organizer: string;
+            /** @enum {string} */
+            status: "draft" | "open" | "closed" | "finalized" | "cancelled";
         };
     };
     responses: never;
@@ -7020,6 +7030,46 @@ export interface operations {
                 };
                 content: {
                     "text/calendar": string;
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPollJoin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PollJoinInfo"];
                 };
             };
             /** @description Not found */

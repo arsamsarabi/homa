@@ -4053,10 +4053,15 @@
           "token": {
             "type": "string",
             "description": "The new guest’s personal link token"
+          },
+          "emailed": {
+            "type": "boolean",
+            "description": "True only when the link was actually emailed"
           }
         },
         "required": [
-          "token"
+          "token",
+          "emailed"
         ]
       },
       "PollJoinInput": {
@@ -4075,6 +4080,33 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "PollJoinInfo": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "organizer": {
+            "type": "string",
+            "description": "The organizer’s name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "open",
+              "closed",
+              "finalized",
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "organizer",
+          "status"
         ]
       }
     },
@@ -9866,6 +9898,57 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getPollJoin",
+        "tags": [
+          "Poll guests"
+        ],
+        "summary": "What a share link joins: the poll’s title, organizer and state",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The poll",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PollJoinInfo"
                 }
               }
             }

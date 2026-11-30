@@ -66,6 +66,13 @@ export const GuestPollSchema = PollSchema.extend({
 });
 export type GuestPoll = z.infer<typeof GuestPollSchema>;
 
+/** What a share link joins: the poll's title, organizer and state. */
+export const PollJoinInfoSchema = z.object({ title: z.string(), organizer: z.string(), status: z.enum(POLL_STATUSES) });
+export type PollJoinInfo = z.infer<typeof PollJoinInfoSchema>;
+
+export const PollJoinResultSchema = z.object({ token: z.string(), emailed: z.boolean() });
+export type PollJoinResult = z.infer<typeof PollJoinResultSchema>;
+
 export const PollSummarySchema = z.object({
   id: z.string(),
   title: z.string(),

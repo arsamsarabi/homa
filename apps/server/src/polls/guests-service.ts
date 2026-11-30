@@ -105,9 +105,27 @@ export async function guestIcs(db: Db, links: GuestLinks, token: string, now = n
   return pollIcs(poll, slot);
 }
 
+/** Whether `p` is the live poll of share link `link`: on, not replaced, and sent. */
+const liveJoin = (link: { id: string; version: number } | null, p: repo.PollRow | undefined): p is repo.PollRow =>
+  Boolean(
+    link && p && p.status !== 'draft' && p.joinVersion != null && p.joinVersion > 0 && p.joinVersion === link.version,
+  );
+
+/** What the join page shows for a share link; 404 for a bad, off or replaced link. */
+export async function joinInfo(
+  db: Db,
+  links: GuestLinks,
+  joinToken: string,
+): Promise<{ title: string; organizer: string; status: repo.PollRow['status'] }> {
+  const link = links.read('join', joinToken);
+  const p = link ? await repo.findPoll(db, link.id) : undefined;
+  if (!liveJoin(link, p)) throw new NotFoundError();
+  return { title: p.title, organizer: await organizerName(db, p.organizerUserId), status: p.status };
+}
+
 /**
- * Joins a poll from its share link as a new guest; returns the guest's personal link token. With
- * an email, mails that link once committed.
+ * Joins a poll from its share link as a new guest; returns the guest's personal link token, and
+ * whether the link was emailed (an email was given and the mail went out).
  */
 export async function joinPoll(
   db: Db,
@@ -115,13 +133,12 @@ export async function joinPoll(
   joinToken: string,
   input: z.output<typeof JoinInput>,
   mail?: PollMail,
-): Promise<string> {
+): Promise<{ token: string; emailed: boolean }> {
   const email = input.email?.toLowerCase() ?? null;
   const { poll, guest, organizer } = await db.transaction(async (tx) => {
     const link = links.read('join', joinToken);
-    const p = link && (await repo.lockPoll(tx, link.id));
-    if (!link || !p || p.joinVersion == null || p.joinVersion <= 0 || p.joinVersion !== link.version)
-      throw new NotFoundError();
+    const p = link ? await repo.lockPoll(tx, link.id) : undefined;
+    if (!liveJoin(link, p)) throw new NotFoundError();
     if (p.status !== 'open') throw new ValidationError('Answers are closed');
     if ((await repo.countParticipants(tx, p.id)) >= POLL_LIMITS.participants)
       throw new ValidationError(`A poll can have at most ${POLL_LIMITS.participants} people`);
@@ -130,8 +147,8 @@ export async function joinPoll(
     const g = await repo.insertGuest(tx, { pollId: p.id, guestName: input.name, guestEmail: email });
     return { poll: p, guest: g, organizer: await organizerName(tx, p.organizerUserId) };
   });
-  if (email) await mailGuests(mail, poll, 'joined', organizer, [guest]);
-  return links.make('guest', guest.id, guest.linkVersion ?? 1);
+  const emailed = email ? (await mailGuests(mail, poll, 'joined', organizer, [guest])) > 0 : false;
+  return { token: links.make('guest', guest.id, guest.linkVersion ?? 1), emailed };
 }
 
 // Registering from a personal or share-link guest link: the sign-up page passes the link as its

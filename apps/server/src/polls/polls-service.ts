@@ -57,8 +57,8 @@ export async function mailGuests(
   organizer: string,
   guests: readonly GuestRow[],
   more: (g: GuestRow) => { when?: string; ics?: string } = () => ({}),
-): Promise<void> {
-  if (!mail) return;
+): Promise<number> {
+  if (!mail) return 0;
   const sends = guests.flatMap((g) => {
     if (!g.guestEmail || g.linkVersion == null) return [];
     const url = guestUrl(mail, g.id, g.linkVersion);
@@ -68,8 +68,11 @@ export async function mailGuests(
       ),
     ];
   });
+  let sent = 0;
   for (const r of await Promise.allSettled(sends))
     if (r.status === 'rejected') log.warn('poll guest email failed', { pollId: poll.id, ...errorFields(r.reason) });
+    else sent++;
+  return sent;
 }
 
 export const organizerName = async (db: Executor, userId: string): Promise<string> =>
@@ -733,8 +736,7 @@ export async function shareLink(
       if (p.joinVersion == null || p.joinVersion <= 0) throw new NotFoundError();
       return shareUrl(l, pollId, p.joinVersion);
     }
-    if (p.status !== 'draft' && p.status !== 'open')
-      throw new ValidationError('Only a draft or open poll can have a share link');
+    if (p.status !== 'open') throw new ValidationError('Only an open poll can have a share link');
     const joinVersion = Math.abs(p.joinVersion ?? 0) + 1;
     await repo.updatePoll(tx, pollId, { joinVersion });
     return shareUrl(l, pollId, joinVersion);

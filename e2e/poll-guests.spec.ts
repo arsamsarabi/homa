@@ -67,7 +67,7 @@ test('guests answer from a link and make an account @smoke', async ({ page, brow
   const other = await browser.newContext();
   const leePage = await other.newPage();
   await leePage.goto(shareLink);
-  await expect(leePage.getByRole('heading', { name: 'Join the poll' })).toBeVisible();
+  await expect(leePage.getByRole('heading', { name: `Join ${title}` })).toBeVisible();
   await leePage.getByLabel('Name').fill('Lee');
   await leePage.getByRole('button', { name: 'Continue' }).click();
   await expect(leePage.getByRole('heading', { name: title, level: 1 })).toBeVisible();

@@ -210,5 +210,15 @@ export const GuestNameInput = z.object({ name: GuestName }).openapi('GuestNameIn
 export const GuestAnswerInput = AnswerInput.omit({ holds: true }).openapi('GuestAnswerInput');
 export const JoinInput = z.object({ name: GuestName, email: z.email().max(254).optional() }).openapi('PollJoinInput');
 export const JoinResult = z
-  .object({ token: z.string().openapi({ description: 'The new guest’s personal link token' }) })
+  .object({
+    token: z.string().openapi({ description: 'The new guest’s personal link token' }),
+    emailed: z.boolean().openapi({ description: 'True only when the link was actually emailed' }),
+  })
   .openapi('PollJoinResult');
+export const JoinInfo = z
+  .object({
+    title: z.string(),
+    organizer: z.string().openapi({ description: 'The organizer’s name' }),
+    status: PollStatus,
+  })
+  .openapi('PollJoinInfo');

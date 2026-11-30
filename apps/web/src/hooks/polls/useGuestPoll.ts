@@ -7,17 +7,25 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { ApiError, homaClient, unwrap } from '@/api';
-import { type GuestPoll, GuestPollSchema } from '@/schemas';
+import {
+  type GuestPoll,
+  GuestPollSchema,
+  type PollJoinInfo,
+  PollJoinInfoSchema,
+  type PollJoinResult,
+  PollJoinResultSchema,
+} from '@/schemas';
 
 export const guestPollKey = (token: string) => ['guest-poll', token] as const;
 
 const path = (token: string): { params: { path: { token: string } } } => ({ params: { path: { token } } });
+// A dead link stays dead: show it at once instead of retrying.
+const retry = (n: number, err: Error): boolean => !(err instanceof ApiError && err.status === 404) && n < 3;
 
 export const useGuestPoll = (token: string): UseQueryResult<GuestPoll> =>
   useQuery({
     queryKey: guestPollKey(token),
-    // A dead link stays dead: show it at once instead of retrying.
-    retry: (n: number, err: Error): boolean => !(err instanceof ApiError && err.status === 404) && n < 3,
+    retry,
     queryFn: async (): Promise<GuestPoll> =>
       GuestPollSchema.parse(await unwrap(homaClient.GET('/guest/polls/{token}', path(token)))),
   });
@@ -48,9 +56,20 @@ export function useGuestMutations(token: string): GuestMutations {
   };
 }
 
-/** Join from a share link as a new guest; resolves to the new personal link's token. */
-export const useJoinPoll = (joinToken: string): UseMutationResult<string, Error, { name: string; email?: string }> =>
+/** What a share link joins (404 when the link is off, replaced or bad). */
+export const useJoinInfo = (joinToken: string): UseQueryResult<PollJoinInfo> =>
+  useQuery({
+    queryKey: ['poll-join', joinToken],
+    retry,
+    queryFn: async (): Promise<PollJoinInfo> =>
+      PollJoinInfoSchema.parse(await unwrap(homaClient.GET('/guest/join/{token}', path(joinToken)))),
+  });
+
+/** Join from a share link as a new guest; resolves to the new personal link's token and whether it was emailed. */
+export const useJoinPoll = (
+  joinToken: string,
+): UseMutationResult<PollJoinResult, Error, { name: string; email?: string }> =>
   useMutation({
-    mutationFn: async (body: { name: string; email?: string }): Promise<string> =>
-      (await unwrap(homaClient.POST('/guest/join/{token}', { ...path(joinToken), body }))).token,
+    mutationFn: async (body: { name: string; email?: string }): Promise<PollJoinResult> =>
+      PollJoinResultSchema.parse(await unwrap(homaClient.POST('/guest/join/{token}', { ...path(joinToken), body }))),
   });

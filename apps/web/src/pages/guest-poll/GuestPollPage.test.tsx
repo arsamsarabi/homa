@@ -205,19 +205,32 @@ describe('guest poll page', () => {
 });
 
 describe('join poll page', () => {
-  test('joining with an email goes to the new personal link, focused, and says it was emailed', async () => {
+  const info = (status = 'open'): Response => json({ title: 'Book club', organizer: 'Ada', status });
+  /** The share link `jt`: GET answers `get`, POST records the body and answers `post`. */
+  const joinApi =
+    (get: () => Response, post: (body: unknown) => Response = () => json({ error: 'no' }, 500)) =>
+    async (url: URL, req: Request): Promise<Response | undefined> =>
+      url.pathname === '/api/guest/join/jt'
+        ? req.method === 'GET'
+          ? get()
+          : post(await req.json())
+        : url.pathname === '/api/guest/polls/tok2'
+          ? json(guestPoll())
+          : undefined;
+
+  test('joining with an email that was sent goes to the new personal link, focused, and says it was emailed', async () => {
     const joined: unknown[] = [];
     renderApp(
       '/p/join/jt',
-      guestApi(async (url, req) => {
-        if (url.pathname === '/api/guest/join/jt') {
-          joined.push(await req.json());
-          return json({ token: 'tok2' });
-        }
-        return url.pathname === '/api/guest/polls/tok2' ? json(guestPoll()) : undefined;
-      }),
+      guestApi(
+        joinApi(info, (body) => {
+          joined.push(body);
+          return json({ token: 'tok2', emailed: true });
+        }),
+      ),
     );
-    expect(await screen.findByRole('heading', { name: 'Join the poll' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Join Book club' })).toBeTruthy();
+    expect(screen.getByText('Ada asks when you can do this')).toBeTruthy();
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Cy' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Email (optional)' }), {
       target: { value: 'cy@example.com' },
@@ -231,29 +244,39 @@ describe('join poll page', () => {
     await waitFor(() => expect(document.activeElement).toBe(title));
   });
 
-  test('joining without an email only asks to bookmark', async () => {
-    renderApp(
-      '/p/join/jt',
-      guestApi((url) =>
-        url.pathname === '/api/guest/join/jt'
-          ? json({ token: 'tok2' })
-          : url.pathname === '/api/guest/polls/tok2'
-            ? json(guestPoll())
-            : undefined,
-      ),
-    );
+  test('an email that wasn’t sent only asks to bookmark', async () => {
+    renderApp('/p/join/jt', guestApi(joinApi(info, () => json({ token: 'tok2', emailed: false }))));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'Cy' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email (optional)' }), {
+      target: { value: 'cy@example.com' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText('Bookmark this page to change your answer later.')).toBeTruthy();
     expect(screen.queryByText(/We emailed you/)).toBeNull();
   });
 
-  test('a dead share link and too many tries say so', async () => {
+  test.each([
+    ['closed', 'Answers are closed.'],
+    ['finalized', 'This poll is already set.'],
+    ['cancelled', 'This poll was cancelled.'],
+  ])('a %s poll says so and shows no form', async (status, text) => {
+    renderApp('/p/join/jt', guestApi(joinApi(() => info(status))));
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Book club' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+  });
+
+  test('a dead share link says so up front', async () => {
+    renderApp('/p/join/jt', guestApi(joinApi(() => json({ error: 'nope' }, 404))));
+    expect(
+      await screen.findByText("This link doesn't work any more. Ask the person who sent it for a new one."),
+    ).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+  });
+
+  test('a link that dies before joining, and too many tries, say so', async () => {
     let status = 404;
-    renderApp(
-      '/p/join/jt',
-      guestApi((url) => (url.pathname === '/api/guest/join/jt' ? json({ error: 'nope' }, status) : undefined)),
-    );
+    renderApp('/p/join/jt', guestApi(joinApi(info, () => json({ error: 'nope' }, status))));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'Cy' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(
