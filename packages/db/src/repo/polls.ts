@@ -158,8 +158,9 @@ export async function setParticipants(
 type ParticipantRow = typeof pollParticipants.$inferSelect;
 
 /**
- * Makes the poll's emailed guests `keep` plus `add`: removes other guests (and their answers),
- * updates `required` on those kept, and invites the new addresses. Returns the rows it added.
+ * Makes the poll's guests `keep` plus `add`: deletes EVERY guest of the poll not in `keep`
+ * (share-link guests included, with their answers), so callers must keep those they mean to.
+ * Updates `required` on those kept and invites the new addresses. Returns the rows it added.
  */
 export async function setGuests(
   db: Executor,
@@ -185,7 +186,7 @@ export async function setGuests(
   if (!add.length) return [];
   return db
     .insert(pollParticipants)
-    .values(add.map((a) => ({ pollId, guestEmail: a.email, required: a.required, linkVersion: 1 })))
+    .values(add.map((a) => ({ pollId, guestEmail: a.email.toLowerCase(), required: a.required, linkVersion: 1 })))
     .onConflictDoNothing()
     .returning();
 }
@@ -197,7 +198,7 @@ export async function insertGuest(
 ): Promise<ParticipantRow> {
   const [row] = await db
     .insert(pollParticipants)
-    .values({ ...values, linkVersion: 1 })
+    .values({ ...values, guestEmail: values.guestEmail?.toLowerCase() ?? null, linkVersion: 1 })
     .returning();
   if (!row) throw new Error('insert returned no participant');
   return row;
@@ -233,11 +234,13 @@ export async function claimGuests(
   ids: readonly string[],
   email: string | null,
 ): Promise<string[]> {
-  const match = or(
-    ids.length ? inArray(pollParticipants.id, [...ids]) : undefined,
-    email ? eq(pollParticipants.guestEmail, email.toLowerCase()) : undefined,
-  );
-  if (!match) return [];
+  // Ids first, then email: two statements, so the email pass sees polls the id pass just claimed.
+  const byId = ids.length ? await claimWhere(db, userId, inArray(pollParticipants.id, [...ids])) : [];
+  const byEmail = email ? await claimWhere(db, userId, eq(pollParticipants.guestEmail, email.toLowerCase())) : [];
+  return [...byId, ...byEmail];
+}
+
+async function claimWhere(db: Executor, userId: string, match: SQL): Promise<string[]> {
   const rows = await db
     .update(pollParticipants)
     .set({ userId, guestEmail: null, guestName: null, linkVersion: null })

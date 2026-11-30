@@ -308,4 +308,33 @@ describe.skipIf(!testDatabaseUrl)('polls', () => {
     const after = res.body as unknown as Poll;
     expect(after.participants.map((x) => x.name).sort()).toEqual(['ada', 'cy', 'eve']);
   });
+
+  test('claiming guests: by id, by email in any case, never where the user is already in', async () => {
+    const one = await opened();
+    const two = await opened();
+    const three = await opened({ people: [{ userId: users.eve.id, required: false }] });
+    const [byId] = await repo.setGuests(t.db, one.id, [], [{ email: 'someone@example.org', required: false }]);
+    const [byEmail] = await repo.setGuests(t.db, two.id, [], [{ email: 'Eve.Home@Example.org', required: false }]);
+    const [already] = await repo.setGuests(t.db, three.id, [], [{ email: 'eve.home@example.org', required: false }]);
+    expect(byEmail?.guestEmail).toBe('eve.home@example.org');
+    const claimed = await repo.claimGuests(
+      t.db,
+      users.eve.id,
+      [byId?.id ?? '', already?.id ?? ''],
+      'EVE.HOME@example.org',
+    );
+    expect(claimed.sort()).toEqual([byId?.id ?? '', byEmail?.id ?? ''].sort());
+    expect(await repo.findParticipantById(t.db, byId?.id ?? '')).toMatchObject({
+      userId: users.eve.id,
+      guestEmail: null,
+      guestName: null,
+      linkVersion: null,
+    });
+    expect((await repo.findParticipantById(t.db, byEmail?.id ?? ''))?.userId).toBe(users.eve.id);
+    expect(await repo.findParticipantById(t.db, already?.id ?? '')).toMatchObject({
+      userId: null,
+      guestEmail: 'eve.home@example.org',
+      linkVersion: 1,
+    });
+  });
 });
