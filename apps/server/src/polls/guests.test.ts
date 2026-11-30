@@ -143,6 +143,20 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
     expect((await call('PATCH', `/polls/${p.id}`, { people: [{ guestId: dropped.id }] })).status).toBe(400);
   });
 
+  test('a guest whose email gets an account becomes that member, answers kept', async () => {
+    const p = await open(await create([{ email: 'tess@example.com' }]));
+    const slot = p.slots[0]?.id ?? '';
+    const tess = guest(p, 'tess');
+    await repo.replaceAnswers(t.db, tess.id, { ranked: [slot], cannot: [], holds: false }, new Date());
+    await signUp('tess@example.com');
+    const res = await call('PATCH', `/polls/${p.id}`, { people: [{ email: 'tess@example.com' }] });
+    expect(res.status).toBe(200);
+    const after = res.body as unknown as Poll & { answers: { participantId: string; ranked: string[] }[] };
+    const rows = after.participants.filter((x) => x.name === 'tess');
+    expect(rows.map((x) => [x.id, x.guest, x.userId === null])).toEqual([[tess.id, false, false]]);
+    expect(after.answers.find((a) => a.participantId === tess.id)?.ranked).toEqual([slot]);
+  });
+
   test('a guest’s link can be copied again, and replaced', async () => {
     const p = await open(await create([{ email: 'sam@example.com' }]));
     const path = `/polls/${p.id}/participants/${guest(p, 'sam').id}/link`;

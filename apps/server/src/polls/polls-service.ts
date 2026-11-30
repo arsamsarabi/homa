@@ -58,17 +58,17 @@ async function mailGuests(
   more: (g: GuestRow) => { when?: string; ics?: string } = () => ({}),
 ): Promise<void> {
   if (!mail) return;
-  for (const g of guests) {
-    if (!g.guestEmail || g.linkVersion == null) continue;
+  const sends = guests.flatMap((g) => {
+    if (!g.guestEmail || g.linkVersion == null) return [];
     const url = guestUrl(mail, g.id, g.linkVersion);
-    try {
-      await mail.send(
+    return [
+      mail.send(
         guestEmail(mail.language, kind, g.guestEmail, { organizer, title: poll.title, url, ...more(g) }, mail.appUrl),
-      );
-    } catch (err) {
-      log.warn('poll guest email failed', { pollId: poll.id, ...errorFields(err) });
-    }
-  }
+      ),
+    ];
+  });
+  for (const r of await Promise.allSettled(sends))
+    if (r.status === 'rejected') log.warn('poll guest email failed', { pollId: poll.id, ...errorFields(r.reason) });
 }
 
 const organizerName = async (db: Executor, userId: string): Promise<string> =>
@@ -152,16 +152,23 @@ async function checkPeople(
   const member = (userId: string, required: boolean): void => {
     if (userId !== organizerId) members.set(userId, { userId, required });
   };
+  // A guest whose email now has an account becomes that member in place, answers and all.
+  const keepOrClaim = async (guest: (typeof guests)[number], required: boolean): Promise<void> => {
+    const userId = guest.guestEmail ? await repo.findUserIdByEmail(db, guest.guestEmail) : undefined;
+    if (userId && (await repo.claimGuests(db, userId, [guest.id], null)).length) member(userId, required);
+    else keep.set(guest.id, { id: guest.id, required });
+  };
   for (const p of people) {
     if ('userId' in p) member(p.userId, p.required);
     else if ('guestId' in p) {
-      if (!guests.some((g) => g.id === p.guestId)) throw new ValidationError('Unknown person');
-      keep.set(p.guestId, { id: p.guestId, required: p.required });
+      const guest = guests.find((g) => g.id === p.guestId);
+      if (!guest) throw new ValidationError('Unknown person');
+      await keepOrClaim(guest, p.required);
     } else {
-      const userId = await repo.findUserIdByEmail(db, p.email);
       const guest = guests.find((g) => g.guestEmail === p.email);
-      if (userId) member(userId, p.required);
-      else if (guest) keep.set(guest.id, { id: guest.id, required: p.required });
+      const userId = guest ? undefined : await repo.findUserIdByEmail(db, p.email);
+      if (guest) await keepOrClaim(guest, p.required);
+      else if (userId) member(userId, p.required);
       else add.set(p.email, { email: p.email, required: p.required });
     }
   }
