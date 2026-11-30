@@ -70,7 +70,7 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
   const asGuest = async (method: string, path: string, body?: unknown, from = `10.0.0.${++ip}`) => {
     const res = await app.request(`/api${path}`, {
       method,
-      headers: { 'content-type': 'application/json', 'x-forwarded-for': `${from}, 10.9.9.9` },
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': from },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await res.text();
@@ -103,7 +103,7 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
         mails.push(m);
       },
     };
-    app = createApp({ db: t.db, auth: testAuth(t.db), notify, secret: SECRET });
+    app = createApp({ db: t.db, auth: testAuth(t.db), notify, secret: SECRET, trustedProxy: true });
     for (const name of ['ada', 'bob', 'eve'] as const) {
       users[name].cookie = await signUp(`${name}@example.com`);
       const me = await app.request('/api/auth/get-session', { headers: { cookie: users[name].cookie } });
@@ -272,7 +272,8 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
       expect(g.id).toBe(p.id);
       expect(g.me).toEqual({ participantId: guest(p, 'sam').id, organizer: false });
       expect([g.busy, g.calendarId]).toEqual([null, null]);
-      expect(g.participants.every((x) => x.email === null)).toBe(true);
+      expect(g.participants.every((x) => x.email === null && x.userId === null)).toBe(true);
+      expect((g.organizer as unknown as Json).id).toBeNull();
       expect(g.guest).toEqual({ name: null, email: 'sam@example.com', canRegister: true });
     });
 
@@ -282,6 +283,10 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
       const tampered = `${token.slice(0, -2)}${token.endsWith('AA') ? 'BB' : 'AA'}`;
       expect((await asGuest('GET', `/guest/polls/${tampered}`)).status).toBe(404);
       expect((await asGuest('GET', '/guest/polls/nonsense')).status).toBe(404);
+      // A personal link isn't a share link, and the other way round.
+      expect((await asGuest('POST', `/guest/join/${token}`, { name: 'Lee' })).status).toBe(404);
+      const join = await shareToken(p);
+      expect((await asGuest('GET', `/guest/polls/${join}`)).status).toBe(404);
       await call('POST', `/polls/${p.id}/participants/${sam.id}/link`);
       expect((await asGuest('GET', `/guest/polls/${token}`)).status).toBe(404);
       expect((await asGuest('GET', `/guest/polls/${links.make('guest', sam.id, 2)}`)).status).toBe(200);
@@ -309,6 +314,11 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
       expect(seen.participants.find((x) => x.id === guest(p, 'sam').id)?.name).toBe('Sam');
       expect((await asGuest('PUT', `/guest/polls/${token}/name`, { name: '   ' })).status).toBe(400);
       expect((await asGuest('PUT', `/guest/polls/${token}/name`, { name: 'x'.repeat(81) })).status).toBe(400);
+      expect((await call('POST', `/polls/${p.id}/close`)).status).toBe(200);
+      expect((await asGuest('PUT', `/guest/polls/${token}/name`, { name: 'Sammy' })).status).toBe(200);
+      expect((await call('DELETE', `/polls/${p.id}`)).status).toBe(204);
+      const done = await asGuest('PUT', `/guest/polls/${token}/name`, { name: 'Sam' });
+      expect([done.status, done.body.error]).toEqual([400, 'The poll is finished']);
     });
 
     test('a guest’s answer counts in the results, only while open', async () => {

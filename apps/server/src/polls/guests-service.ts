@@ -63,7 +63,8 @@ export async function setGuestName(
   name: string,
   now = new Date(),
 ): Promise<GuestPollView> {
-  const { guest } = await guestByToken(db, links, token, now);
+  const { poll, guest } = await guestByToken(db, links, token, now);
+  if (poll.status !== 'open' && poll.status !== 'closed') throw new ValidationError('The poll is finished');
   await repo.updateGuest(db, guest.id, { guestName: name });
   return guestPoll(db, links, token, now);
 }

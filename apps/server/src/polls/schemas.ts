@@ -190,6 +190,8 @@ export const Hold = z
 
 export const GuestToken = z.object({ token: z.string().min(1).max(200) });
 export const GuestPoll = Poll.extend({
+  organizer: z.object({ id: z.null().openapi({ description: 'Hidden from guests' }), name: z.string() }),
+  participants: z.array(PollParticipant.extend({ userId: z.null().openapi({ description: 'Hidden from guests' }) })),
   guest: z.object({
     name: z.string().nullable().openapi({ description: 'Null until the guest types it' }),
     email: z.string().nullable().openapi({ description: 'The email a personal link was sent to' }),

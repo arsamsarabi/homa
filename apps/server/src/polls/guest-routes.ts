@@ -5,6 +5,7 @@ import type { Db } from '@homa/db';
 import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import { emailLanguage } from '@/auth/emails';
+import { clientIp } from '@/http/client-ip';
 import { errorResponses as errors, jsonBody, jsonContent, newApi } from '@/http/openapi';
 import { getInstanceSettings } from '@/instance/instance-service';
 import type { NotifySettings } from '@/reminders';
@@ -76,17 +77,20 @@ const r = {
   }),
 };
 
-/** The caller's IP as the proxy reports it; 'local' without one. */
-const ipOf = (c: Context): string => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
-
 /**
  * Guest routes. Without `deps` (the OpenAPI dump) they're described only. `secret` signs guest
  * links; `notify` gives the app's address and, with SMTP, the joined email.
  */
-export function guestPollsApi(deps?: { db: Db; notify?: NotifySettings; secret?: string }): OpenAPIHono {
+export function guestPollsApi(deps?: {
+  db: Db;
+  notify?: NotifySettings;
+  secret?: string;
+  trustedProxy?: boolean;
+}): OpenAPIHono {
   const app = newApi();
   // Each app gets its own counters.
   const perIp = fixedWindow(120, 60_000);
+  const ipOf = (c: Context): string => clientIp(c, deps?.trustedProxy);
   const joins = fixedWindow(20, HOUR_MS);
   app.use('/guest/*', async (c, next) => {
     if (!perIp(ipOf(c))) throw new TooManyRequestsError();

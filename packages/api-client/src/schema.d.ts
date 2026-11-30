@@ -2510,6 +2510,15 @@ export interface components {
             end: string;
         };
         GuestPoll: components["schemas"]["Poll"] & {
+            organizer?: {
+                /** @description Hidden from guests */
+                id: null;
+                name: string;
+            };
+            participants?: (components["schemas"]["PollParticipant"] & {
+                /** @description Hidden from guests */
+                userId?: null;
+            })[];
             guest: {
                 /** @description Null until the guest types it */
                 name: string | null;

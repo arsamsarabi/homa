@@ -69,7 +69,13 @@ export const holdOut = (h: repo.HoldRow): z.infer<typeof Hold> => ({
   end: h.end.toISOString(),
 });
 
-export const guestPollOut = (g: GuestPollView): z.infer<typeof GuestPoll> => ({
-  ...pollOut(g.view),
-  guest: { name: g.guest.guestName, email: g.guest.guestEmail, canRegister: g.canRegister },
-});
+/** A guest sees no account ids: members by name only. */
+export const guestPollOut = (g: GuestPollView): z.infer<typeof GuestPoll> => {
+  const p = pollOut(g.view);
+  return {
+    ...p,
+    organizer: { ...p.organizer, id: null },
+    participants: p.participants.map((x) => ({ ...x, userId: null })),
+    guest: { name: g.guest.guestName, email: g.guest.guestEmail, canRegister: g.canRegister },
+  };
+};

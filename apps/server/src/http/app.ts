@@ -35,6 +35,8 @@ export type AppDeps = {
   oidc?: OidcSettings | null;
   /** BETTER_AUTH_SECRET, which also signs poll guest links. */
   secret?: string;
+  /** HOMA_TRUSTED_PROXY: take the client address from X-Forwarded-For (see clientIp). */
+  trustedProxy?: boolean;
 };
 
 /** The /api routes. Without `deps` (tests, the OpenAPI dump) routes that need a user answer 401. */

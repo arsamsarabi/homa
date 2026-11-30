@@ -3930,6 +3930,41 @@
           {
             "type": "object",
             "properties": {
+              "organizer": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "null",
+                    "description": "Hidden from guests"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              "participants": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PollParticipant"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "userId": {
+                          "type": "null",
+                          "description": "Hidden from guests"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
               "guest": {
                 "type": "object",
                 "properties": {
