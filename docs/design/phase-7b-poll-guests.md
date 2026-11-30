@@ -39,7 +39,7 @@ polls
   join_version            -- int, nullable; the share link. Null means off.
 ```
 
-- Links are signed, not stored: a personal link is `{participantId}.{sig}`, where `sig` is an HMAC-SHA256 of `guest:{participantId}:{link_version}` keyed from `BETTER_AUTH_SECRET`, base64url. The share link is `{pollId}.{sig}` over `join:{pollId}:{join_version}`. The server can rebuild any link to copy or email it again, and checks one by recomputing the signature (constant-time compare).
+- Links are signed, not stored: a personal link is `{participantId}.{link_version}.{sig}`, where `sig` is an HMAC-SHA256 of `guest:{participantId}:{link_version}` keyed from `BETTER_AUTH_SECRET`, base64url. The share link is `{pollId}.{join_version}.{sig}` over `join:{pollId}:{join_version}`. The version is in the link so it verifies before any lookup. The server can rebuild any link to copy or email it again, and checks one by recomputing the signature (constant-time compare).
 - A personal link works until the poll is deleted, or 30 days after it is finalized or cancelled.
 - **New link** bumps the version, so the old link stops working. On the share link, guests who already joined keep their personal links.
 - Rotating `BETTER_AUTH_SECRET` kills every guest link. That is the same as for sessions, and fine.
