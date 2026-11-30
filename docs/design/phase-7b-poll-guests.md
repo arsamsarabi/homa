@@ -1,6 +1,6 @@
 # Phase 7b: poll guests
 
-Status: designed, 2026-11-30. Builds on 7a ([phase-7-polls.md](./phase-7-polls.md)).
+Status: built, 2026-11-30. Builds on 7a ([phase-7-polls.md](./phase-7-polls.md)).
 
 People who don't have a Homa account can answer a poll from a link. Afterwards Homa offers them an account, so the poll and its event stay with them.
 
