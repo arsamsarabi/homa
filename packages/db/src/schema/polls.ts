@@ -49,6 +49,8 @@ export const polls = pgTable(
     openedAt: timestamp('opened_at', { withTimezone: true }),
     closedAt: timestamp('closed_at', { withTimezone: true }),
     finalizedAt: timestamp('finalized_at', { withTimezone: true }),
+    /** The share link's version; null means off. */
+    joinVersion: integer('join_version'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
@@ -86,9 +88,14 @@ export const pollParticipants = pgTable(
     pollId: uuid('poll_id')
       .notNull()
       .references(() => polls.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Null for a guest. */
+    userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    /** A guest's address, lower-cased; null for members and share-link guests who gave none. */
+    guestEmail: text('guest_email'),
+    /** The name a guest typed; null until they do. */
+    guestName: text('guest_name'),
+    /** Signed into a guest's link; bumping it kills the old link. Null for members. */
+    linkVersion: integer('link_version'),
     required: boolean('required').notNull().default(false),
     /** Hold the slots this person ranked while the poll is open. */
     holds: boolean('holds').notNull().default(false),
@@ -96,7 +103,9 @@ export const pollParticipants = pgTable(
   },
   (t) => [
     unique('poll_participants_poll_user_key').on(t.pollId, t.userId),
+    unique('poll_participants_poll_email_key').on(t.pollId, t.guestEmail),
     index('poll_participants_user_idx').on(t.userId),
+    check('poll_participants_member_or_guest', sql`(${t.userId} is not null) <> (${t.linkVersion} is not null)`),
   ],
 );
 
