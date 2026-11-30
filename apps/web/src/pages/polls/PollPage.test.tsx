@@ -25,8 +25,26 @@ const poll: Poll = {
   organizer: { id: 'u-ada', name: 'Ada' },
   slots,
   participants: [
-    { id: 'pa', userId: 'u-ada', name: 'Ada', required: true, responded: false, holds: false },
-    { id: 'pb', userId: 'u-bob', name: 'Bob', required: false, responded: false, holds: false },
+    {
+      id: 'pa',
+      userId: 'u-ada',
+      guest: false,
+      name: 'Ada',
+      email: null,
+      required: true,
+      responded: false,
+      holds: false,
+    },
+    {
+      id: 'pb',
+      userId: 'u-bob',
+      guest: false,
+      name: 'Bob',
+      email: null,
+      required: false,
+      responded: false,
+      holds: false,
+    },
   ],
   answers: [],
   results: slots.map((s) => ({

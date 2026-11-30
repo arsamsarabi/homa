@@ -16,8 +16,10 @@ export const PollSlot = z.object({ id: z.uuid(), start: z.iso.datetime(), end: z
 export const PollParticipant = z
   .object({
     id: z.uuid().openapi({ description: 'The participant id answers and results refer to' }),
-    userId: z.string(),
+    userId: z.string().nullable(),
+    guest: z.boolean(),
     name: z.string(),
+    email: z.string().nullable().openapi({ description: "A guest's email, for the organizer only" }),
     required: z.boolean(),
     responded: z.boolean(),
     holds: z.boolean(),

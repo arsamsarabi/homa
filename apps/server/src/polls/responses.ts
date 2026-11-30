@@ -24,7 +24,9 @@ export const pollOut = (v: PollView): z.infer<typeof Poll> => ({
   participants: v.participants.map((x) => ({
     id: x.id,
     userId: x.userId,
+    guest: x.userId === null,
     name: x.name,
+    email: v.me.organizer && x.userId === null ? x.email : null,
     required: x.required,
     responded: x.respondedAt !== null,
     holds: x.holds,

@@ -38,6 +38,10 @@ export type PollView = {
   me: { participantId: string | null; organizer: boolean };
 };
 
+/** The account ids among these participants; guests have none. */
+const memberIds = (rows: readonly repo.PollParticipantRow[]): string[] =>
+  rows.flatMap((x) => (x.userId ? [x.userId] : []));
+
 const editable = (p: repo.PollRow): boolean => p.status === 'draft' || p.status === 'open' || p.status === 'closed';
 
 /** The poll, if `userId` may see it: the organizer always, participants once it isn't a draft. */
@@ -134,12 +138,13 @@ export async function updatePoll(db: Db, userId: string, id: string, f: Patch, n
     if (f.deadline !== undefined) checkDeadline(f.deadline, now);
     const duration = f.durationMinutes ?? p.durationMinutes;
     const before = await repo.listParticipants(tx, [id]);
-    let people = before.map((x) => ({ userId: x.userId, required: x.required }));
+    let people = before.flatMap((x) => (x.userId ? [{ userId: x.userId, required: x.required }] : []));
+    const guests = before.length - people.length;
     if (f.people) {
       people = await checkPeople(tx, userId, f.people);
       await repo.setParticipants(tx, id, people);
     }
-    checkQuorum(f.quorum === undefined ? p.quorum : f.quorum, people.length);
+    checkQuorum(f.quorum === undefined ? p.quorum : f.quorum, people.length + guests);
     if (f.slots) await repo.setSlots(tx, id, checkSlots(f.slots, duration));
     else if (f.durationMinutes !== undefined) {
       const slots = await repo.listSlots(tx, [id]);
@@ -165,7 +170,7 @@ export async function updatePoll(db: Db, userId: string, id: string, f: Patch, n
     });
     // People added to a poll that's already out hear about it.
     if (p.status === 'open') {
-      const had = new Set(before.map((x) => x.userId));
+      const had = new Set(memberIds(before));
       const added = people.map((x) => x.userId).filter((u) => !had.has(u));
       const organizer = (await repo.userNames(tx, [userId])).get(userId) ?? '';
       await notifyPoll(tx, { id, title: f.title ?? p.title }, 'opened', added, {
@@ -185,7 +190,7 @@ export async function deletePoll(db: Db, userId: string, id: string, now = new D
     const p = await organizedPoll(tx, userId, id);
     if (p.status === 'open' || p.status === 'closed') {
       await repo.updatePoll(tx, id, { status: 'cancelled', closedAt: now });
-      const people = (await repo.listParticipants(tx, [id])).map((x) => x.userId).filter((u) => u !== userId);
+      const people = memberIds(await repo.listParticipants(tx, [id])).filter((u) => u !== userId);
       await notifyPoll(tx, p, 'cancelled', people, { at: now, key: 'cancel', now });
       return;
     }
@@ -204,13 +209,7 @@ export async function openPoll(db: Db, userId: string, id: string, now = new Dat
     checkDeadline(p.deadline, now);
     await repo.updatePoll(tx, id, { status: 'open', openedAt: now });
     const organizer = (await repo.userNames(tx, [userId])).get(userId) ?? '';
-    await notifyPoll(
-      tx,
-      p,
-      'opened',
-      others.map((x) => x.userId),
-      { at: p.deadline ?? now, key: 'open', organizer, now },
-    );
+    await notifyPoll(tx, p, 'opened', memberIds(others), { at: p.deadline ?? now, key: 'open', organizer, now });
   });
   return getPoll(db, userId, id);
 }
@@ -326,15 +325,10 @@ export async function getPoll(db: Db, userId: string, id: string): Promise<PollV
   const organizer = poll.organizerUserId === userId;
   let busy: PollView['busy'] = null;
   if (organizer && (poll.status === 'draft' || poll.status === 'open')) {
-    const waiting = participants.filter((x) => !x.respondedAt);
-    const byUser = await clashes(
-      db,
-      userId,
-      waiting.map((x) => x.userId),
-      slots,
-      id,
-    );
-    busy = waiting.map((x) => ({ participantId: x.id, slotIds: byUser.get(x.userId) ?? [] }));
+    // Guests have no calendar to clash with.
+    const waiting = participants.filter((x) => !x.respondedAt && x.userId);
+    const byUser = await clashes(db, userId, memberIds(waiting), slots, id);
+    busy = waiting.map((x) => ({ participantId: x.id, slotIds: (x.userId && byUser.get(x.userId)) || [] }));
   }
   return {
     poll,
@@ -471,7 +465,7 @@ export async function finalizePoll(
   const [participants, answers] = await Promise.all([repo.listParticipants(db, [id]), repo.listAnswers(db, [id])]);
   const coming = new Set(answers.filter((a) => a.slotId === slot.id && a.rank !== null).map((a) => a.participantId));
   for (const x of participants) {
-    if (x.userId === userId || !coming.has(x.id)) continue;
+    if (!x.userId || x.userId === userId || !coming.has(x.id)) continue;
     const calendar = await copyCalendar(db, x.userId);
     if (!calendar) continue;
     const copy = await createEvent(db, x.userId, { ...fields, calendarId: calendar.id });
@@ -485,7 +479,7 @@ export async function finalizePoll(
     db,
     poll,
     'finalized',
-    participants.map((x) => x.userId).filter((u) => u !== userId),
+    memberIds(participants).filter((u) => u !== userId),
     { at: slot.startAt, key: 'final', now },
   );
   return getPoll(db, userId, id);
@@ -519,13 +513,11 @@ export async function closeDuePolls(db: Db, now = new Date()): Promise<{ closed:
     const waiting = (await repo.listParticipants(db, [p.id])).filter(
       (x) => !x.respondedAt && x.userId !== p.organizerUserId,
     );
-    await notifyPoll(
-      db,
-      p,
-      'closing',
-      waiting.map((x) => x.userId),
-      { at: p.deadline ?? now, key: String(p.deadline?.getTime()), now },
-    );
+    await notifyPoll(db, p, 'closing', memberIds(waiting), {
+      at: p.deadline ?? now,
+      key: String(p.deadline?.getTime()),
+      now,
+    });
     await repo.updatePoll(db, p.id, { remindedAt: now });
     reminded++;
   }

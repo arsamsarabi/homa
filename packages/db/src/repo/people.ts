@@ -122,6 +122,15 @@ export async function emailTaken(db: Executor, email: string): Promise<boolean> 
   return row !== undefined;
 }
 
+/** The account using this address, ignoring case. */
+export async function findUserIdByEmail(db: Executor, email: string): Promise<string | undefined> {
+  const [row] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(sql`lower(${users.email}) = ${email.toLowerCase()}`);
+  return row?.id;
+}
+
 /** Deletes an unused invite: the inviter's, or anyone's without `createdBy`. True if one went. */
 export async function deleteUnusedInvite(db: Executor, id: string, createdBy?: string): Promise<boolean> {
   const rows = await db

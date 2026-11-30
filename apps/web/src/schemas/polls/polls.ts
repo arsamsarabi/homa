@@ -12,8 +12,10 @@ export type PollSlot = z.infer<typeof PollSlotSchema>;
 
 export const PollParticipantSchema = z.object({
   id: z.string(),
-  userId: z.string(),
+  userId: z.string().nullable(),
+  guest: z.boolean(),
   name: z.string(),
+  email: z.string().nullable(),
   required: z.boolean(),
   responded: z.boolean(),
   holds: z.boolean(),

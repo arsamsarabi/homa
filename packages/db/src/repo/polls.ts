@@ -1,6 +1,22 @@
 // Polls, their slots, participants, answers and the events they made. Access checks live in the
 // service: these functions trust the ids they get.
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  notInArray,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 import type { Executor } from '../client';
 import { pollAnswers, pollEvents, pollParticipants, pollSlots, polls, users } from '../schema';
 
@@ -8,7 +24,7 @@ export type PollRow = typeof polls.$inferSelect;
 export type NewPoll = typeof polls.$inferInsert;
 export type PollColumns = Partial<Omit<NewPoll, 'id' | 'organizerUserId' | 'createdAt' | 'updatedAt'>>;
 export type PollSlotRow = typeof pollSlots.$inferSelect;
-export type PollParticipantRow = typeof pollParticipants.$inferSelect & { name: string; email: string };
+export type PollParticipantRow = typeof pollParticipants.$inferSelect & { name: string; email: string | null };
 export type PollAnswerRow = typeof pollAnswers.$inferSelect;
 export type PollEventRow = typeof pollEvents.$inferSelect;
 
@@ -30,7 +46,11 @@ export async function lockPoll(db: Executor, id: string): Promise<PollRow | unde
 }
 
 export async function updatePoll(db: Executor, id: string, columns: PollColumns): Promise<void> {
-  await db.update(polls).set(columns).where(eq(polls.id, id));
+  // updatedAt keeps the set non-empty when only the people or slots changed.
+  await db
+    .update(polls)
+    .set({ ...columns, updatedAt: new Date() })
+    .where(eq(polls.id, id));
 }
 
 export async function deletePoll(db: Executor, id: string): Promise<void> {
@@ -84,6 +104,9 @@ export async function setSlots(
       .onConflictDoUpdate({ target: [pollSlots.pollId, pollSlots.startAt], set: { endAt: sql`excluded.end_at` } });
 }
 
+const participantName: SQL<string> = sql<string>`coalesce(${users.name}, ${pollParticipants.guestName}, split_part(${pollParticipants.guestEmail}, '@', 1), '')`;
+
+/** Members and guests of these polls, by name. A guest's name falls back to their address's local part. */
 export const listParticipants = (db: Executor, pollIds: readonly string[]): Promise<PollParticipantRow[]> =>
   pollIds.length
     ? db
@@ -91,19 +114,22 @@ export const listParticipants = (db: Executor, pollIds: readonly string[]): Prom
           id: pollParticipants.id,
           pollId: pollParticipants.pollId,
           userId: pollParticipants.userId,
+          guestEmail: pollParticipants.guestEmail,
+          guestName: pollParticipants.guestName,
+          linkVersion: pollParticipants.linkVersion,
           required: pollParticipants.required,
           holds: pollParticipants.holds,
           respondedAt: pollParticipants.respondedAt,
-          name: users.name,
-          email: users.email,
+          name: participantName,
+          email: sql<string | null>`coalesce(${users.email}, ${pollParticipants.guestEmail})`,
         })
         .from(pollParticipants)
-        .innerJoin(users, eq(users.id, pollParticipants.userId))
+        .leftJoin(users, eq(users.id, pollParticipants.userId))
         .where(inArray(pollParticipants.pollId, [...pollIds]))
-        .orderBy(asc(users.name))
+        .orderBy(asc(participantName))
     : Promise.resolve([]);
 
-/** Makes the poll's participants exactly `wanted`, keeping the answers of those who stay. */
+/** Makes the poll's members exactly `wanted`, keeping the answers of those who stay. Guests are untouched. */
 export async function setParticipants(
   db: Executor,
   pollId: string,
@@ -112,7 +138,13 @@ export async function setParticipants(
   const ids = wanted.map((w) => w.userId);
   await db
     .delete(pollParticipants)
-    .where(and(eq(pollParticipants.pollId, pollId), ids.length ? notInArray(pollParticipants.userId, ids) : undefined));
+    .where(
+      and(
+        eq(pollParticipants.pollId, pollId),
+        isNotNull(pollParticipants.userId),
+        ids.length ? notInArray(pollParticipants.userId, ids) : undefined,
+      ),
+    );
   if (wanted.length)
     await db
       .insert(pollParticipants)
@@ -121,6 +153,103 @@ export async function setParticipants(
         target: [pollParticipants.pollId, pollParticipants.userId],
         set: { required: sql`excluded.required` },
       });
+}
+
+type ParticipantRow = typeof pollParticipants.$inferSelect;
+
+/**
+ * Makes the poll's emailed guests `keep` plus `add`: removes other guests (and their answers),
+ * updates `required` on those kept, and invites the new addresses. Returns the rows it added.
+ */
+export async function setGuests(
+  db: Executor,
+  pollId: string,
+  keep: readonly { id: string; required: boolean }[],
+  add: readonly { email: string; required: boolean }[],
+): Promise<ParticipantRow[]> {
+  const ids = keep.map((k) => k.id);
+  await db
+    .delete(pollParticipants)
+    .where(
+      and(
+        eq(pollParticipants.pollId, pollId),
+        isNull(pollParticipants.userId),
+        ids.length ? notInArray(pollParticipants.id, ids) : undefined,
+      ),
+    );
+  for (const k of keep)
+    await db
+      .update(pollParticipants)
+      .set({ required: k.required })
+      .where(and(eq(pollParticipants.id, k.id), eq(pollParticipants.pollId, pollId), isNull(pollParticipants.userId)));
+  if (!add.length) return [];
+  return db
+    .insert(pollParticipants)
+    .values(add.map((a) => ({ pollId, guestEmail: a.email, required: a.required, linkVersion: 1 })))
+    .onConflictDoNothing()
+    .returning();
+}
+
+/** A guest who joined through the share link (or was added one at a time). */
+export async function insertGuest(
+  db: Executor,
+  values: { pollId: string; guestName: string; guestEmail: string | null },
+): Promise<ParticipantRow> {
+  const [row] = await db
+    .insert(pollParticipants)
+    .values({ ...values, linkVersion: 1 })
+    .returning();
+  if (!row) throw new Error('insert returned no participant');
+  return row;
+}
+
+export async function findParticipantById(db: Executor, id: string): Promise<ParticipantRow | undefined> {
+  const [row] = await db.select().from(pollParticipants).where(eq(pollParticipants.id, id));
+  return row;
+}
+
+/** Renames a guest or bumps their link version. Members are left alone. */
+export async function updateGuest(
+  db: Executor,
+  id: string,
+  set: { guestName?: string; linkVersion?: number },
+): Promise<void> {
+  await db
+    .update(pollParticipants)
+    .set(set)
+    .where(and(eq(pollParticipants.id, id), isNull(pollParticipants.userId)));
+}
+
+export const countParticipants = (db: Executor, pollId: string): Promise<number> =>
+  db.$count(pollParticipants, eq(pollParticipants.pollId, pollId));
+
+/**
+ * Turns guest rows into `userId`'s membership: those named by id, and those invited at `email`.
+ * Skips polls where the user already takes part. Returns the participant ids it claimed.
+ */
+export async function claimGuests(
+  db: Executor,
+  userId: string,
+  ids: readonly string[],
+  email: string | null,
+): Promise<string[]> {
+  const match = or(
+    ids.length ? inArray(pollParticipants.id, [...ids]) : undefined,
+    email ? eq(pollParticipants.guestEmail, email.toLowerCase()) : undefined,
+  );
+  if (!match) return [];
+  const rows = await db
+    .update(pollParticipants)
+    .set({ userId, guestEmail: null, guestName: null, linkVersion: null })
+    .where(
+      and(
+        isNull(pollParticipants.userId),
+        match,
+        sql`not exists (select 1 from ${pollParticipants} as mine where mine.poll_id = ${pollParticipants.pollId} and mine.user_id = ${userId})`,
+      ),
+    )
+    .returning({ id: pollParticipants.id });
+  return rows.map((r) => r.id);
 }
 
 export async function findParticipant(
@@ -206,7 +335,8 @@ export async function listHolds(db: Executor, userIds: readonly string[], from: 
     .where(and(eq(polls.status, 'open'), eq(polls.holds, true), inArray(polls.organizerUserId, [...userIds]), inRange));
   const ranked = await db
     .select({
-      userId: pollParticipants.userId,
+      // Never null here: the where clause matches user ids only.
+      userId: sql<string>`${pollParticipants.userId}`,
       pollId: polls.id,
       title: polls.title,
       start: pollSlots.startAt,

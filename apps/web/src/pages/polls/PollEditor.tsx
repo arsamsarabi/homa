@@ -77,9 +77,9 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
     guard.resetDirty();
     setDuration(poll?.durationMinutes ?? 60);
     setChosen(
-      poll?.participants
-        .filter((x) => x.userId !== poll.organizer.id)
-        .map((x) => ({ userId: x.userId, required: x.required })) ?? [],
+      poll?.participants.flatMap((x) =>
+        x.userId && x.userId !== poll.organizer.id ? [{ userId: x.userId, required: x.required }] : [],
+      ) ?? [],
     );
     setSlots(poll?.slots.map((s) => s.start) ?? []);
     setHolds(poll?.holds ?? false);

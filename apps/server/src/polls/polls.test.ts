@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import { schema } from '@homa/db';
+import { repo, schema } from '@homa/db';
 import { eq } from 'drizzle-orm';
 import { createApp } from '@/http';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
@@ -10,7 +10,14 @@ type Poll = {
   id: string;
   status: string;
   slots: { id: string; start: string }[];
-  participants: { id: string; userId: string; responded: boolean }[];
+  participants: {
+    id: string;
+    userId: string | null;
+    guest: boolean;
+    name: string;
+    email: string | null;
+    responded: boolean;
+  }[];
   results: { slotId: string; points: number; eligible: boolean; requiredCannot: string[] }[];
   busy: { participantId: string; slotIds: string[] }[] | null;
   me: { participantId: string | null; organizer: boolean };
@@ -281,5 +288,24 @@ describe.skipIf(!testDatabaseUrl)('polls', () => {
       '2027-12-06T19:00:00.000Z',
       '2027-12-06T20:00:00.000Z',
     ]);
+  });
+
+  test('a guest shows up as one, emailed only to the organizer, and survives a change of people', async () => {
+    const p = await opened();
+    const [guest] = await repo.setGuests(t.db, p.id, [], [{ email: 'cy@example.org', required: false }]);
+    const seen = (await call('GET', `/polls/${p.id}`)).body as unknown as Poll;
+    expect(seen.participants.find((x) => x.id === guest?.id)).toMatchObject({
+      userId: null,
+      guest: true,
+      name: 'cy',
+      email: 'cy@example.org',
+      responded: false,
+    });
+    const asBob = (await call('GET', `/polls/${p.id}`, undefined, users.bob.cookie)).body as unknown as Poll;
+    expect(asBob.participants.find((x) => x.id === guest?.id)?.email).toBeNull();
+    const res = await call('PATCH', `/polls/${p.id}`, { people: [{ userId: users.eve.id, required: false }] });
+    expect(res.status).toBe(200);
+    const after = res.body as unknown as Poll;
+    expect(after.participants.map((x) => x.name).sort()).toEqual(['ada', 'cy', 'eve']);
   });
 });

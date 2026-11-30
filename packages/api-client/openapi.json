@@ -3317,10 +3317,23 @@
             "description": "The participant id answers and results refer to"
           },
           "userId": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "guest": {
+            "type": "boolean"
           },
           "name": {
             "type": "string"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A guest's email, for the organizer only"
           },
           "required": {
             "type": "boolean"
@@ -3335,7 +3348,9 @@
         "required": [
           "id",
           "userId",
+          "guest",
           "name",
+          "email",
           "required",
           "responded",
           "holds"

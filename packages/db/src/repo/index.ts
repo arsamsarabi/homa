@@ -153,6 +153,7 @@ export {
   findCircleByName,
   findOwnedCircle,
   findPendingInvite,
+  findUserIdByEmail,
   type InviteRow,
   type InviteView,
   insertCircle,

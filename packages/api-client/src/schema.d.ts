@@ -2220,8 +2220,11 @@ export interface components {
              * @description The participant id answers and results refer to
              */
             id: string;
-            userId: string;
+            userId: string | null;
+            guest: boolean;
             name: string;
+            /** @description A guest's email, for the organizer only */
+            email: string | null;
             required: boolean;
             responded: boolean;
             holds: boolean;
