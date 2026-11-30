@@ -9,7 +9,7 @@ An organizer asks a group "when can we all do this?". Homa already knows much of
 | Part | What | Depends on |
 | --- | --- | --- |
 | **7a** | Polls with candidate slots for Homa users: ranked answers, required and optional people, quorum, deadline, finalizing into events. Includes auto-suggest (7d) and tentative holds (7e). | 6c |
-| 7b | Link guests: a scoped token per guest, voting with just a name, an `.ics` invite email on finalize | 7a |
+| 7b | Link guests: emailed personal links and a share link, an offer to register afterwards, an `.ics` email on finalize. Designed in [phase-7b-poll-guests.md](./phase-7b-poll-guests.md). | 7a |
 | 7c | More modes: date ranges (trips: minimum and maximum nights, start weekdays, must include a weekend) and an open window people paint | 7a |
 | 7d | Auto-suggest: rank slots from free/busy before anyone answers. **Built in 7a.** | 6c |
 | 7e | Tentative holds while a poll is open. **Built in 7a.** | 7a |

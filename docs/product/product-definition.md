@@ -111,7 +111,7 @@ The feature that ties Homa together. An organizer asks a group "when can we all 
 **Participants**
 
 - Homa users on the instance. Their availability fills in automatically, according to what they share.
-- Guests with a link. They vote with just a name, no account.
+- Guests with a link, emailed to them or shared in a group chat. They answer with just a name, then can make an account to keep the poll and its event.
 - Each participant is required or optional, and the organizer can set a quorum ("need 4 of 6").
 
 **What the organizer can propose**

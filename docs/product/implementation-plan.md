@@ -129,7 +129,7 @@ Status: designed in [phase-7-polls.md](../design/phase-7-polls.md); 7a (slot pol
 
 - Subscribe to a person's availability (see the backlog above), explored here.
 - Polls: slots, ranges and window modes; constraints; required and optional people; quorum.
-- Link guests with scoped tokens.
+- Link guests with signed links, and an account offer afterwards ([phase-7b-poll-guests.md](../design/phase-7b-poll-guests.md)).
 - Auto-suggest from availability.
 - Calendar and Gantt poll views (design exploration first).
 - Tentative holds; finalize into events and `.ics` invites.
