@@ -4,6 +4,7 @@
 import {
   type Ballot,
   cleanBallot,
+  type EventFields,
   ForbiddenError,
   NotFoundError,
   POLL_LIMITS,
@@ -539,6 +540,30 @@ async function copyCalendar(db: Executor, userId: string): Promise<repo.Calendar
   return (await repo.listCalendars(db, userId)).find((c) => !c.connectionId && !c.readOnly);
 }
 
+const eventFields = (poll: repo.PollRow, slot: repo.PollSlotRow): Omit<EventFields, 'calendarId'> => ({
+  summary: poll.title,
+  description: poll.description,
+  location: poll.location,
+  start: slot.startAt,
+  end: slot.endAt,
+  allDay: false,
+  tz: poll.tz,
+  rrule: null,
+});
+
+/** A participant's copy of a finalized poll's event, in their first writable Homa calendar (if any). */
+export async function copyForParticipant(
+  db: Db,
+  poll: repo.PollRow,
+  slot: repo.PollSlotRow,
+  userId: string,
+): Promise<void> {
+  const calendar = await copyCalendar(db, userId);
+  if (!calendar) return;
+  const copy = await createEvent(db, userId, { ...eventFields(poll, slot), calendarId: calendar.id });
+  await repo.insertPollEvents(db, [{ eventId: copy.id, userId, organizer: false, pollId: poll.id }]);
+}
+
 /**
  * Sets the poll's time: the organizer's event in `calendarId`, a copy for each other participant
  * who ranked the slot, and a notice to everyone.
@@ -568,38 +593,21 @@ export async function finalizePoll(
     return { poll: p, slot: s };
   });
 
-  const fields = {
-    summary: poll.title,
-    description: poll.description,
-    location: poll.location,
-    start: slot.startAt,
-    end: slot.endAt,
-    allDay: false,
-    tz: poll.tz,
-    rrule: null,
-  };
-  let made: { eventId: string; userId: string; organizer: boolean }[];
+  let own: { id: string };
   try {
-    const own = await createEvent(db, userId, { ...fields, calendarId: input.calendarId });
-    made = [{ eventId: own.id, userId, organizer: true }];
+    own = await createEvent(db, userId, { ...eventFields(poll, slot), calendarId: input.calendarId });
   } catch (err) {
     await repo.updatePoll(db, id, { status: poll.status, finalSlotId: null, finalizedAt: null });
     throw err;
   }
+  await repo.insertPollEvents(db, [{ eventId: own.id, userId, organizer: true, pollId: id }]);
 
   const [participants, answers] = await Promise.all([repo.listParticipants(db, [id]), repo.listAnswers(db, [id])]);
   const coming = new Set(answers.filter((a) => a.slotId === slot.id && a.rank !== null).map((a) => a.participantId));
   for (const x of participants) {
     if (!x.userId || x.userId === userId || !coming.has(x.id)) continue;
-    const calendar = await copyCalendar(db, x.userId);
-    if (!calendar) continue;
-    const copy = await createEvent(db, x.userId, { ...fields, calendarId: calendar.id });
-    made.push({ eventId: copy.id, userId: x.userId, organizer: false });
+    await copyForParticipant(db, poll, slot, x.userId);
   }
-  await repo.insertPollEvents(
-    db,
-    made.map((m) => ({ ...m, pollId: id })),
-  );
   await notifyPoll(
     db,
     poll,

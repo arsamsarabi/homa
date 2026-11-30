@@ -5,6 +5,8 @@ import { ForbiddenError, NotFoundError, ValidationError } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import { getInstanceSettings } from '@/instance/instance-service';
 import { log } from '@/log';
+import type { GuestLinks } from '@/polls/guest-links';
+import { checkGuestSignUp, lookupGuestInvite } from '@/polls/guests-service';
 import type { Mail } from '@/reminders';
 import { createCircle } from './circles-service';
 import { inviteEmail } from './invite-email';
@@ -90,11 +92,16 @@ export async function revokeInvite(db: Db, userId: string, id: string): Promise<
   if (!ok) throw new NotFoundError();
 }
 
-/** What the sign-up page shows for an invite link; NotFoundError for an unusable one. */
+/**
+ * What the sign-up page shows for an invite link; NotFoundError for an unusable one. With `links`,
+ * a poll guest's link works as an invite too.
+ */
 export async function lookupInvite(
   db: Db,
   token: string,
+  links?: GuestLinks,
 ): Promise<{ instanceName: string; invitedBy: string; email: string | null }> {
+  if (links?.looksLike(token)) return lookupGuestInvite(db, links, token);
   const invite = await repo.findPendingInvite(db, hashToken(token), new Date());
   if (!invite) throw new NotFoundError();
   return { instanceName: (await getInstanceSettings(db)).name, invitedBy: invite.createdByName, email: invite.email };
@@ -103,9 +110,16 @@ export async function lookupInvite(
 /**
  * Uses an invite for a sign-up with `email`: checks it names that address (if it names one), then
  * claims it so nobody else can. Returns whether the address is proven (the link was emailed to it).
- * Throws ValidationError for an unusable invite or another address.
+ * Throws ValidationError for an unusable invite or another address. With `links`, a poll guest's
+ * link is only checked: its guest row is claimed once the account exists (claimGuestSignUp).
  */
-export async function claimInviteForSignUp(db: Db, token: string, email: string): Promise<{ emailProven: boolean }> {
+export async function claimInviteForSignUp(
+  db: Db,
+  token: string,
+  email: string,
+  links?: GuestLinks,
+): Promise<{ emailProven: boolean }> {
+  if (links?.looksLike(token)) return checkGuestSignUp(db, links, token, email);
   const hash = hashToken(token);
   const now = new Date();
   const invite = await repo.findPendingInvite(db, hash, now);

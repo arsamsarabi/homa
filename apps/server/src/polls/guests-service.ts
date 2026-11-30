@@ -4,10 +4,18 @@ import { cleanBallot, NotFoundError, POLL_LIMITS, ValidationError } from '@homa/
 import { type Db, type Executor, repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
 import { getInstanceSettings } from '@/instance/instance-service';
-import { mayInvite } from '@/people/invites-service';
+import { log } from '@/log';
+import { INVITE_OTHER_EMAIL, INVITE_UNUSABLE, mayInvite } from '@/people/invites-service';
 import type { GuestLinks } from './guest-links';
 import { pollIcs } from './poll-ics';
-import { buildView, mailGuests, organizerName, type PollMail, type PollView } from './polls-service';
+import {
+  buildView,
+  copyForParticipant,
+  mailGuests,
+  organizerName,
+  type PollMail,
+  type PollView,
+} from './polls-service';
 import type { GuestAnswerInput, JoinInput } from './schemas';
 
 const DAY_MS = 86_400_000;
@@ -124,4 +132,82 @@ export async function joinPoll(
   });
   if (email) await mailGuests(mail, poll, 'joined', organizer, [guest]);
   return links.make('guest', guest.id, guest.linkVersion ?? 1);
+}
+
+// Registering from a personal or share-link guest link: the sign-up page passes the link as its
+// invite, and the auth hooks call these. See decisions 9 and 10 in docs/design/phase-7b-poll-guests.md.
+
+/** What the sign-up page shows for a guest link; NotFoundError when it can't be used to register. */
+export async function lookupGuestInvite(
+  db: Db,
+  links: GuestLinks,
+  token: string,
+  now = new Date(),
+): Promise<{ instanceName: string; invitedBy: string; email: string | null }> {
+  const { poll, guest } = await guestByToken(db, links, token, now);
+  if (!(await canRegister(db, poll.organizerUserId))) throw new NotFoundError();
+  return {
+    instanceName: (await getInstanceSettings(db)).name,
+    invitedBy: await organizerName(db, poll.organizerUserId),
+    email: guest.guestEmail,
+  };
+}
+
+/**
+ * Checks a guest link for a sign-up with `email`, before the account exists (nothing is claimed).
+ * The address is proven when the link was mailed to it. Throws ValidationError otherwise.
+ */
+export async function checkGuestSignUp(
+  db: Db,
+  links: GuestLinks,
+  token: string,
+  email: string,
+  now = new Date(),
+): Promise<{ emailProven: boolean }> {
+  const found = await guestByToken(db, links, token, now).catch((err: unknown) => {
+    if (err instanceof NotFoundError) return null;
+    throw err;
+  });
+  if (!found || !(await canRegister(db, found.poll.organizerUserId))) throw new ValidationError(INVITE_UNUSABLE);
+  const lower = email.toLowerCase();
+  if (found.guest.guestEmail && found.guest.guestEmail !== lower) throw new ValidationError(INVITE_OTHER_EMAIL);
+  return { emailProven: found.guest.guestEmail === lower };
+}
+
+/**
+ * After the account exists: the link's guest row (and, with a confirmed address, that address's
+ * other guest rows) becomes the user's, and a finalized poll's event is copied for each claimed row
+ * that ranked the final time. Never throws for a link that stopped working since the check.
+ */
+export async function claimGuestSignUp(
+  db: Db,
+  links: GuestLinks,
+  token: string,
+  user: { id: string; email: string; emailVerified: boolean },
+  now = new Date(),
+): Promise<void> {
+  const found = await guestByToken(db, links, token, now).catch((err: unknown) => {
+    if (err instanceof NotFoundError) return null;
+    throw err;
+  });
+  if (!found) {
+    log.warn('guest link stopped working during sign-up', { userId: user.id });
+    return;
+  }
+  const ids = await repo.claimGuests(
+    db,
+    user.id,
+    [found.guest.id],
+    user.emailVerified ? user.email.toLowerCase() : null,
+  );
+  for (const id of ids) {
+    const row = await repo.findParticipantById(db, id);
+    const poll = row && (await repo.findPoll(db, row.pollId));
+    if (poll?.status !== 'finalized' || !poll.finalSlotId) continue;
+    const ranked = (await repo.listAnswers(db, [poll.id])).some(
+      (a) => a.participantId === id && a.slotId === poll.finalSlotId && a.rank !== null,
+    );
+    const slot = (await repo.listSlots(db, [poll.id])).find((s) => s.id === poll.finalSlotId);
+    if (ranked && slot) await copyForParticipant(db, poll, slot, user.id);
+  }
 }
