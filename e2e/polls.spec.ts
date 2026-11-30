@@ -23,7 +23,7 @@ test('ask a group, answer, and set the time @smoke', async ({ page, browser }) =
 
   // Ada asks Bob about two evenings.
   await page.getByRole('link', { name: 'Polls' }).click();
-  await page.getByRole('button', { name: 'New poll' }).click();
+  await page.getByRole('button', { name: 'New poll' }).first().click();
   const editor = page.getByRole('dialog', { name: 'New poll' });
   await editor.getByLabel('Title').fill(title);
   const people = editor.getByRole('textbox', { name: 'Search people or circles' });
