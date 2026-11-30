@@ -187,3 +187,19 @@ export const HoldQuery = z.object({ from: When, to: When });
 export const Hold = z
   .object({ pollId: z.uuid(), title: z.string(), start: z.iso.datetime(), end: z.iso.datetime() })
   .openapi('Hold');
+
+export const GuestToken = z.object({ token: z.string().min(1).max(200) });
+export const GuestPoll = Poll.extend({
+  guest: z.object({
+    name: z.string().nullable().openapi({ description: 'Null until the guest types it' }),
+    email: z.string().nullable().openapi({ description: 'The email a personal link was sent to' }),
+    canRegister: z.boolean().openapi({ description: 'Whether the guest is offered an account' }),
+  }),
+}).openapi('GuestPoll');
+const GuestName = z.string().trim().min(1).max(80);
+export const GuestNameInput = z.object({ name: GuestName }).openapi('GuestNameInput');
+export const GuestAnswerInput = AnswerInput.omit({ holds: true }).openapi('GuestAnswerInput');
+export const JoinInput = z.object({ name: GuestName, email: z.email().max(254).optional() }).openapi('PollJoinInput');
+export const JoinResult = z
+  .object({ token: z.string().openapi({ description: 'The new guest’s personal link token' }) })
+  .openapi('PollJoinResult');

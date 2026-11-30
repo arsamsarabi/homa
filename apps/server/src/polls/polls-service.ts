@@ -49,7 +49,7 @@ const shareUrl = (l: PollLinks, pollId: string, version: number): string =>
  * Emails each guest with an address their personal link. Run after the transaction commits; a
  * failed email is logged and never fails the request.
  */
-async function mailGuests(
+export async function mailGuests(
   mail: PollMail | undefined,
   poll: Pick<repo.PollRow, 'id' | 'title'>,
   kind: GuestMailKind,
@@ -71,7 +71,7 @@ async function mailGuests(
     if (r.status === 'rejected') log.warn('poll guest email failed', { pollId: poll.id, ...errorFields(r.reason) });
 }
 
-const organizerName = async (db: Executor, userId: string): Promise<string> =>
+export const organizerName = async (db: Executor, userId: string): Promise<string> =>
   (await repo.userNames(db, [userId])).get(userId) ?? '';
 
 /** Everything a poll response needs. */
@@ -403,6 +403,19 @@ async function clashes(
 
 export async function getPoll(db: Db, userId: string, id: string): Promise<PollView> {
   const poll = await visiblePoll(db, userId, id);
+  return buildView(db, poll, { userId, participantId: null });
+}
+
+/**
+ * The poll as `viewer` sees it. A member is found by user id; a guest has none and names their
+ * participant row. Only the organizer gets the busy clashes.
+ */
+export async function buildView(
+  db: Db,
+  poll: repo.PollRow,
+  viewer: { userId: string | null; participantId: string | null },
+): Promise<PollView> {
+  const id = poll.id;
   const [slots, participants, answerRows, names] = await Promise.all([
     repo.listSlots(db, [id]),
     repo.listParticipants(db, [id]),
@@ -429,12 +442,12 @@ export async function getPoll(db: Db, userId: string, id: string): Promise<PollV
     ballots,
     poll.quorum,
   );
-  const organizer = poll.organizerUserId === userId;
+  const organizer = viewer.userId !== null && poll.organizerUserId === viewer.userId;
   let busy: PollView['busy'] = null;
   if (organizer && (poll.status === 'draft' || poll.status === 'open')) {
     // Guests have no calendar to clash with.
     const waiting = participants.filter((x) => !x.respondedAt && x.userId);
-    const byUser = await clashes(db, userId, memberIds(waiting), slots, id);
+    const byUser = await clashes(db, poll.organizerUserId, memberIds(waiting), slots, id);
     busy = waiting.map((x) => ({ participantId: x.id, slotIds: (x.userId && byUser.get(x.userId)) || [] }));
   }
   return {
@@ -446,7 +459,11 @@ export async function getPoll(db: Db, userId: string, id: string): Promise<PollV
     results,
     needed: poll.quorum ?? participants.length,
     busy,
-    me: { participantId: participants.find((x) => x.userId === userId)?.id ?? null, organizer },
+    me: {
+      participantId:
+        viewer.participantId ?? participants.find((x) => x.userId && x.userId === viewer.userId)?.id ?? null,
+      organizer,
+    },
   };
 }
 

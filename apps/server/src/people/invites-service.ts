@@ -23,11 +23,14 @@ async function isAdmin(db: Executor, userId: string): Promise<boolean> {
   return (await repo.findUserRole(db, userId)) === 'admin';
 }
 
+/** Whether the user may invite on this instance: an admin, or anyone when the instance allows it. */
+export async function mayInvite(db: Db, userId: string): Promise<boolean> {
+  return (await isAdmin(db, userId)) || (await getInstanceSettings(db)).invites === 'everyone';
+}
+
 /** Throws unless the user may invite on this instance. */
 export async function requireCanInvite(db: Db, userId: string): Promise<void> {
-  if (await isAdmin(db, userId)) return;
-  if ((await getInstanceSettings(db)).invites !== 'everyone')
-    throw new ForbiddenError('Only an admin can invite people to this Homa');
+  if (!(await mayInvite(db, userId))) throw new ForbiddenError('Only an admin can invite people to this Homa');
 }
 
 export type CreatedInvite = repo.InviteView & { token: string };

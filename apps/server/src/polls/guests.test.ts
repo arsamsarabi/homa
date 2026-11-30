@@ -1,6 +1,7 @@
 // Poll guests from the organizer's side: inviting by email, personal and share links, and the
 // emails guests get. Runs on a throwaway database.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { POLL_LIMITS } from '@homa/core';
 import { repo, schema } from '@homa/db';
 import { createApp } from '@/http';
 import type { Mail, NotifySettings } from '@/reminders';
@@ -64,6 +65,33 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
     return g;
   };
   const tokenIn = (m: Mail | undefined): string => m?.text.match(/\/p\/(\S+)/)?.[1] ?? '';
+  let ip = 0;
+  /** A guest's request: no cookie, and its own IP unless one is given, so limits don't trip. */
+  const asGuest = async (method: string, path: string, body?: unknown, from = `10.0.0.${++ip}`) => {
+    const res = await app.request(`/api${path}`, {
+      method,
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': `${from}, 10.9.9.9` },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    const isJson = res.headers.get('content-type')?.startsWith('application/json');
+    return {
+      status: res.status,
+      type: res.headers.get('content-type') ?? '',
+      text,
+      body: (isJson ? JSON.parse(text) : {}) as Json,
+    };
+  };
+  /** An open poll with Sam invited by email, and Sam's personal link token. */
+  const withSam = async (people: Json[] = []): Promise<{ p: Poll; token: string }> => {
+    mails.length = 0;
+    const p = await open(await create([{ email: 'sam@example.com' }, ...people]));
+    const token = tokenIn(mails.find((m) => m.to === 'sam@example.com'));
+    mails.length = 0;
+    return { p, token };
+  };
+  const shareToken = async (p: Poll): Promise<string> =>
+    String((await call('POST', `/polls/${p.id}/share-link`)).body.url).split('/p/join/')[1] ?? '';
 
   beforeAll(async () => {
     t = await freshDb();
@@ -233,5 +261,171 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
     const res = await call('PATCH', `/polls/${p.id}`, { people: [{ guestId: guest(p, 'sam').id }] });
     expect(res.status).toBe(400);
     expect((await call('PATCH', `/polls/${p.id}`, { people: [{ email: 'kim@example.com' }] })).status).toBe(400);
+  });
+
+  describe('guest routes', () => {
+    test('a personal link opens the poll as that guest, with no session', async () => {
+      const { p, token } = await withSam([{ userId: users.bob.id }]);
+      const res = await asGuest('GET', `/guest/polls/${token}`);
+      expect(res.status).toBe(200);
+      const g = res.body as Json & Poll & { me: Json; guest: Json; busy: unknown; calendarId: unknown };
+      expect(g.id).toBe(p.id);
+      expect(g.me).toEqual({ participantId: guest(p, 'sam').id, organizer: false });
+      expect([g.busy, g.calendarId]).toEqual([null, null]);
+      expect(g.participants.every((x) => x.email === null)).toBe(true);
+      expect(g.guest).toEqual({ name: null, email: 'sam@example.com', canRegister: true });
+    });
+
+    test('tampered, replaced, draft, deleted and long-finished links are 404', async () => {
+      const { p, token } = await withSam();
+      const sam = guest(p, 'sam');
+      const tampered = `${token.slice(0, -2)}${token.endsWith('AA') ? 'BB' : 'AA'}`;
+      expect((await asGuest('GET', `/guest/polls/${tampered}`)).status).toBe(404);
+      expect((await asGuest('GET', '/guest/polls/nonsense')).status).toBe(404);
+      await call('POST', `/polls/${p.id}/participants/${sam.id}/link`);
+      expect((await asGuest('GET', `/guest/polls/${token}`)).status).toBe(404);
+      expect((await asGuest('GET', `/guest/polls/${links.make('guest', sam.id, 2)}`)).status).toBe(200);
+
+      const draft = await create([{ email: 'kim@example.com' }]);
+      expect((await asGuest('GET', `/guest/polls/${links.make('guest', guest(draft, 'kim').id, 1)}`)).status).toBe(404);
+
+      const gone = await withSam();
+      await repo.deletePoll(t.db, gone.p.id);
+      expect((await asGuest('GET', `/guest/polls/${gone.token}`)).status).toBe(404);
+
+      const old = await withSam();
+      expect((await call('DELETE', `/polls/${old.p.id}`)).status).toBe(204);
+      expect((await asGuest('GET', `/guest/polls/${old.token}`)).status).toBe(200);
+      await repo.updatePoll(t.db, old.p.id, { closedAt: new Date(Date.now() - 31 * 86_400_000) });
+      expect((await asGuest('GET', `/guest/polls/${old.token}`)).status).toBe(404);
+    });
+
+    test('a guest names themselves, 1 to 80 characters', async () => {
+      const { p, token } = await withSam();
+      const res = await asGuest('PUT', `/guest/polls/${token}/name`, { name: '  Sam ' });
+      expect(res.status).toBe(200);
+      expect((res.body.guest as Json).name).toBe('Sam');
+      const seen = (await call('GET', `/polls/${p.id}`)).body as unknown as Poll;
+      expect(seen.participants.find((x) => x.id === guest(p, 'sam').id)?.name).toBe('Sam');
+      expect((await asGuest('PUT', `/guest/polls/${token}/name`, { name: '   ' })).status).toBe(400);
+      expect((await asGuest('PUT', `/guest/polls/${token}/name`, { name: 'x'.repeat(81) })).status).toBe(400);
+    });
+
+    test('a guest’s answer counts in the results, only while open', async () => {
+      const { p, token } = await withSam();
+      const [fri, sat] = p.slots.map((s) => s.id) as [string, string];
+      expect((await call('PUT', `/polls/${p.id}/answers`, { ranked: [fri, sat], cannot: [] })).status).toBe(200);
+      const res = await asGuest('PUT', `/guest/polls/${token}/answers`, {
+        ranked: [sat, crypto.randomUUID()],
+        cannot: [fri],
+      });
+      expect(res.status).toBe(200);
+      const after = res.body as Json & { answers: Json[]; results: { slotId: string; eligible: boolean }[] };
+      expect(after.answers.find((a) => a.participantId === guest(p, 'sam').id)).toMatchObject({
+        ranked: [sat],
+        cannot: [fri],
+      });
+      expect(after.results[0]?.slotId).toBe(sat);
+      expect((await call('POST', `/polls/${p.id}/close`)).status).toBe(200);
+      const closed = await asGuest('PUT', `/guest/polls/${token}/answers`, { ranked: [sat], cannot: [] });
+      expect([closed.status, closed.body.error]).toEqual([400, 'Answers are closed']);
+    });
+
+    test('the .ics is there once the poll is finalized', async () => {
+      const { p, token } = await withSam();
+      expect((await asGuest('GET', `/guest/polls/${token}/event.ics`)).status).toBe(404);
+      const slotId = p.slots[0]?.id;
+      expect((await call('POST', `/polls/${p.id}/finalize`, { slotId, calendarId: users.ada.calendarId })).status).toBe(
+        200,
+      );
+      const ics = await asGuest('GET', `/guest/polls/${token}/event.ics`);
+      expect(ics.status).toBe(200);
+      expect(ics.type).toStartWith('text/calendar');
+      expect(ics.text).toContain('Book club');
+    });
+
+    test('the share link lets someone join with a name, and an email gets their link', async () => {
+      const p = await open(await create([{ userId: users.bob.id }]));
+      const join = await shareToken(p);
+      const lee = await asGuest('POST', `/guest/join/${join}`, { name: 'Lee' });
+      expect(lee.status).toBe(200);
+      const seen = await asGuest('GET', `/guest/polls/${lee.body.token}`);
+      expect([seen.status, (seen.body.guest as Json).name]).toEqual([200, 'Lee']);
+
+      mails.length = 0;
+      const kai = await asGuest('POST', `/guest/join/${join}`, { name: 'Kai', email: 'Kai@Example.com' });
+      expect(kai.status).toBe(200);
+      expect(mails.map((m) => [m.to, m.subject])).toEqual([['kai@example.com', 'Your link for Book club']]);
+      expect(tokenIn(mails[0])).toBe(String(kai.body.token));
+      const again = await asGuest('POST', `/guest/join/${join}`, { name: 'Kai 2', email: 'kai@example.com' });
+      expect([again.status, again.body.error]).toEqual([400, 'That email is already in this poll']);
+      // An email with an account still joins as a guest; signing in claims it later.
+      expect((await asGuest('POST', `/guest/join/${join}`, { name: 'Eve', email: 'eve@example.com' })).status).toBe(
+        200,
+      );
+    });
+
+    test('off, replaced and closed share links refuse; so does a full poll', async () => {
+      const p = await open(await create([{ userId: users.bob.id }]));
+      const first = await shareToken(p);
+      const second = await shareToken(p);
+      expect((await asGuest('POST', `/guest/join/${first}`, { name: 'Lee' })).status).toBe(404);
+      expect((await asGuest('POST', `/guest/join/${second}`, { name: 'Lee' })).status).toBe(200);
+      await call('DELETE', `/polls/${p.id}/share-link`);
+      expect((await asGuest('POST', `/guest/join/${second}`, { name: 'Lou' })).status).toBe(404);
+
+      const third = await shareToken(p);
+      for (let i = await repo.countParticipants(t.db, p.id); i < POLL_LIMITS.participants; i++)
+        await repo.insertGuest(t.db, { pollId: p.id, guestName: `G${i}`, guestEmail: null });
+      expect((await asGuest('POST', `/guest/join/${third}`, { name: 'Max' })).status).toBe(400);
+
+      const closed = await open(await create([{ userId: users.bob.id }]));
+      const token = await shareToken(closed);
+      await call('POST', `/polls/${closed.id}/close`);
+      const res = await asGuest('POST', `/guest/join/${token}`, { name: 'Lee' });
+      expect([res.status, res.body.error]).toEqual([400, 'Answers are closed']);
+    });
+
+    test('joins are limited to 20 an hour per IP and poll', async () => {
+      const p = await open(await create([{ userId: users.bob.id }]));
+      const join = await shareToken(p);
+      for (let i = 0; i < 20; i++)
+        expect((await asGuest('POST', `/guest/join/${join}`, { name: `P${i}` }, '10.1.1.1')).status).toBe(200);
+      const over = await asGuest('POST', `/guest/join/${join}`, { name: 'P20' }, '10.1.1.1');
+      expect(over.status).toBe(429);
+      expect(typeof over.body.error).toBe('string');
+      expect((await asGuest('POST', `/guest/join/${join}`, { name: 'Other' }, '10.1.1.2')).status).toBe(200);
+    });
+
+    test('the register offer follows the invite rules', async () => {
+      const setInstance = (patch: Json) => call('PATCH', '/admin/instance', patch);
+      const canRegister = async (token: string): Promise<unknown> =>
+        ((await asGuest('GET', `/guest/polls/${token}`)).body.guest as Json).canRegister;
+      const byAda = await withSam();
+      const draft = await call(
+        'POST',
+        '/polls',
+        {
+          title: 'Bob’s',
+          durationMinutes: 60,
+          tz: 'Europe/London',
+          slots: ['2027-12-03T19:00:00Z', '2027-12-04T18:00:00Z'],
+          people: [{ email: 'kim@example.com' }],
+        },
+        users.bob.cookie,
+      );
+      expect((await call('POST', `/polls/${draft.body.id}/open`, undefined, users.bob.cookie)).status).toBe(200);
+      const byBob = tokenIn(mails.find((m) => m.to === 'kim@example.com'));
+      try {
+        expect(await canRegister(byBob)).toBe(true);
+        await setInstance({ signUps: 'closed' });
+        expect(await canRegister(byAda.token)).toBe(true);
+        expect(await canRegister(byBob)).toBe(false);
+        await setInstance({ invites: 'everyone' });
+        expect(await canRegister(byBob)).toBe(true);
+      } finally {
+        await setInstance({ signUps: 'open', invites: 'admins' });
+      }
+    });
   });
 });

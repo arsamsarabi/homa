@@ -1,8 +1,9 @@
 // Poll views to API responses.
 import type { repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
+import type { GuestPollView } from './guests-service';
 import type { PollSummaryView, PollView } from './polls-service';
-import type { Hold, Poll, PollSummary } from './schemas';
+import type { GuestPoll, Hold, Poll, PollSummary } from './schemas';
 
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
 
@@ -66,4 +67,9 @@ export const holdOut = (h: repo.HoldRow): z.infer<typeof Hold> => ({
   title: h.title,
   start: h.start.toISOString(),
   end: h.end.toISOString(),
+});
+
+export const guestPollOut = (g: GuestPollView): z.infer<typeof GuestPoll> => ({
+  ...pollOut(g.view),
+  guest: { name: g.guest.guestName, email: g.guest.guestEmail, canRegister: g.canRegister },
 });
