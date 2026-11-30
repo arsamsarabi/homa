@@ -26,7 +26,7 @@ test('ask a group, answer, and set the time @smoke', async ({ page, browser }) =
   await page.getByRole('button', { name: 'New poll' }).first().click();
   const editor = page.getByRole('dialog', { name: 'New poll' });
   await editor.getByLabel('Title').fill(title);
-  const people = editor.getByRole('textbox', { name: 'Search people or circles' });
+  const people = editor.getByPlaceholder('Search people or circles');
   await people.fill(bob);
   await expect(page.getByRole('option', { name: new RegExp(bob) })).toBeVisible({ timeout: 15_000 });
   await people.press('ArrowDown');
