@@ -41,12 +41,12 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 
 - [ ] **Share link** shows in the editor only while the poll is open. Turning it on shows the read-only **Share link address**, **Copy** and **New link** ("The old link stops working.").
 - [ ] **Copy** says "Link copied" and the clipboard has the link.
-- [ ] Opening it in the private window shows **Join the poll** with **Name** and **Email (optional)**.
+- [ ] Opening it in the private window shows **Join {title}** and "Ada asks when you can do this", with **Name** and **Email (optional)**.
 - [ ] Joining without an email opens the guest page with "Bookmark this page to change your answer later." The address is now the joiner's own personal link.
-- [ ] Joining with an email adds "We emailed you this link too." (the email arrives: **needs SMTP**). Ada's editor shows the email on that row.
+- [ ] Joining with an email adds "We emailed you this link too." only when the email was sent (**needs SMTP**; without SMTP the page only asks to bookmark). Ada's editor shows the email on that row.
 - [ ] **New link**: the old share link now says "This link doesn't work any more. Ask the person who sent it for a new one." People who already joined keep working.
 - [ ] Turning the switch off kills the link the same way.
-- [ ] Close answers (or set the time, or cancel), then turn on a share link from before: the join page shows "Answers are closed." (or the set time, or "This poll was cancelled.") and no form.
+- [ ] With the share link on, close answers (or set the time, or cancel), then open the link: the join page shows the poll's title and "Answers are closed." (or "This poll is already set.", or "This poll was cancelled.") and no form.
 - [ ] A made-up `/p/join/whatever` and `/p/whatever` show the dead-link message, not an error page.
 
 ## 5. Copy link and New link per guest (Ada)

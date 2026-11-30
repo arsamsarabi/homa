@@ -1091,7 +1091,7 @@
     "newLink": "New link",
     "newLinkHint": "The old link stops working.",
     "shareLink": "Share link",
-    "shareHint": "Anyone with this link can join as a guest.",
+    "shareHint": "Anyone with this link can join as a guest, and may make an account.",
     "noEmail": "Email isn't set up on this Homa. Copy each link and send it yourself.",
     "copyFailed": "Couldn't copy the link. Copy it from the box instead.",
     "copyByHand": "Link to copy",

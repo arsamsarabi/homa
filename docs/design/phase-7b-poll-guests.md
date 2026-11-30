@@ -8,7 +8,7 @@ People who don't have a Homa account can answer a poll from a link. Afterwards H
 
 Arsam chose 1 to 3 on 2026-11-30. The rest are calls made without him; any can be overturned.
 
-1. **The register offer follows the invite rules.** A guest is offered an account when sign-ups are open, or when the organizer is allowed to create invites (an admin, or anyone if the instance allows it). Then the guest's link works as an invite. Otherwise the guest can still answer, but sees no register button.
+1. **The register offer follows the invite rules.** A guest is offered an account when sign-ups are open, or when the organizer is allowed to create invites (an admin, or anyone if the instance allows it). Then the guest's link works as an invite. Otherwise the guest can still answer, but sees no register button. While sign-ups are closed, a share link from an organizer who may invite lets anyone with it make an account; turn it off when it's no longer needed.
 2. **The guest types their own name.** The organizer only gives an email. On first open the guest enters a name before answering. Until then the guest is shown by the part of the email before the `@` (for example "sam").
 3. **Two kinds of link.**
    - A **personal link** per guest the organizer adds by email. Homa emails it.
@@ -97,7 +97,7 @@ Guest routes (no session; the token is the credential):
 | Finalized | each guest with an email | "{title} is set: {when}", with `.ics` if they ranked that time |
 | Cancelled | each guest with an email | "{title} was cancelled" |
 
-They use the existing email layout (`apps/server/src/email/layout.ts`) in the organizer's language, and say who sent them and why.
+They use the existing email layout (`apps/server/src/email/layout.ts`) and say who sent them and why. Their language follows the browser of the request that sends them (its `Accept-Language`, falling back to the instance default), not the organizer's language setting: the organizer's browser for invites, finalize and cancel, the joiner's own browser for "Your link for {title}".
 
 ## Limits
 
@@ -111,7 +111,7 @@ They use the existing email layout (`apps/server/src/email/layout.ts`) in the or
   - Links: signature check, a tampered or wrong-version link 404s, expiry, New link kills the old one, copy returns the emailed link.
   - Guest answers count in results and quorum; answers only while open.
   - Share link: join creates a participant, the cap holds, off and replaced links 404.
-  - Registering: allowed and refused per decision 1 (open sign-ups, closed with an inviting organizer, closed without one); a personal link needs its own email; the guest row becomes the member's; other guest rows with that email are claimed; a finalized poll gives the copy.
+  - Registering: allowed and refused per decision 1 (open sign-ups, closed with an inviting organizer, closed without one); a personal link needs its own email; the guest row becomes the member's; other guest rows with that email are not claimed; a finalized poll gives the copy.
   - Emails through the fake SMTP: invite on open, `.ics` only for those who ranked the time, cancel notice.
 - **Web:** the guest page (name step, ballot, register card shown and hidden, finalized view), the join page, the editor's guest rows and share link.
 - **E2e:** Ada turns on the share link; a guest context joins with a name, answers and creates an account; the poll is in their Polls.
