@@ -52,7 +52,12 @@ test('ask a group, answer, and set the time @smoke', async ({ page, browser }) =
   await expect(bobPage.getByText('Answer saved').first()).toBeAttached();
 
   // Ada sees it recommended and sets it; it lands in both calendars.
+  // The organizer is a required participant, so Ada answers too.
   await page.reload();
+  const adaUnranked = page.getByRole('list', { name: 'Not ranked yet' });
+  await expect(adaUnranked.getByRole('listitem')).toHaveCount(2);
+  await adaUnranked.getByRole('listitem').first().getByRole('button', { name: 'Rank' }).click();
+  await page.getByRole('button', { name: 'Save my answer' }).click();
   await expect(page.getByText(/Recommended:/)).toBeVisible();
   await page
     .getByRole('button', { name: /^Pick / })

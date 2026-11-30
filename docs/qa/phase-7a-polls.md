@@ -86,6 +86,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 
 ## 6. Results (Ada)
 
+- [ ] Ada counts as a required person too: until she answers her own poll, no time is recommended ("No time works yet for everyone required.").
 - [ ] Cat answers with "Can't" on the time Bob ranked first.
 - [ ] The results table lists times by points.
   - [ ] The recommended row has a ★ and "Recommended".
