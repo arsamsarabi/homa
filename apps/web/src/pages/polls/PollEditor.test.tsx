@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { focusManager } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { Poll } from '@/schemas';
 import { useAnnouncer } from '@/stores';
@@ -54,8 +55,8 @@ const poll: Poll = {
 
 type Call = { method: string; path: string; body?: unknown };
 
-/** Opens the editor on `p`; `api` answers first, then the poll and the signed-in defaults. */
-async function openEditor(p: Poll, api: FakeApi = () => json({ error: 'no' }, 404)): Promise<Call[]> {
+/** Opens the editor on `p` (read again on each fetch when a function); `api` answers first, then the poll and the signed-in defaults. */
+async function openEditor(p: Poll | (() => Poll), api: FakeApi = () => json({ error: 'no' }, 404)): Promise<Call[]> {
   const calls: Call[] = [];
   renderApp('/polls/p1', async (url, req) => {
     if (url.pathname.startsWith('/api/polls/p1')) {
@@ -64,7 +65,7 @@ async function openEditor(p: Poll, api: FakeApi = () => json({ error: 'no' }, 40
         path: url.pathname,
         body: req.method === 'PATCH' ? await req.json() : undefined,
       });
-      if (url.pathname === '/api/polls/p1') return json(p);
+      if (url.pathname === '/api/polls/p1') return json(typeof p === 'function' ? p() : p);
     }
     const res = await api(url, req);
     return res.status === 404 && !url.pathname.startsWith('/api/polls') ? user(url, req) : res;
@@ -121,6 +122,53 @@ describe('poll editor guests', () => {
     );
   });
 
+  test('a guest who joins while the editor is open is kept on save', async () => {
+    let current = poll;
+    const calls = await openEditor(() => current);
+    const d = await drawer();
+    const dee = person('pd', 'Dee', { userId: null, guest: true });
+    current = { ...poll, participants: [...poll.participants, dee] };
+    const gets = calls.filter((c) => c.method === 'GET' && c.path === '/api/polls/p1').length;
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() =>
+      expect(calls.filter((c) => c.method === 'GET' && c.path === '/api/polls/p1').length).toBeGreaterThan(gets),
+    );
+    fireEvent.click(within(d).getByRole('button', { name: 'Remove Cy' }));
+    fireEvent.click(within(d).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({
+        people: [
+          { userId: 'u-bob', required: false },
+          { guestId: 'pd', required: false },
+        ],
+      }),
+    );
+    focusManager.setFocused(undefined);
+  });
+
+  test('when the clipboard refuses, the link shows selected to copy by hand', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    await openEditor(poll, (url) =>
+      url.pathname === '/api/polls/p1/participants/pc/link' ? json({ url: 'https://homa.test/p/new' }) : json({}, 404),
+    );
+    const d = await drawer();
+    fireEvent.click(within(d).getByRole('button', { name: 'New link for Cy' }));
+    const field = (await within(d).findByRole('textbox', { name: 'Link to copy' })) as HTMLInputElement;
+    expect(field.value).toBe('https://homa.test/p/new');
+    expect(field.readOnly).toBe(true);
+    expect(useAnnouncer.getState()).toMatchObject({ kind: 'error' });
+  });
+
+  test('the share switch stays off and disabled when its state can’t load', async () => {
+    await openEditor(poll, (url) =>
+      url.pathname === '/api/polls/p1/share-link' ? json({ error: 'boom' }, 500) : json({}, 404),
+    );
+    const d = await drawer();
+    expect(await within(d).findByText(/boom/)).toBeTruthy();
+    expect((within(d).getByRole('switch', { name: /^Share link/ }) as HTMLInputElement).disabled).toBe(true);
+  });
+
   test('copy link reads the guest’s link; new link makes another', async () => {
     const calls = await openEditor(poll, (url) =>
       url.pathname === '/api/polls/p1/participants/pc/link'
@@ -129,10 +177,10 @@ describe('poll editor guests', () => {
     );
     const d = await drawer();
     const row = within(d).getByText('Cy').closest('li') as HTMLElement;
-    fireEvent.click(within(row).getByRole('button', { name: 'Copy link' }));
+    fireEvent.click(within(row).getByRole('button', { name: "Copy Cy's link" }));
     await waitFor(() => expect(written).toEqual(['https://homa.test/p/abc']));
     expect(useAnnouncer.getState().message).toBe('Link copied');
-    fireEvent.click(within(row).getByRole('button', { name: 'New link' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'New link for Cy' }));
     await waitFor(() =>
       expect(calls.filter((c) => c.path.endsWith('/link')).map((c) => c.method)).toEqual(['GET', 'POST']),
     );
@@ -155,7 +203,7 @@ describe('poll editor guests', () => {
     expect(field.readOnly).toBe(true);
     fireEvent.click(within(d).getByRole('button', { name: 'Copy' }));
     await waitFor(() => expect(written).toEqual(['https://homa.test/j/xyz']));
-    expect(within(d).getAllByRole('button', { name: 'New link' })).toHaveLength(2);
+    expect(within(d).getByRole('button', { name: 'New link' })).toBeTruthy();
     fireEvent.click(within(d).getByRole('switch', { name: /^Share link/ }));
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
     await waitFor(() => expect(within(d).queryByDisplayValue('https://homa.test/j/xyz')).toBeNull());

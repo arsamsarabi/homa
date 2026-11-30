@@ -138,7 +138,8 @@ type People = {
 
 /**
  * Splits `people` into members (the organizer first, required), guests of `pollId` to keep, and
- * new guests to invite. An email with an account adds that member; one already a guest keeps them.
+ * new guests to invite. An email with an account adds that member (any guest with that email stays
+ * as they are); an email already a guest keeps them.
  */
 async function checkPeople(
   db: Executor,
@@ -153,24 +154,21 @@ async function checkPeople(
   const member = (userId: string, required: boolean): void => {
     if (userId !== organizerId) members.set(userId, { userId, required });
   };
-  // A guest whose email now has an account becomes that member in place, answers and all.
-  const keepOrClaim = async (guest: (typeof guests)[number], required: boolean): Promise<void> => {
-    const userId = guest.guestEmail ? await repo.findUserIdByEmail(db, guest.guestEmail) : undefined;
-    if (userId && (await repo.claimGuests(db, userId, [guest.id], null)).length) member(userId, required);
-    else keep.set(guest.id, { id: guest.id, required });
-  };
+  // A guest stays a guest: their email is unverified (a share-link joiner types any), so merging
+  // them into the account with that email would put their answers under someone else's name.
   for (const p of people) {
     if ('userId' in p) member(p.userId, p.required);
     else if ('guestId' in p) {
       const guest = guests.find((g) => g.id === p.guestId);
       if (!guest) throw new ValidationError('Unknown person');
-      await keepOrClaim(guest, p.required);
+      keep.set(guest.id, { id: guest.id, required: p.required });
     } else {
+      const userId = await repo.findUserIdByEmail(db, p.email);
       const guest = guests.find((g) => g.guestEmail === p.email);
-      const userId = guest ? undefined : await repo.findUserIdByEmail(db, p.email);
-      if (guest) await keepOrClaim(guest, p.required);
-      else if (userId) member(userId, p.required);
-      else add.set(p.email, { email: p.email, required: p.required });
+      if (userId) member(userId, p.required);
+      if (guest && !keep.has(guest.id))
+        keep.set(guest.id, { id: guest.id, required: userId ? guest.required : p.required });
+      else if (!userId && !guest) add.set(p.email, { email: p.email, required: p.required });
     }
   }
   const found = await repo.existingUserIds(db, [...members.keys()]);

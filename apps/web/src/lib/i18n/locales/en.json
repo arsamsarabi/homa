@@ -1092,7 +1092,12 @@
     "newLinkHint": "The old link stops working.",
     "shareLink": "Share link",
     "shareHint": "Anyone with this link can join as a guest.",
-    "noEmail": "Email isn't set up on this Homa. Copy each link and send it yourself."
+    "noEmail": "Email isn't set up on this Homa. Copy each link and send it yourself.",
+    "copyFailed": "Couldn't copy the link. Copy it from the box instead.",
+    "copyByHand": "Link to copy",
+    "copyLinkFor": "Copy {{name}}'s link",
+    "newLinkFor": "New link for {{name}}",
+    "shareLinkAddress": "Share link address"
   },
   "guestPoll": {
     "namePrompt": "What's your name?",

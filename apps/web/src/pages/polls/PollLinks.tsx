@@ -1,47 +1,93 @@
-import { Button, Group, Stack, Switch, Text, TextInput, Tooltip } from '@mantine/core';
-import type { ChangeEvent, JSX } from 'react';
+import { Button, Group, Stack, Switch, Text, TextInput } from '@mantine/core';
+import { type ChangeEvent, type JSX, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGuestLink, useShareLink } from '@/hooks/polls';
 import { useAnnouncer } from '@/stores';
 
-/** Puts `url` on the clipboard and says so, or says what went wrong. */
-function useCopy(): { copy: (url: string) => void; fail: (err: Error) => void } {
+type Copy = {
+  copy: (url: string) => void;
+  fail: (err: Error) => void;
+  /** A link the clipboard wouldn't take, shown for copying by hand. */
+  uncopied: string | null;
+};
+
+/** Puts a link on the clipboard and says so; when it can't, keeps the link to show, so it's never lost. */
+function useCopy(): Copy {
   const { t } = useTranslation();
   const announce = useAnnouncer((s) => s.announce);
+  const [uncopied, setUncopied] = useState<string | null>(null);
   const fail = (err: Error): void => announce(t('polls.actionFailed', { message: err.message }), { kind: 'error' });
   const copy = (url: string): void => {
-    navigator.clipboard.writeText(url).then((): void => announce(t('polls.linkCopied')), fail);
+    const cannot = (): void => {
+      setUncopied(url);
+      announce(t('polls.copyFailed'), { kind: 'error' });
+    };
+    setUncopied(null);
+    if (navigator.clipboard?.writeText)
+      navigator.clipboard.writeText(url).then((): void => announce(t('polls.linkCopied')), cannot);
+    else cannot();
   };
-  return { copy, fail };
+  return { copy, fail, uncopied };
 }
 
-/** **Copy link** and **New link** for a saved guest's personal link. */
-export function GuestLinkButtons({ pollId, participantId }: { pollId: string; participantId: string }): JSX.Element {
+/** A link the clipboard wouldn't take, selected so it can be copied by hand. */
+function UncopiedLink({ url }: { url: string }): JSX.Element {
   const { t } = useTranslation();
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect((): void => {
+    ref.current?.select();
+  }, [url]);
+  return <TextInput ref={ref} label={t('polls.copyByHand')} value={url} readOnly size="xs" />;
+}
+
+export type GuestLinksProps = { pollId: string; participantId: string; name: string };
+
+/** **Copy link** and **New link** for a saved guest's personal link. */
+export function GuestLinks({ pollId, participantId, name }: GuestLinksProps): JSX.Element {
+  const { t } = useTranslation();
+  const hint = useId();
   const link = useGuestLink(pollId);
-  const { copy, fail } = useCopy();
+  const { copy, fail, uncopied } = useCopy();
   const get = (renew: boolean) => (): void => link.mutate({ participantId, renew }, { onSuccess: copy, onError: fail });
   return (
-    <>
-      <Button size="compact-sm" variant="default" loading={link.isPending} onClick={get(false)}>
-        {t('polls.copyLink')}
-      </Button>
-      <Tooltip label={t('polls.newLinkHint')}>
-        <Button size="compact-sm" variant="subtle" disabled={link.isPending} onClick={get(true)}>
+    <Stack gap={4}>
+      <Group gap="xs">
+        <Button
+          size="compact-sm"
+          variant="default"
+          loading={link.isPending}
+          aria-label={t('polls.copyLinkFor', { name })}
+          onClick={get(false)}
+        >
+          {t('polls.copyLink')}
+        </Button>
+        <Button
+          size="compact-sm"
+          variant="subtle"
+          disabled={link.isPending}
+          aria-label={t('polls.newLinkFor', { name })}
+          aria-describedby={hint}
+          onClick={get(true)}
+        >
           {t('polls.newLink')}
         </Button>
-      </Tooltip>
-    </>
+        <Text id={hint} size="xs" c="dimmed">
+          {t('polls.newLinkHint')}
+        </Text>
+      </Group>
+      {uncopied && <UncopiedLink url={uncopied} />}
+    </Stack>
   );
 }
 
 /** The open poll's share link: on or off, and while on, the link to copy or replace. */
 export function ShareLinkSection({ pollId }: { pollId: string }): JSX.Element {
   const { t } = useTranslation();
-  const { query, renew, turnOff } = useShareLink(pollId, true);
-  const { copy, fail } = useCopy();
+  const hint = useId();
+  const { query, renew, turnOff } = useShareLink(pollId);
+  const { copy, fail, uncopied } = useCopy();
   const url = query.data ?? null;
-  const busy = query.isPending || renew.isPending || turnOff.isPending;
+  const busy = query.isPending || query.isError || renew.isPending || turnOff.isPending;
   return (
     <Stack gap="xs">
       <Switch
@@ -60,22 +106,27 @@ export function ShareLinkSection({ pollId }: { pollId: string }): JSX.Element {
         </Text>
       )}
       {url && (
-        <Group align="flex-end" wrap="nowrap">
-          <TextInput aria-label={t('polls.shareLink')} value={url} readOnly style={{ flex: 1 }} />
-          <Button variant="default" onClick={(): void => copy(url)}>
-            {t('polls.copy')}
-          </Button>
-          <Tooltip label={t('polls.newLinkHint')}>
+        <>
+          <Group align="flex-end" wrap="nowrap">
+            <TextInput label={t('polls.shareLinkAddress')} value={url} readOnly style={{ flex: 1 }} />
+            <Button variant="default" onClick={(): void => copy(url)}>
+              {t('polls.copy')}
+            </Button>
             <Button
               variant="subtle"
               loading={renew.isPending}
+              aria-describedby={hint}
               onClick={(): void => renew.mutate(undefined, { onError: fail })}
             >
               {t('polls.newLink')}
             </Button>
-          </Tooltip>
-        </Group>
+          </Group>
+          <Text id={hint} size="xs" c="dimmed">
+            {t('polls.newLinkHint')}
+          </Text>
+        </>
       )}
+      {uncopied && uncopied !== url && <UncopiedLink url={uncopied} />}
     </Stack>
   );
 }

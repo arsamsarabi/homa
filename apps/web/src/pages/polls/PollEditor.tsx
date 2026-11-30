@@ -5,26 +5,21 @@ import {
   Checkbox,
   Drawer,
   Group,
-  MultiSelect,
   NumberInput,
   Select,
   Stack,
-  Switch,
   Text,
   Textarea,
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconClock, IconMail, IconX } from '@tabler/icons-react';
+import { IconClock, IconX } from '@tabler/icons-react';
 import { type ChangeEvent, type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { AmountPicker, ConfirmCloseModal } from '@/components';
 import { useCalendars } from '@/hooks/calendar';
 import { useConfirmClose } from '@/hooks/confirm-close';
-import { useCircles, usePeople } from '@/hooks/people';
 import { type PollFields, type PollPerson, usePollMutations } from '@/hooks/polls';
-import { useChannels } from '@/hooks/reminders';
 import { useHomeZone } from '@/hooks/settings';
 import type { Poll } from '@/schemas';
 import { isWritableCalendar } from '@/services/calendar-sharing';
@@ -33,7 +28,8 @@ import { travelDuration } from '@/services/event-form';
 import { slotLabel } from '@/services/polls';
 import { instantOf, wallOf } from '@/services/zones';
 import { useAnnouncer } from '@/stores';
-import { GuestLinkButtons, ShareLinkSection } from './PollLinks';
+import { ShareLinkSection } from './PollLinks';
+import { type Chosen, chosenFrom, PollPeople, toPerson } from './PollPeople';
 import { SlotGrid } from './SlotGrid';
 import { SuggestTimes } from './SuggestTimes';
 
@@ -48,33 +44,18 @@ export type PollEditorProps = {
   onSaved: (id: string) => void;
 };
 
-/** Someone besides you: a member, or a guest (`id` once saved; a new one has only an email). */
-type Chosen =
-  | { kind: 'member'; userId: string; required: boolean }
-  | { kind: 'guest'; id?: string; email: string | null; name: string; required: boolean };
-
-const keyOf = (x: Chosen): string => (x.kind === 'member' ? x.userId : (x.id ?? `email:${x.email}`));
-const toPerson = (x: Chosen): PollPerson =>
-  x.kind === 'member'
-    ? { userId: x.userId, required: x.required }
-    : x.id
-      ? { guestId: x.id, required: x.required }
-      : { email: x.email ?? '', required: x.required };
-
 /** Create or change a poll: what it is, who's in it, the times to choose from, and the deadline. */
 export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const tz = useHomeZone();
-  const people = usePeople();
-  const circles = useCircles();
   const calendars = useCalendars();
-  const channels = useChannels();
   const { create, update, open } = usePollMutations();
   const announce = useAnnouncer((s) => s.announce);
   const [error, setError] = useState<string>();
   const [duration, setDuration] = useState(60);
   const [chosen, setChosen] = useState<Chosen[]>([]);
-  const [search, setSearch] = useState('');
+  // Saved guests taken off in this edit; any other guest on the poll (one who joined meanwhile) stays.
+  const [removed, setRemoved] = useState<string[]>([]);
   const [slots, setSlots] = useState<string[]>([]);
   const [adding, setAdding] = useState('');
   const [holds, setHolds] = useState(false);
@@ -92,52 +73,29 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
     if (!opened) return;
     guard.resetDirty();
     setDuration(poll?.durationMinutes ?? 60);
-    setChosen(
-      poll?.participants.flatMap((x): Chosen[] =>
-        x.guest
-          ? [{ kind: 'guest', id: x.id, email: x.email, name: x.name, required: x.required }]
-          : x.userId && x.userId !== poll.organizer.id
-            ? [{ kind: 'member', userId: x.userId, required: x.required }]
-            : [],
-      ) ?? [],
-    );
+    setChosen(chosenFrom(poll));
+    setRemoved([]);
     setSlots(poll?.slots.map((s) => s.start) ?? []);
     setHolds(poll?.holds ?? false);
     setCalendarId(poll?.calendarId ?? null);
     setQuorum(poll?.quorum ?? '');
     setAdding('');
-    setSearch('');
   }, [opened, poll?.id]);
 
   const dirty = (): void => guard.markDirty();
-  const nameOf = (userId: string): string =>
-    people.data?.find((p) => p.id === userId)?.name ??
-    poll?.participants.find((x) => x.userId === userId)?.name ??
-    userId;
-  const addPeople = (ids: readonly string[]): void => {
-    dirty();
-    setChosen((was) => [
-      ...was,
-      ...[...new Set(ids)]
-        .filter((id) => !was.some((x) => x.kind === 'member' && x.userId === id))
-        .map((userId): Chosen => ({ kind: 'member', userId, required: false })),
-    ]);
-  };
-  const addGuest = (email: string): void => {
-    dirty();
-    setChosen((was) =>
-      was.some((x) => x.kind === 'guest' && x.email?.toLowerCase() === email.toLowerCase())
-        ? was
-        : [...was, { kind: 'guest', email, name: email.split('@')[0] ?? email, required: false }],
-    );
-  };
   const members = chosen.flatMap((x) => (x.kind === 'member' ? [{ userId: x.userId, required: x.required }] : []));
-  const hasGuests = chosen.some((x) => x.kind === 'guest');
   const addSlot = (iso: string): void => {
     dirty();
     setSlots((was) => (was.includes(iso) ? was : [...was, iso].sort()));
   };
   const writable = (calendars.data ?? []).filter(isWritableCalendar);
+  /** Guests on the latest poll who aren't listed here and weren't removed: they joined while editing. */
+  const joined = (): PollPerson[] => {
+    const listed = new Set(chosen.flatMap((x) => (x.kind === 'guest' && x.id ? [x.id] : [])));
+    return (poll?.participants ?? []).flatMap((x): PollPerson[] =>
+      x.guest && !listed.has(x.id) && !removed.includes(x.id) ? [{ guestId: x.id, required: x.required }] : [],
+    );
+  };
 
   const save =
     (send: boolean) =>
@@ -155,7 +113,7 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
         durationMinutes: duration,
         tz: zone,
         slots,
-        people: chosen.map(toPerson),
+        people: [...chosen.map(toPerson), ...joined()],
         deadline: deadlineWall ? instantOf(deadlineWall, zone).toISOString() : null,
         quorum: typeof quorum === 'number' ? quorum : null,
         holds,
@@ -183,21 +141,6 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
         update.mutate({ id: poll.id, ...rest, ...(draft && { durationMinutes }) }, { onSuccess: done, onError: fail });
       } else create.mutate(fields, { onSuccess: done, onError: fail });
     };
-
-  const typed = search.trim();
-  const invite =
-    z.email().safeParse(typed).success &&
-    !people.data?.some((p) => p.email.toLowerCase() === typed.toLowerCase()) &&
-    !chosen.some((x) => x.kind === 'guest' && x.email?.toLowerCase() === typed.toLowerCase());
-  const options = [
-    ...(circles.data ?? [])
-      .filter((c) => c.memberIds.length)
-      .map((c) => ({ value: `circle:${c.id}`, label: t('polls.circle', { name: c.name, count: c.memberIds.length }) })),
-    ...(people.data ?? [])
-      .filter((p) => !members.some((x) => x.userId === p.id))
-      .map((p) => ({ value: p.id, label: `${p.name} (${p.email})` })),
-    ...(invite ? [{ value: `email:${typed}`, label: t('polls.inviteEmail', { email: typed }) }] : []),
-  ];
 
   return (
     <>
@@ -278,82 +221,13 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
             <Title order={2} size="h4">
               {t('polls.fields.people')}
             </Title>
-            <MultiSelect
-              aria-label={t('polls.fields.peopleSearch')}
-              placeholder={t('polls.fields.peopleSearch')}
-              data={options}
-              value={[]}
-              onChange={(v: string[]): void => {
-                const picked = v.at(-1);
-                if (!picked) return;
-                setSearch('');
-                if (picked.startsWith('email:')) {
-                  addGuest(picked.slice('email:'.length));
-                  return;
-                }
-                const circle = picked.startsWith('circle:')
-                  ? circles.data?.find((c) => `circle:${c.id}` === picked)
-                  : undefined;
-                addPeople(circle ? circle.memberIds : [picked]);
-              }}
-              searchable
-              searchValue={search}
-              onSearchChange={setSearch}
-              nothingFoundMessage={t('people.circles.nobodyFound')}
-              comboboxProps={{ withinPortal: false }}
+            <PollPeople
+              poll={poll}
+              chosen={chosen}
+              setChosen={setChosen}
+              onRemoveGuest={(id: string): void => setRemoved((was) => [...was, id])}
+              dirty={dirty}
             />
-            <Stack gap="xs" component="ul" p={0} m={0} style={{ listStyle: 'none' }}>
-              <Group component="li" justify="space-between">
-                <Text size="sm">{t('polls.you')}</Text>
-                <Switch label={t('polls.required')} checked disabled labelPosition="left" />
-              </Group>
-              {chosen.map((x) => {
-                const name = x.kind === 'member' ? nameOf(x.userId) : x.name;
-                const key = keyOf(x);
-                return (
-                  <Group component="li" key={key} justify="space-between" wrap="nowrap">
-                    <Group gap="xs" wrap="nowrap" miw={0}>
-                      {x.kind === 'guest' && <IconMail size={16} aria-hidden />}
-                      <Stack gap={0} miw={0}>
-                        <Text size="sm" truncate>
-                          {name}
-                        </Text>
-                        {x.kind === 'guest' && x.email && (
-                          <Text size="xs" c="dimmed" truncate>
-                            {x.email}
-                          </Text>
-                        )}
-                      </Stack>
-                    </Group>
-                    <Group gap="xs" wrap="nowrap">
-                      {poll && x.kind === 'guest' && x.id && <GuestLinkButtons pollId={poll.id} participantId={x.id} />}
-                      <Switch
-                        label={t('polls.required')}
-                        labelPosition="left"
-                        checked={x.required}
-                        onChange={(e: ChangeEvent<HTMLInputElement>): void => {
-                          const required = e.currentTarget.checked;
-                          dirty();
-                          setChosen((was) => was.map((y) => (keyOf(y) === key ? { ...y, required } : y)));
-                        }}
-                      />
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        aria-label={t('polls.removePerson', { name })}
-                        onClick={(): void => {
-                          dirty();
-                          setChosen((was) => was.filter((y) => keyOf(y) !== key));
-                        }}
-                      >
-                        <IconX size={16} aria-hidden />
-                      </ActionIcon>
-                    </Group>
-                  </Group>
-                );
-              })}
-            </Stack>
-            {hasGuests && channels.data?.email === false && <Alert color="yellow">{t('polls.noEmail')}</Alert>}
             {poll?.status === 'open' && <ShareLinkSection pollId={poll.id} />}
             <NumberInput
               label={t('polls.fields.quorum')}

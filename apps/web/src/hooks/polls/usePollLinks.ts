@@ -38,8 +38,8 @@ export type ShareLink = {
   turnOff: UseMutationResult<void, Error, void>;
 };
 
-/** A poll's share link, read only when `enabled`. @example const share = useShareLink(poll.id, poll.status === 'open'); */
-export function useShareLink(pollId: string, enabled: boolean): ShareLink {
+/** A poll's share link. @example const { query, renew, turnOff } = useShareLink(poll.id); */
+export function useShareLink(pollId: string): ShareLink {
   const qc = useQueryClient();
   const at = { params: { path: { id: pollId } } };
   const set = (url: string | null): void => {
@@ -48,7 +48,6 @@ export function useShareLink(pollId: string, enabled: boolean): ShareLink {
   return {
     query: useQuery({
       queryKey: shareLinkKey(pollId),
-      enabled,
       queryFn: async (): Promise<string | null> => {
         try {
           return LinkSchema.parse(await unwrap(homaClient.GET('/polls/{id}/share-link', at))).url;

@@ -171,17 +171,24 @@ describe.skipIf(!testDatabaseUrl)('poll guests', () => {
     expect((await call('PATCH', `/polls/${p.id}`, { people: [{ guestId: dropped.id }] })).status).toBe(400);
   });
 
-  test('a guest whose email gets an account becomes that member, answers kept', async () => {
+  test('a guest whose email gets an account stays a guest; the email adds that member beside them', async () => {
     const p = await open(await create([{ email: 'tess@example.com' }]));
     const slot = p.slots[0]?.id ?? '';
     const tess = guest(p, 'tess');
     await repo.replaceAnswers(t.db, tess.id, { ranked: [slot], cannot: [], holds: false }, new Date());
     await signUp('tess@example.com');
+    // A guest's email is unverified, so their row and answers are never merged into the account.
+    const kept = await call('PATCH', `/polls/${p.id}`, { people: [{ guestId: tess.id }] });
+    expect(kept.status).toBe(200);
+    expect((kept.body as unknown as Poll).participants.find((x) => x.id === tess.id)?.guest).toBe(true);
     const res = await call('PATCH', `/polls/${p.id}`, { people: [{ email: 'tess@example.com' }] });
     expect(res.status).toBe(200);
     const after = res.body as unknown as Poll & { answers: { participantId: string; ranked: string[] }[] };
     const rows = after.participants.filter((x) => x.name === 'tess');
-    expect(rows.map((x) => [x.id, x.guest, x.userId === null])).toEqual([[tess.id, false, false]]);
+    expect(rows.map((x) => [x.id === tess.id, x.guest, x.userId === null]).sort()).toEqual([
+      [false, false, false],
+      [true, true, true],
+    ]);
     expect(after.answers.find((a) => a.participantId === tess.id)?.ranked).toEqual([slot]);
   });
 
