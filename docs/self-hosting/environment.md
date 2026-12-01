@@ -22,6 +22,7 @@ Homa is configured with environment variables only. With Docker Compose, put the
 | --- | --- | --- |
 | `BETTER_AUTH_SECRET` | (none) | **Required.** Signs sessions and tokens. At least 32 characters (`openssl rand -base64 32`). Keep it secret and don't change it, or everyone is signed out |
 | `HOMA_AUTH_RATE_LIMIT` | `true` | Per-address limits on sign-in and sign-up attempts. Leave it on; `false` is for automated tests that sign up several accounts within seconds |
+| `HOMA_TRUSTED_PROXY` | `false` | Set `true` when Homa sits behind a reverse proxy that appends the client's address to `X-Forwarded-For` (nginx's `$proxy_add_x_forwarded_for`). Poll guest rate limits then use the last address in that header; otherwise they use the connection's address. Leave it `false` when clients reach Homa directly, or they could pick their own address |
 | `HOMA_REQUIRE_EMAIL_VERIFICATION` | `true` with email, else `false` | New accounts confirm their email address before they can sign in. Defaults to `true` when `HOMA_SMTP_URL` is set. `true` without `HOMA_SMTP_URL` stops the server at startup. See [Accounts and passwords](./operations.md#accounts-and-passwords) |
 | `HOMA_SETUP_CODE` | Random | Pins the 4-digit first-run setup code instead of a random one printed in the log. For automated tests only; leave it unset in production |
 

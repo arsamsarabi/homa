@@ -5,11 +5,9 @@ import {
   Checkbox,
   Drawer,
   Group,
-  MultiSelect,
   NumberInput,
   Select,
   Stack,
-  Switch,
   Text,
   Textarea,
   TextInput,
@@ -21,7 +19,6 @@ import { useTranslation } from 'react-i18next';
 import { AmountPicker, ConfirmCloseModal } from '@/components';
 import { useCalendars } from '@/hooks/calendar';
 import { useConfirmClose } from '@/hooks/confirm-close';
-import { useCircles, usePeople } from '@/hooks/people';
 import { type PollFields, usePollMutations } from '@/hooks/polls';
 import { useHomeZone } from '@/hooks/settings';
 import type { Poll } from '@/schemas';
@@ -31,6 +28,8 @@ import { travelDuration } from '@/services/event-form';
 import { slotLabel } from '@/services/polls';
 import { instantOf, wallOf } from '@/services/zones';
 import { useAnnouncer } from '@/stores';
+import { ShareLinkSection } from './PollLinks';
+import { type Chosen, chosenFrom, PollPeople, toPerson } from './PollPeople';
 import { SlotGrid } from './SlotGrid';
 import { SuggestTimes } from './SuggestTimes';
 
@@ -45,20 +44,18 @@ export type PollEditorProps = {
   onSaved: (id: string) => void;
 };
 
-type Person = { userId: string; required: boolean };
-
 /** Create or change a poll: what it is, who's in it, the times to choose from, and the deadline. */
 export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const tz = useHomeZone();
-  const people = usePeople();
-  const circles = useCircles();
   const calendars = useCalendars();
   const { create, update, open } = usePollMutations();
   const announce = useAnnouncer((s) => s.announce);
   const [error, setError] = useState<string>();
   const [duration, setDuration] = useState(60);
-  const [chosen, setChosen] = useState<Person[]>([]);
+  const [chosen, setChosen] = useState<Chosen[]>([]);
+  // Saved guests taken off in this edit. The server keeps any guest not listed (one may join meanwhile).
+  const [removed, setRemoved] = useState<string[]>([]);
   const [slots, setSlots] = useState<string[]>([]);
   const [adding, setAdding] = useState('');
   const [holds, setHolds] = useState(false);
@@ -76,11 +73,8 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
     if (!opened) return;
     guard.resetDirty();
     setDuration(poll?.durationMinutes ?? 60);
-    setChosen(
-      poll?.participants
-        .filter((x) => x.userId !== poll.organizer.id)
-        .map((x) => ({ userId: x.userId, required: x.required })) ?? [],
-    );
+    setChosen(chosenFrom(poll));
+    setRemoved([]);
     setSlots(poll?.slots.map((s) => s.start) ?? []);
     setHolds(poll?.holds ?? false);
     setCalendarId(poll?.calendarId ?? null);
@@ -89,19 +83,7 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
   }, [opened, poll?.id]);
 
   const dirty = (): void => guard.markDirty();
-  const nameOf = (userId: string): string =>
-    people.data?.find((p) => p.id === userId)?.name ??
-    poll?.participants.find((x) => x.userId === userId)?.name ??
-    userId;
-  const addPeople = (ids: readonly string[]): void => {
-    dirty();
-    setChosen((was) => [
-      ...was,
-      ...[...new Set(ids)]
-        .filter((id) => !was.some((x) => x.userId === id))
-        .map((userId) => ({ userId, required: false })),
-    ]);
-  };
+  const members = chosen.flatMap((x) => (x.kind === 'member' ? [{ userId: x.userId, required: x.required }] : []));
   const addSlot = (iso: string): void => {
     dirty();
     setSlots((was) => (was.includes(iso) ? was : [...was, iso].sort()));
@@ -124,7 +106,7 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
         durationMinutes: duration,
         tz: zone,
         slots,
-        people: chosen,
+        people: chosen.map(toPerson),
         deadline: deadlineWall ? instantOf(deadlineWall, zone).toISOString() : null,
         quorum: typeof quorum === 'number' ? quorum : null,
         holds,
@@ -149,18 +131,17 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
       };
       if (poll) {
         const { durationMinutes, tz: _tz, ...rest } = fields;
-        update.mutate({ id: poll.id, ...rest, ...(draft && { durationMinutes }) }, { onSuccess: done, onError: fail });
+        update.mutate(
+          {
+            id: poll.id,
+            ...rest,
+            ...(draft && { durationMinutes }),
+            ...(removed.length > 0 && { removeGuests: removed }),
+          },
+          { onSuccess: done, onError: fail },
+        );
       } else create.mutate(fields, { onSuccess: done, onError: fail });
     };
-
-  const options = [
-    ...(circles.data ?? [])
-      .filter((c) => c.memberIds.length)
-      .map((c) => ({ value: `circle:${c.id}`, label: t('polls.circle', { name: c.name, count: c.memberIds.length }) })),
-    ...(people.data ?? [])
-      .filter((p) => !chosen.some((x) => x.userId === p.id))
-      .map((p) => ({ value: p.id, label: `${p.name} (${p.email})` })),
-  ];
 
   return (
     <>
@@ -241,59 +222,14 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
             <Title order={2} size="h4">
               {t('polls.fields.people')}
             </Title>
-            <MultiSelect
-              aria-label={t('polls.fields.peopleSearch')}
-              placeholder={t('polls.fields.peopleSearch')}
-              data={options}
-              value={[]}
-              onChange={(v: string[]): void => {
-                const picked = v.at(-1);
-                if (!picked) return;
-                const circle = picked.startsWith('circle:')
-                  ? circles.data?.find((c) => `circle:${c.id}` === picked)
-                  : undefined;
-                addPeople(circle ? circle.memberIds : [picked]);
-              }}
-              searchable
-              nothingFoundMessage={t('people.circles.nobodyFound')}
-              comboboxProps={{ withinPortal: false }}
+            <PollPeople
+              poll={poll}
+              chosen={chosen}
+              setChosen={setChosen}
+              onRemoveGuest={(id: string): void => setRemoved((was) => [...was, id])}
+              dirty={dirty}
             />
-            <Stack gap="xs" component="ul" p={0} m={0} style={{ listStyle: 'none' }}>
-              <Group component="li" justify="space-between">
-                <Text size="sm">{t('polls.you')}</Text>
-                <Switch label={t('polls.required')} checked disabled labelPosition="left" />
-              </Group>
-              {chosen.map((x) => (
-                <Group component="li" key={x.userId} justify="space-between" wrap="nowrap">
-                  <Text size="sm" truncate>
-                    {nameOf(x.userId)}
-                  </Text>
-                  <Group gap="xs" wrap="nowrap">
-                    <Switch
-                      label={t('polls.required')}
-                      labelPosition="left"
-                      checked={x.required}
-                      onChange={(e: ChangeEvent<HTMLInputElement>): void => {
-                        const required = e.currentTarget.checked;
-                        dirty();
-                        setChosen((was) => was.map((y) => (y.userId === x.userId ? { ...y, required } : y)));
-                      }}
-                    />
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      aria-label={t('polls.removePerson', { name: nameOf(x.userId) })}
-                      onClick={(): void => {
-                        dirty();
-                        setChosen((was) => was.filter((y) => y.userId !== x.userId));
-                      }}
-                    >
-                      <IconX size={16} aria-hidden />
-                    </ActionIcon>
-                  </Group>
-                </Group>
-              ))}
-            </Stack>
+            {poll?.status === 'open' && <ShareLinkSection pollId={poll.id} />}
             <NumberInput
               label={t('polls.fields.quorum')}
               description={t('polls.quorumHint', { count: chosen.length + 1 })}
@@ -314,7 +250,7 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
               <SuggestTimes
                 durationMinutes={duration}
                 tz={zone}
-                people={chosen}
+                people={members}
                 onAdd={(starts: string[]): void => starts.forEach(addSlot)}
               />
             </Group>
@@ -325,7 +261,7 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
               durationMinutes={duration}
               tz={zone}
               slots={slots}
-              people={chosen.map((x) => x.userId)}
+              people={members.map((x) => x.userId)}
               pollId={poll?.id}
               onAdd={addSlot}
             />

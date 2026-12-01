@@ -97,6 +97,12 @@ export const usePeopleBusy = (
       ).people,
   });
 
+/** Someone in a poll besides you: a member, a new guest by email, or a guest already in it. */
+export type PollPerson =
+  | { userId: string; required: boolean }
+  | { email: string; required: boolean }
+  | { guestId: string; required: boolean };
+
 export type PollFields = {
   title: string;
   description: string | null;
@@ -104,12 +110,15 @@ export type PollFields = {
   durationMinutes: number;
   tz: string;
   slots: string[];
-  people: { userId: string; required: boolean }[];
+  people: PollPerson[];
   deadline: string | null;
   quorum: number | null;
   holds: boolean;
   calendarId: string | null;
 };
+
+/** A change to a poll; `removeGuests` takes those guests out (guests not in `people` otherwise stay). */
+export type PollPatch = Partial<PollFields> & { id: string; removeGuests?: string[] };
 
 export type SuggestFields = {
   from: string;
@@ -123,7 +132,7 @@ export type SuggestFields = {
 
 export type PollMutations = {
   create: UseMutationResult<Poll, Error, PollFields>;
-  update: UseMutationResult<Poll, Error, Partial<PollFields> & { id: string }>;
+  update: UseMutationResult<Poll, Error, PollPatch>;
   remove: UseMutationResult<void, Error, string>;
   open: UseMutationResult<Poll, Error, string>;
   close: UseMutationResult<Poll, Error, string>;
@@ -148,7 +157,7 @@ export function usePollMutations(): PollMutations {
       onSuccess: put,
     }),
     update: useMutation({
-      mutationFn: async ({ id, ...body }: Partial<PollFields> & { id: string }): Promise<Poll> =>
+      mutationFn: async ({ id, ...body }: PollPatch): Promise<Poll> =>
         PollSchema.parse(await unwrap(homaClient.PATCH('/polls/{id}', { ...path(id), body }))),
       onSuccess: put,
     }),

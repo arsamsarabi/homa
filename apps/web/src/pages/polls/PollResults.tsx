@@ -1,21 +1,21 @@
-import { Button, Table, Text, Title } from '@mantine/core';
+import { Badge, Button, Table, Text, Title } from '@mantine/core';
 import { IconStarFilled } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useHomeZone } from '@/hooks/settings';
-import type { Poll } from '@/schemas';
+import type { GuestPoll, Poll } from '@/schemas';
 import { slotLabel } from '@/services/polls';
 
 export type PollResultsProps = {
-  poll: Poll;
+  poll: Poll | GuestPoll;
+  /** The zone the times show in. */
+  tz: string;
   /** The organizer picks a time from here; others just see the table. */
   onPick?: (slotId: string) => void;
 };
 
 /** The times in the order the answers put them, with who can make each, and answers by person. */
-export function PollResults({ poll, onPick }: PollResultsProps): JSX.Element {
+export function PollResults({ poll, tz, onPick }: PollResultsProps): JSX.Element {
   const { t, i18n } = useTranslation();
-  const tz = useHomeZone();
   const name = (participantId: string): string => poll.participants.find((x) => x.id === participantId)?.name ?? '';
   const required = (participantId: string): boolean =>
     poll.participants.find((x) => x.id === participantId)?.required ?? false;
@@ -112,7 +112,14 @@ export function PollResults({ poll, onPick }: PollResultsProps): JSX.Element {
               const busy = new Set(poll.busy?.find((b) => b.participantId === x.id)?.slotIds ?? []);
               return (
                 <Table.Tr key={x.id}>
-                  <Table.Th scope="row">{required(x.id) ? t('polls.requiredName', { name: x.name }) : x.name}</Table.Th>
+                  <Table.Th scope="row">
+                    {required(x.id) ? t('polls.requiredName', { name: x.name }) : x.name}
+                    {x.guest && (
+                      <Badge ms="xs" size="xs" variant="light" color="gray">
+                        {t('polls.guest')}
+                      </Badge>
+                    )}
+                  </Table.Th>
                   {poll.slots.map((s) => {
                     const n = a?.ranked.indexOf(s.id) ?? -1;
                     return (

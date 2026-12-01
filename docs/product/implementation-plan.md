@@ -125,11 +125,11 @@ Resizing events, the toolbar and date navigator redesign, editing an event movin
 
 ## Phase 7: group date-finding
 
-Status: designed in [phase-7-polls.md](../design/phase-7-polls.md); 7a (slot polls with auto-suggest and holds) is built.
+Status: designed in [phase-7-polls.md](../design/phase-7-polls.md); 7a (slot polls with auto-suggest and holds) and 7b (poll guests) are built.
 
 - Subscribe to a person's availability (see the backlog above), explored here.
 - Polls: slots, ranges and window modes; constraints; required and optional people; quorum.
-- Link guests with scoped tokens.
+- Link guests with signed links, and an account offer afterwards ([phase-7b-poll-guests.md](../design/phase-7b-poll-guests.md)).
 - Auto-suggest from availability.
 - Calendar and Gantt poll views (design exploration first).
 - Tentative holds; finalize into events and `.ics` invites.

@@ -1,8 +1,9 @@
 // Poll views to API responses.
 import type { repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
+import type { GuestPollView } from './guests-service';
 import type { PollSummaryView, PollView } from './polls-service';
-import type { Hold, Poll, PollSummary } from './schemas';
+import type { GuestPoll, Hold, Poll, PollSummary } from './schemas';
 
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
 
@@ -24,7 +25,9 @@ export const pollOut = (v: PollView): z.infer<typeof Poll> => ({
   participants: v.participants.map((x) => ({
     id: x.id,
     userId: x.userId,
+    guest: x.userId === null,
     name: x.name,
+    email: v.me.organizer && x.userId === null ? x.email : null,
     required: x.required,
     responded: x.respondedAt !== null,
     holds: x.holds,
@@ -65,3 +68,14 @@ export const holdOut = (h: repo.HoldRow): z.infer<typeof Hold> => ({
   start: h.start.toISOString(),
   end: h.end.toISOString(),
 });
+
+/** A guest sees no account ids: members by name only. */
+export const guestPollOut = (g: GuestPollView): z.infer<typeof GuestPoll> => {
+  const p = pollOut(g.view);
+  return {
+    ...p,
+    organizer: { ...p.organizer, id: null },
+    participants: p.participants.map((x) => ({ ...x, userId: null })),
+    guest: { name: g.guest.guestName, email: g.guest.guestEmail, canRegister: g.canRegister },
+  };
+};

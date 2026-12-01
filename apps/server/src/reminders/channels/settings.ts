@@ -5,8 +5,14 @@ import { parseCredentialKey } from '@homa/sync';
 import nodemailer from 'nodemailer';
 import type { Config } from '@/config';
 
-/** An email: plain text, and an HTML version when there is one. */
-export type Mail = { to: string; subject: string; text: string; html?: string };
+/** An email: plain text, an HTML version when there is one, and any files attached (nodemailer's shape). */
+export type Mail = {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  attachments?: { filename: string; content: string; contentType: string }[];
+};
 
 export type NotifySettings = {
   /** Unset when HOMA_ENCRYPTION_KEY is: ntfy, Gotify and webhook channels are then unavailable. */

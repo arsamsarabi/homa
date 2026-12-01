@@ -11,7 +11,7 @@ import { demoGuard } from '@/demo';
 import { importExportApi } from '@/import-export';
 import { instanceApi } from '@/instance';
 import { peopleApi } from '@/people';
-import { pollsApi } from '@/polls';
+import { guestPollsApi, pollsApi } from '@/polls';
 import { channelsApi, type NotifySettings, type PushSettings, remindersApi } from '@/reminders';
 import { settingsApi } from '@/settings';
 import { tasksApi } from '@/tasks';
@@ -33,6 +33,10 @@ export type AppDeps = {
   notify?: NotifySettings;
   demo?: boolean;
   oidc?: OidcSettings | null;
+  /** BETTER_AUTH_SECRET, which also signs poll guest links. */
+  secret?: string;
+  /** HOMA_TRUSTED_PROXY: take the client address from X-Forwarded-For (see clientIp). */
+  trustedProxy?: boolean;
 };
 
 /** The /api routes. Without `deps` (tests, the OpenAPI dump) routes that need a user answer 401. */
@@ -50,6 +54,7 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   api.route('/', tasksApi(deps));
   api.route('/', peopleApi(deps));
   api.route('/', pollsApi(deps));
+  api.route('/', guestPollsApi(deps));
   api.doc31('/openapi.json', openApiConfig);
   api.onError(handleError);
   return api;

@@ -10,8 +10,8 @@ import { travelDuration } from '@/services/event-form';
 import { slotLabel } from '@/services/polls';
 import { formatWhen } from '@/services/reminders';
 import { useAnnouncer } from '@/stores';
-import { BallotForm } from './BallotForm';
 import { FinalizeModal } from './FinalizeModal';
+import { MemberBallot } from './MemberBallot';
 import { PollEditor } from './PollEditor';
 import { PollResults } from './PollResults';
 
@@ -138,10 +138,11 @@ function PollDetails({ poll }: { poll: Poll }): JSX.Element {
           {t('polls.finalNote', { when: slotLabel(final.start, final.end, i18n.language, tz) })}
         </Alert>
       )}
-      {poll.me.participantId && poll.status === 'open' && <BallotForm poll={poll} />}
+      {poll.me.participantId && poll.status === 'open' && <MemberBallot poll={poll} />}
       {poll.status !== 'draft' && (
         <PollResults
           poll={poll}
+          tz={tz}
           onPick={organizer && (poll.status === 'open' || poll.status === 'closed') ? setPicking : undefined}
         />
       )}

@@ -6,6 +6,7 @@ import { type Auth, requireUser, type UserVars } from '@/auth';
 import { emailLanguage } from '@/auth/emails';
 import { errorResponses as errors, jsonBody, jsonContent, newApi } from '@/http/openapi';
 import { getInstanceSettings } from '@/instance/instance-service';
+import { guestLinks } from '@/polls/guest-links';
 import type { NotifySettings } from '@/reminders';
 import * as circles from './circles-service';
 import * as invites from './invites-service';
@@ -123,7 +124,13 @@ const r = {
 const PATHS = ['/people', '/invites', '/invites/*', '/circles', '/circles/*'];
 
 /** People routes. Without `deps` (the OpenAPI dump) they're described but answer 401. */
-export function peopleApi(deps?: { db: Db; auth: Auth; notify?: NotifySettings }): OpenAPIHono<UserVars> {
+export function peopleApi(deps?: {
+  db: Db;
+  auth: Auth;
+  notify?: NotifySettings;
+  /** Signs poll guest links, which the invite lookup also takes. */
+  secret?: string;
+}): OpenAPIHono<UserVars> {
   const app = newApi<UserVars>();
   for (const path of PATHS) app.use(path, requireUser(deps?.auth));
 
@@ -151,7 +158,16 @@ export function peopleApi(deps?: { db: Db; auth: Auth; notify?: NotifySettings }
       await invites.revokeInvite(db(), c.var.userId, id(c));
       return c.body(null, 204);
     })
-    .openapi(r.lookupInvite, async (c) => c.json(await invites.lookupInvite(db(), c.req.valid('query').token), 200))
+    .openapi(r.lookupInvite, async (c) =>
+      c.json(
+        await invites.lookupInvite(
+          db(),
+          c.req.valid('query').token,
+          deps?.secret ? guestLinks(deps.secret) : undefined,
+        ),
+        200,
+      ),
+    )
     .openapi(r.listCircles, async (c) => c.json((await circles.listCircles(db(), c.var.userId)).map(circleOut), 200))
     .openapi(r.createCircle, async (c) =>
       c.json(circleOut(await circles.createCircle(db(), c.var.userId, c.req.valid('json'))), 201),

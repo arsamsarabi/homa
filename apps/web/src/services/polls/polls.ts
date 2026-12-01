@@ -1,5 +1,5 @@
 // A poll's rules on the web: how a slot reads, and how a ballot's three groups change.
-import type { Poll } from '@/schemas';
+import type { GuestPoll, Poll } from '@/schemas';
 
 /** A slot as "Fri 5 Dec, 19:00 – 20:30" in `tz`. */
 export function slotLabel(start: string, end: string, locale: string, tz: string): string {
@@ -12,7 +12,7 @@ export function slotLabel(start: string, end: string, locale: string, tz: string
 export type Ballot = { ranked: string[]; unranked: string[]; cannot: string[] };
 
 /** Your saved answer, or, before you've answered, the clashing slots under can't and the rest unranked. */
-export function startBallot(poll: Poll, prefill: readonly string[] = []): Ballot {
+export function startBallot(poll: Poll | GuestPoll, prefill: readonly string[] = []): Ballot {
   const all = poll.slots.map((s) => s.id);
   const saved = poll.answers.find((a) => a.participantId === poll.me.participantId);
   const responded = poll.participants.find((p) => p.id === poll.me.participantId)?.responded;

@@ -8,6 +8,7 @@ const When = z.iso.datetime({ offset: true }).transform((v) => new Date(v));
 const Hhmm = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/, 'a time like 18:30');
 
 export const Id = z.object({ id: z.uuid() });
+export const ParticipantParam = z.object({ id: z.uuid(), pid: z.uuid() });
 
 const Person = z.object({ id: z.string(), name: z.string() });
 
@@ -16,8 +17,10 @@ export const PollSlot = z.object({ id: z.uuid(), start: z.iso.datetime(), end: z
 export const PollParticipant = z
   .object({
     id: z.uuid().openapi({ description: 'The participant id answers and results refer to' }),
-    userId: z.string(),
+    userId: z.string().nullable(),
+    guest: z.boolean(),
     name: z.string(),
+    email: z.string().nullable().openapi({ description: "A guest's email, for the organizer only" }),
     required: z.boolean(),
     responded: z.boolean(),
     holds: z.boolean(),
@@ -96,7 +99,19 @@ export const PollSummary = z
 
 export const PollListQuery = z.object({ view: z.enum(['mine', 'answer', 'past']).default('mine') });
 
-const PersonInput = z.object({ userId: z.string().min(1), required: z.boolean().default(false) });
+const Member = z.object({ userId: z.string().min(1), required: z.boolean().default(false) });
+/** A member by id, anyone by email (a member if the address has an account), or a guest already in the poll. */
+const PersonInput = z.union([
+  Member,
+  z.object({
+    email: z
+      .email()
+      .max(254)
+      .transform((e) => e.toLowerCase()),
+    required: z.boolean().default(false),
+  }),
+  z.object({ guestId: z.uuid(), required: z.boolean().default(false) }),
+]);
 
 // No defaults here: zod applies a default inside .partial() too, so a patch would reset fields.
 const PollFields = z.object({
@@ -106,24 +121,31 @@ const PollFields = z.object({
   durationMinutes: z.int().min(POLL_LIMITS.minMinutes).max(POLL_LIMITS.maxMinutes),
   tz: Tz,
   slots: z.array(When).max(POLL_LIMITS.slots).openapi({ description: 'Slot starts; each lasts durationMinutes' }),
-  people: z
-    .array(PersonInput)
+  people: z.array(PersonInput).max(POLL_LIMITS.participants).openapi({
+    description:
+      'Everyone but you; you are always in, and required. Members not listed are removed; guests not listed stay (remove them with removeGuests)',
+  }),
+  removeGuests: z
+    .array(z.uuid())
     .max(POLL_LIMITS.participants)
-    .openapi({ description: 'Everyone but you; you are always in, and required' }),
+    .optional()
+    .openapi({ description: 'Guests (participant ids) to take out of the poll, answers and all' }),
   deadline: When.nullable(),
   quorum: z.int().min(1).nullable(),
   holds: z.boolean(),
   calendarId: z.uuid().nullable(),
 });
 
-export const PollInput = PollFields.extend({
-  description: PollFields.shape.description.default(null),
-  location: PollFields.shape.location.default(null),
-  deadline: PollFields.shape.deadline.default(null),
-  quorum: PollFields.shape.quorum.default(null),
-  holds: PollFields.shape.holds.default(false),
-  calendarId: PollFields.shape.calendarId.default(null),
-}).openapi('PollInput');
+export const PollInput = PollFields.omit({ removeGuests: true })
+  .extend({
+    description: PollFields.shape.description.default(null),
+    location: PollFields.shape.location.default(null),
+    deadline: PollFields.shape.deadline.default(null),
+    quorum: PollFields.shape.quorum.default(null),
+    holds: PollFields.shape.holds.default(false),
+    calendarId: PollFields.shape.calendarId.default(null),
+  })
+  .openapi('PollInput');
 export const PollPatch = PollFields.partial()
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'nothing to change')
   .openapi('PollPatch');
@@ -145,7 +167,7 @@ export const SuggestInput = z
     to: When,
     durationMinutes: z.int().min(POLL_LIMITS.minMinutes).max(POLL_LIMITS.maxMinutes),
     tz: Tz,
-    people: z.array(PersonInput).max(AVAILABILITY_LIMITS.maxPeople - 1),
+    people: z.array(Member).max(AVAILABILITY_LIMITS.maxPeople - 1),
     days: z.enum(['any', 'weekdays', 'weekends']).default('any'),
     between: z.object({ from: Hhmm, to: Hhmm }).nullable().default(null),
   })
@@ -164,9 +186,39 @@ export const Suggestion = z
   })
   .openapi('PollSuggestion');
 
+export const GuestLink = z.object({ url: z.url() }).openapi('PollGuestLink');
+
 export const Prefill = z.object({ cannot: z.array(z.uuid()) }).openapi('PollPrefill');
 
 export const HoldQuery = z.object({ from: When, to: When });
 export const Hold = z
   .object({ pollId: z.uuid(), title: z.string(), start: z.iso.datetime(), end: z.iso.datetime() })
   .openapi('Hold');
+
+export const GuestToken = z.object({ token: z.string().min(1).max(200) });
+export const GuestPoll = Poll.extend({
+  organizer: z.object({ id: z.null().openapi({ description: 'Hidden from guests' }), name: z.string() }),
+  participants: z.array(PollParticipant.extend({ userId: z.null().openapi({ description: 'Hidden from guests' }) })),
+  guest: z.object({
+    name: z.string().nullable().openapi({ description: 'Null until the guest types it' }),
+    email: z.string().nullable().openapi({ description: 'The email a personal link was sent to' }),
+    canRegister: z.boolean().openapi({ description: 'Whether the guest is offered an account' }),
+  }),
+}).openapi('GuestPoll');
+const GuestName = z.string().trim().min(1).max(80);
+export const GuestNameInput = z.object({ name: GuestName }).openapi('GuestNameInput');
+export const GuestAnswerInput = AnswerInput.omit({ holds: true }).openapi('GuestAnswerInput');
+export const JoinInput = z.object({ name: GuestName, email: z.email().max(254).optional() }).openapi('PollJoinInput');
+export const JoinResult = z
+  .object({
+    token: z.string().openapi({ description: 'The new guest’s personal link token' }),
+    emailed: z.boolean().openapi({ description: 'True only when the link was actually emailed' }),
+  })
+  .openapi('PollJoinResult');
+export const JoinInfo = z
+  .object({
+    title: z.string(),
+    organizer: z.string().openapi({ description: 'The organizer’s name' }),
+    status: PollStatus,
+  })
+  .openapi('PollJoinInfo');

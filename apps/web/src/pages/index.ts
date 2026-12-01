@@ -2,6 +2,7 @@ export * from './admin';
 export * from './app-layout';
 export * from './auth';
 export * from './calendar';
+export * from './guest-poll';
 export * from './onboarding';
 export * from './polls';
 export * from './reminders';

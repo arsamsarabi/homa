@@ -183,6 +183,13 @@
       "when": 1795883978876,
       "tag": "0025_polls",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796077268461,
+      "tag": "0026_poll_guests",
+      "breakpoints": true
     }
   ]
 }

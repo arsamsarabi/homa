@@ -80,6 +80,12 @@ test('email verification: on by default with email, off without, and true needs 
   );
 });
 
+test('trusting the proxy: off by default', () => {
+  expect(loadConfig(valid).HOMA_TRUSTED_PROXY).toBe(false);
+  expect(loadConfig({ ...valid, HOMA_TRUSTED_PROXY: 'true' }).HOMA_TRUSTED_PROXY).toBe(true);
+  expect(() => loadConfig({ ...valid, HOMA_TRUSTED_PROXY: 'yes' })).toThrow();
+});
+
 test('demo mode: off by default, and refuses settings that send anything out', () => {
   expect(loadConfig(valid).HOMA_DEMO).toBe(false);
   expect(loadConfig({ ...valid, HOMA_DEMO: 'true' }).HOMA_DEMO).toBe(true);

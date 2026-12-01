@@ -30,3 +30,11 @@ export class UnavailableError extends Error {
 export class ForbiddenError extends Error {
   override name = 'ForbiddenError';
 }
+
+/** The caller sent too many requests in a short time (a rate limit). */
+export class TooManyRequestsError extends Error {
+  override name = 'TooManyRequestsError';
+  constructor(message = 'Too many requests. Try again later.') {
+    super(message);
+  }
+}

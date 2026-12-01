@@ -97,6 +97,12 @@ const Env = z
       .enum(['true', 'false'])
       .default('true')
       .transform((v) => v === 'true'),
+    // Behind a reverse proxy that appends the real client address to X-Forwarded-For (the
+    // bundled nginx does): rate limits then key on the last entry instead of the socket peer.
+    HOMA_TRUSTED_PROXY: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
     // A public demo: everyone shares one seeded account, and nothing leaves the server (no email,
     // channels, push or connected calendars). Wipes nothing by itself; see docs/self-hosting/demo.md.
     HOMA_DEMO: z

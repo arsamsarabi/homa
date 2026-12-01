@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import { schema } from '@homa/db';
+import { repo, schema } from '@homa/db';
 import { eq } from 'drizzle-orm';
 import { createApp } from '@/http';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
@@ -10,7 +10,14 @@ type Poll = {
   id: string;
   status: string;
   slots: { id: string; start: string }[];
-  participants: { id: string; userId: string; responded: boolean }[];
+  participants: {
+    id: string;
+    userId: string | null;
+    guest: boolean;
+    name: string;
+    email: string | null;
+    responded: boolean;
+  }[];
   results: { slotId: string; points: number; eligible: boolean; requiredCannot: string[] }[];
   busy: { participantId: string; slotIds: string[] }[] | null;
   me: { participantId: string | null; organizer: boolean };
@@ -281,5 +288,55 @@ describe.skipIf(!testDatabaseUrl)('polls', () => {
       '2027-12-06T19:00:00.000Z',
       '2027-12-06T20:00:00.000Z',
     ]);
+  });
+
+  test('a guest shows up as one, emailed only to the organizer, and kept when listed in a change of people', async () => {
+    const p = await opened();
+    const [guest] = await repo.setGuests(t.db, p.id, [], [{ email: 'cy@example.org', required: false }]);
+    const seen = (await call('GET', `/polls/${p.id}`)).body as unknown as Poll;
+    expect(seen.participants.find((x) => x.id === guest?.id)).toMatchObject({
+      userId: null,
+      guest: true,
+      name: 'cy',
+      email: 'cy@example.org',
+      responded: false,
+    });
+    const asBob = (await call('GET', `/polls/${p.id}`, undefined, users.bob.cookie)).body as unknown as Poll;
+    expect(asBob.participants.find((x) => x.id === guest?.id)?.email).toBeNull();
+    const res = await call('PATCH', `/polls/${p.id}`, {
+      people: [{ userId: users.eve.id, required: false }, { guestId: guest?.id }],
+    });
+    expect(res.status).toBe(200);
+    const after = res.body as unknown as Poll;
+    expect(after.participants.map((x) => x.name).sort()).toEqual(['ada', 'cy', 'eve']);
+  });
+
+  test('claiming guests: by id, by email in any case, never where the user is already in', async () => {
+    const one = await opened();
+    const two = await opened();
+    const three = await opened({ people: [{ userId: users.eve.id, required: false }] });
+    const [byId] = await repo.setGuests(t.db, one.id, [], [{ email: 'someone@example.org', required: false }]);
+    const [byEmail] = await repo.setGuests(t.db, two.id, [], [{ email: 'Eve.Home@Example.org', required: false }]);
+    const [already] = await repo.setGuests(t.db, three.id, [], [{ email: 'eve.home@example.org', required: false }]);
+    expect(byEmail?.guestEmail).toBe('eve.home@example.org');
+    const claimed = await repo.claimGuests(
+      t.db,
+      users.eve.id,
+      [byId?.id ?? '', already?.id ?? ''],
+      'EVE.HOME@example.org',
+    );
+    expect(claimed.sort()).toEqual([byId?.id ?? '', byEmail?.id ?? ''].sort());
+    expect(await repo.findParticipantById(t.db, byId?.id ?? '')).toMatchObject({
+      userId: users.eve.id,
+      guestEmail: null,
+      guestName: null,
+      linkVersion: null,
+    });
+    expect((await repo.findParticipantById(t.db, byEmail?.id ?? ''))?.userId).toBe(users.eve.id);
+    expect(await repo.findParticipantById(t.db, already?.id ?? '')).toMatchObject({
+      userId: null,
+      guestEmail: 'eve.home@example.org',
+      linkVersion: 1,
+    });
   });
 });

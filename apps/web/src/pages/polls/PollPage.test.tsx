@@ -25,8 +25,26 @@ const poll: Poll = {
   organizer: { id: 'u-ada', name: 'Ada' },
   slots,
   participants: [
-    { id: 'pa', userId: 'u-ada', name: 'Ada', required: true, responded: false, holds: false },
-    { id: 'pb', userId: 'u-bob', name: 'Bob', required: false, responded: false, holds: false },
+    {
+      id: 'pa',
+      userId: 'u-ada',
+      guest: false,
+      name: 'Ada',
+      email: null,
+      required: true,
+      responded: false,
+      holds: false,
+    },
+    {
+      id: 'pb',
+      userId: 'u-bob',
+      guest: false,
+      name: 'Bob',
+      email: null,
+      required: false,
+      responded: false,
+      holds: false,
+    },
   ],
   answers: [],
   results: slots.map((s) => ({
@@ -76,6 +94,22 @@ describe('poll page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save my answer' }));
     await waitFor(() => expect(sent).toEqual([{ ranked: ['s1', 's3'], cannot: ['s2'], holds: false }]));
+  });
+
+  test('a member can hold their ranked times, and the save sends it', async () => {
+    const sent: unknown[] = [];
+    renderApp('/polls/p1', async (url, req) => {
+      if (url.pathname === '/api/polls/p1/prefill') return json({ cannot: [] });
+      if (url.pathname === '/api/polls/p1/answers') {
+        sent.push(await req.json());
+        return json(poll);
+      }
+      if (url.pathname === '/api/polls/p1') return json(poll);
+      return user(url, req);
+    });
+    fireEvent.click(await screen.findByRole('switch', { name: 'Hold my ranked times' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save my answer' }));
+    await waitFor(() => expect(sent).toEqual([{ ranked: [], cannot: [], holds: true }]));
   });
 
   test('the organizer sees results and picks a time', async () => {

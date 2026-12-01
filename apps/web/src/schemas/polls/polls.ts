@@ -12,8 +12,10 @@ export type PollSlot = z.infer<typeof PollSlotSchema>;
 
 export const PollParticipantSchema = z.object({
   id: z.string(),
-  userId: z.string(),
+  userId: z.string().nullable(),
+  guest: z.boolean(),
   name: z.string(),
+  email: z.string().nullable(),
   required: z.boolean(),
   responded: z.boolean(),
   holds: z.boolean(),
@@ -56,6 +58,21 @@ export const PollSchema = z.object({
 });
 export type Poll = z.infer<typeof PollSchema>;
 
+/** A poll as the guest of a personal link sees it, with who they are and whether they may sign up. */
+export const GuestPollSchema = PollSchema.extend({
+  // A guest's view hides the organizer's id.
+  organizer: z.object({ id: z.null(), name: z.string() }),
+  guest: z.object({ name: z.string().nullable(), email: z.string().nullable(), canRegister: z.boolean() }),
+});
+export type GuestPoll = z.infer<typeof GuestPollSchema>;
+
+/** What a share link joins: the poll's title, organizer and state. */
+export const PollJoinInfoSchema = z.object({ title: z.string(), organizer: z.string(), status: z.enum(POLL_STATUSES) });
+export type PollJoinInfo = z.infer<typeof PollJoinInfoSchema>;
+
+export const PollJoinResultSchema = z.object({ token: z.string(), emailed: z.boolean() });
+export type PollJoinResult = z.infer<typeof PollJoinResultSchema>;
+
 export const PollSummarySchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -81,3 +98,6 @@ export type Hold = z.infer<typeof HoldSchema>;
 export const POLL_TABS = ['answer', 'mine', 'past'] as const;
 export type PollTab = (typeof POLL_TABS)[number];
 export const PollsSearchSchema = z.object({ tab: z.enum(POLL_TABS).optional().catch(undefined) });
+
+/** `?joined=` when a guest just joined from a share link (`email` when it was emailed to them too). */
+export const GuestPollSearchSchema = z.object({ joined: z.enum(['plain', 'email']).optional().catch(undefined) });
