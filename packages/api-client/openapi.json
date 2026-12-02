@@ -3024,6 +3024,57 @@
           "memberIds"
         ]
       },
+      "PersonGrant": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "none",
+              "freebusy",
+              "read"
+            ],
+            "description": "None, free/busy or details across all your calendars. Never edit"
+          }
+        },
+        "required": [
+          "person",
+          "level"
+        ],
+        "description": "Your sharing level for one person. A grant on a single calendar overrides it"
+      },
+      "PersonGrantInput": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "none",
+              "freebusy",
+              "read"
+            ],
+            "description": "None, free/busy or details across all your calendars. Never edit"
+          }
+        },
+        "required": [
+          "level"
+        ]
+      },
       "PollSummary": {
         "type": "object",
         "properties": {
@@ -8693,6 +8744,147 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/person-grants": {
+      "get": {
+        "operationId": "listPersonGrants",
+        "tags": [
+          "People"
+        ],
+        "summary": "Your per-person sharing levels, by name",
+        "responses": {
+          "200": {
+            "description": "Levels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PersonGrant"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/person-grants/{personId}": {
+      "put": {
+        "operationId": "setPersonGrant",
+        "tags": [
+          "People"
+        ],
+        "summary": "Set one person's level across all your calendars",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "personId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonGrantInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePersonGrant",
+        "tags": [
+          "People"
+        ],
+        "summary": "Remove one person's level",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "personId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
           },
           "401": {
             "description": "Not signed in",

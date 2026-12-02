@@ -6,6 +6,8 @@ export {
   GRANT_LEVELS,
   type GrantLevel,
   maxGrantLevel,
+  PERSON_SHARING_LEVELS,
+  type PersonSharingLevel,
   presetToLevel,
   type ResolveAccessInput,
   resolveAccess,

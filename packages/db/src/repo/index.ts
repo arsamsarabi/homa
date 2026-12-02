@@ -93,12 +93,16 @@ export {
 } from './events';
 export {
   type CalendarGrantRow,
+  deletePersonGrant,
   type GrantTarget,
   listCalendarGrants,
+  listPersonGrants,
   listSharedCalendarPrefs,
+  type PersonGrantView,
   replaceCalendarGrants,
   type SharedCalendarPrefRow,
   setCalendarDefaultAccess,
+  setPersonGrant,
   setSharedCalendarPrefs,
 } from './grants';
 export { findInstanceSettings, type InstanceSettingsRow, updateInstanceSettings } from './instance';

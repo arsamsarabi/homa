@@ -18,6 +18,10 @@ export type CalendarDefault = (typeof CALENDAR_DEFAULTS)[number];
 export const SHARING_PRESETS = ['private', 'freebusy', 'read'] as const;
 export type SharingPreset = (typeof SHARING_PRESETS)[number];
 
+/** An owner's level for one person across all their calendars (7g). Never `edit`. */
+export const PERSON_SHARING_LEVELS = ['none', 'freebusy', 'read'] as const;
+export type PersonSharingLevel = (typeof PERSON_SHARING_LEVELS)[number];
+
 /** Effective access for a viewer on one calendar, including owner. */
 export type AccessLevel = 'owner' | GrantLevel;
 
@@ -40,6 +44,8 @@ export type ResolveAccessInput = {
   isOwner: boolean;
   /** Explicit grant to the viewer; null when none is set. A set `none` still wins over circles. */
   personGrant: GrantLevel | null;
+  /** The owner's per-person level for the viewer (7g); null when none is set. */
+  personLevel: PersonSharingLevel | null;
   /** Grants from the owner's circles the viewer belongs to. */
   circleGrants: readonly GrantLevel[];
   /** Calendar default, or null to follow the owner's preset. */
@@ -62,12 +68,14 @@ export function maxGrantLevel(levels: readonly GrantLevel[]): GrantLevel | undef
 }
 
 /**
- * Decision 9: owner → person grant → highest circle grant → calendar default → owner preset.
- * The first that is set wins, so a person grant of `none` beats a circle `read`.
+ * Decision 9 plus 7g: owner → person grant on the calendar → owner's per-person level → highest
+ * circle grant → calendar default → owner preset. The first that is set wins, so a person grant or
+ * per-person level of `none` beats a circle `read`.
  */
 export function resolveAccess(input: ResolveAccessInput): AccessLevel {
   if (input.isOwner) return 'owner';
   if (input.personGrant !== null) return input.personGrant;
+  if (input.personLevel !== null) return input.personLevel;
   const fromCircles = maxGrantLevel(input.circleGrants);
   if (fromCircles !== undefined) return fromCircles;
   if (input.calendarDefault !== null) return input.calendarDefault;

@@ -4,6 +4,7 @@ import { accessAtLeast, maxGrantLevel, resolveAccess } from './access';
 const base = {
   isOwner: false,
   personGrant: null as null,
+  personLevel: null as null,
   circleGrants: [] as const,
   calendarDefault: null as null,
   ownerPreset: 'private' as const,
@@ -34,6 +35,12 @@ test('person grant wins, including none over a circle read', () => {
   ).toBe('none');
   expect(resolveAccess({ ...base, personGrant: 'edit', circleGrants: ['read'] })).toBe('edit');
   expect(resolveAccess({ ...base, personGrant: 'freebusy' })).toBe('freebusy');
+});
+
+test('per-person level sits between the calendar grant and circles', () => {
+  expect(resolveAccess({ ...base, personLevel: 'read', circleGrants: ['freebusy'] })).toBe('read');
+  expect(resolveAccess({ ...base, personLevel: 'none', circleGrants: ['read'], ownerPreset: 'read' })).toBe('none');
+  expect(resolveAccess({ ...base, personGrant: 'freebusy', personLevel: 'read' })).toBe('freebusy');
 });
 
 test('highest circle grant wins when there is no person grant', () => {

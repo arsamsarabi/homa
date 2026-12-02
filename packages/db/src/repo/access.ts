@@ -1,10 +1,17 @@
 // Inputs for resolving calendar access (phase 6b). Effective level is computed in the service with
-// resolveAccess from @homa/core — SQL only gathers person grants, circle grants, defaults and presets.
+// resolveAccess from @homa/core — SQL only gathers person grants, per-person levels, circle grants,
+// defaults and presets.
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import type { Executor } from '../client';
 import { users } from '../schema/auth';
 import { calendars } from '../schema/calendar';
-import { calendarGrants, type GrantLevel, type SharingPreset } from '../schema/grants';
+import {
+  calendarGrants,
+  type GrantLevel,
+  type PersonSharingLevel,
+  personGrants,
+  type SharingPreset,
+} from '../schema/grants';
 import { circleMembers, circles } from '../schema/people';
 import type { CalendarRow } from './calendars';
 
@@ -14,6 +21,8 @@ export type SharedAccessInput = {
   ownerPreset: SharingPreset;
   /** Explicit person grant; null when none is set. A set `none` still wins over circles. */
   personGrant: GrantLevel | null;
+  /** The owner's per-person level for the viewer (7g); null when none is set. */
+  personLevel: PersonSharingLevel | null;
   circleGrants: GrantLevel[];
 };
 
@@ -37,6 +46,7 @@ export async function listSharedAccessInputs(
       ownerName: users.name,
       ownerPreset: users.sharingPreset,
       personGrant: calendarGrants.level,
+      personLevel: personGrants.level,
     })
     .from(calendars)
     .innerJoin(users, eq(users.id, calendars.ownerUserId))
@@ -44,6 +54,7 @@ export async function listSharedAccessInputs(
       calendarGrants,
       and(eq(calendarGrants.calendarId, calendars.id), eq(calendarGrants.granteeUserId, viewerId)),
     )
+    .leftJoin(personGrants, and(eq(personGrants.ownerId, calendars.ownerUserId), eq(personGrants.granteeId, viewerId)))
     .where(
       and(
         ne(calendars.ownerUserId, viewerId),
@@ -69,6 +80,7 @@ export async function listSharedAccessInputs(
     ownerName: r.ownerName,
     ownerPreset: r.ownerPreset,
     personGrant: r.personGrant,
+    personLevel: r.personLevel,
     circleGrants: (byCalendar.get(r.calendar.id) ?? []).map((g) => g.level),
   }));
 }
@@ -84,9 +96,11 @@ export async function findAccessInput(
       calendar: calendars,
       ownerName: users.name,
       ownerPreset: users.sharingPreset,
+      personLevel: personGrants.level,
     })
     .from(calendars)
     .innerJoin(users, eq(users.id, calendars.ownerUserId))
+    .leftJoin(personGrants, and(eq(personGrants.ownerId, calendars.ownerUserId), eq(personGrants.granteeId, viewerId)))
     .where(eq(calendars.id, calendarId));
   if (!row) return undefined;
 
@@ -96,6 +110,7 @@ export async function findAccessInput(
       ownerName: row.ownerName,
       ownerPreset: row.ownerPreset,
       personGrant: null,
+      personLevel: null,
       circleGrants: [],
       isOwner: true,
     };
@@ -118,6 +133,7 @@ export async function findAccessInput(
     ownerName: row.ownerName,
     ownerPreset: row.ownerPreset,
     personGrant: person?.level ?? null,
+    personLevel: row.personLevel,
     circleGrants: circleRows.map((g) => g.level),
     isOwner: false,
   };
