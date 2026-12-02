@@ -92,6 +92,15 @@ export {
   updateEventColumns,
 } from './events';
 export {
+  deleteFollow,
+  type FollowerView,
+  type FollowView,
+  followeeIds,
+  insertFollow,
+  listFollowers,
+  listFollows,
+} from './follows';
+export {
   type CalendarGrantRow,
   deletePersonGrant,
   type GrantTarget,

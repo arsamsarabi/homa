@@ -8,6 +8,7 @@ import { calendarApi } from '@/calendar';
 import type { OidcSettings } from '@/config';
 import { connectionsApi, type SyncSettings } from '@/connections';
 import { demoGuard } from '@/demo';
+import { followsApi } from '@/follows';
 import { importExportApi } from '@/import-export';
 import { instanceApi } from '@/instance';
 import { peopleApi } from '@/people';
@@ -53,6 +54,7 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   api.route('/', channelsApi(deps));
   api.route('/', tasksApi(deps));
   api.route('/', peopleApi(deps));
+  api.route('/', followsApi(deps));
   api.route('/', pollsApi(deps));
   api.route('/', guestPollsApi(deps));
   api.doc31('/openapi.json', openApiConfig);

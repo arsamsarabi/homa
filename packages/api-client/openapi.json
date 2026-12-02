@@ -109,7 +109,7 @@
             "description": "Effective access on this calendar for the caller"
           },
           "owner": {
-            "$ref": "#/components/schemas/CalendarOwner"
+            "$ref": "#/components/schemas/CalendarOwnerFollowed"
           },
           "createdAt": {
             "type": "string",
@@ -132,6 +132,25 @@
           "owner",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "CalendarOwnerFollowed": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CalendarOwner"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "followed": {
+                "type": "boolean",
+                "description": "You follow this owner (always false on your own calendars)"
+              }
+            },
+            "required": [
+              "followed"
+            ]
+          }
         ]
       },
       "CalendarOwner": {
@@ -3074,6 +3093,80 @@
         "required": [
           "level"
         ]
+      },
+      "Follow": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "hasFeed": {
+            "type": "boolean",
+            "description": "A private feed link exists for this follow"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "person",
+          "hasFeed",
+          "createdAt"
+        ],
+        "description": "A person you follow"
+      },
+      "Follower": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "none",
+              "freebusy",
+              "read",
+              "edit"
+            ],
+            "description": "Their effective level: the highest across your calendars, none when they see none"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "person",
+          "level",
+          "createdAt"
+        ],
+        "description": "A person who follows you"
       },
       "PollSummary": {
         "type": "object",
@@ -8870,6 +8963,227 @@
           "People"
         ],
         "summary": "Remove one person's level",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "personId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/follows": {
+      "get": {
+        "operationId": "listFollows",
+        "tags": [
+          "Follows"
+        ],
+        "summary": "The people you follow, by name",
+        "responses": {
+          "200": {
+            "description": "Follows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Follow"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/follows/{personId}": {
+      "put": {
+        "operationId": "follow",
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Follow a person whose calendars you can see (again: no change)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "personId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Following",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Follow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unfollow",
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Stop following a person",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "personId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unfollowed"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/followers": {
+      "get": {
+        "operationId": "listFollowers",
+        "tags": [
+          "Follows"
+        ],
+        "summary": "The people who follow you, with their effective level",
+        "responses": {
+          "200": {
+            "description": "Followers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Follower"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/followers/{personId}": {
+      "delete": {
+        "operationId": "removeFollower",
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Remove a follower (they can follow again while they can see you)",
         "parameters": [
           {
             "schema": {
