@@ -1,6 +1,6 @@
 # Phase 7g: following a person's availability
 
-Status: design, 2026-12-02. Builds on 6b (grants) and 6c (availability) in [phase-6-sharing.md](./phase-6-sharing.md).
+Status: approved, 2026-12-02. Builds on 6b (grants) and 6c (availability) in [phase-6-sharing.md](./phase-6-sharing.md).
 
 Today, each calendar someone shares with you shows up in your views on its own. 7g lets you **follow a person**: everything of theirs you're allowed to see becomes one layer in Homa, and one private feed link you can subscribe to in another calendar app. It also adds a **per-person sharing level**, so you can show everything to one person and only free/busy to another, without setting it calendar by calendar.
 
