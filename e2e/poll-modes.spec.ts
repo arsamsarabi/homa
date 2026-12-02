@@ -41,7 +41,7 @@ test('a trip poll from paint to calendar @smoke', async ({ page, browser }) => {
   await expect(page.getByRole('option', { name: new RegExp(bob) })).toBeVisible({ timeout: 15_000 });
   await people.press('ArrowDown');
   await people.press('Enter');
-  await expect(editor.getByText('Bob Modes')).toBeVisible();
+  await expect(editor.getByText('Bob Modes').first()).toBeVisible();
   await editor.getByRole('button', { name: 'Send to people' }).click();
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
 
@@ -52,8 +52,10 @@ test('a trip poll from paint to calendar @smoke', async ({ page, browser }) => {
   // The organizer is required, so Ada answers too.
   await page.reload();
   await paintAndSave(page);
-  // Let the toast clear before the next pointer action (homa-e2e-overlay-flake).
-  await expect(page.getByText('Answer saved')).toHaveCount(0, { timeout: 15_000 });
+  // Let the toast clear before the next pointer action (homa-e2e-overlay-flake). The text itself
+  // stays in the screen-reader announcer, so wait on the toast element, not the words.
+  await page.mouse.move(0, 0);
+  await expect(page.locator('.mantine-Notification-root')).toHaveCount(0, { timeout: 15_000 });
   await page
     .getByRole('button', { name: /^Pick / })
     .first()
