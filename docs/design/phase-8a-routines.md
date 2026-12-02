@@ -1,6 +1,6 @@
 # Phase 8a: routines
 
-Status: approved, 2026-12-02. Phase 8 is split into 8a, routines (this doc), and 8b, the Plan my day / week / month / year wizard, which builds on 8a and the 6c availability engine.
+Status: built, 2026-12-02. Phase 8 is split into 8a, routines (this doc), and 8b, the Plan my day / week / month / year wizard, which builds on 8a and the 6c availability engine.
 
 A **routine** is a habit-like activity, such as "Gym, 3 times a week, 1 hour, mornings". It is its own thing, separate from events (product definition, principle 3). Homa places its runs in your free time as linked events that you can move or skip. You tick each run done, and Homa tracks planned against done, with streaks.
 
@@ -118,6 +118,16 @@ Arsam chose 1 to 3 on 2026-12-02. The rest are calls made without him; any can b
   - Another user can't see routine data.
 - **Web:** the routines list and the drawer; the routine page stats; event card Done and Skip.
 - **E2e (`@smoke`):** create "Gym, 2 a week, 1 h, mornings" and see 2 runs this week (or next) in the calendar. Mark one done, and the routine shows 1 of 2.
+
+## Deviations from the spec
+
+Where the built UI differs from the text above:
+
+- **No event colours.** Sessions use their calendar's colour.
+- **The nudge text is in the instance language**, not each person's.
+- **A GET on a one-tap link shows a self-submitting page**; the POST does the work, so link scanners can't act on it.
+- **Done and Skip toggle.** Pressing the status a session already has reopens it.
+- **The "event card" is the editor panel**, where a session shows "Session of {routine}" with **Done** and **Skip**.
 
 ## Delivery
 
