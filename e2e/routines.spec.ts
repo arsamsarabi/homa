@@ -29,9 +29,7 @@ test('create a routine, see its sessions and mark one done @smoke', async ({ pag
   await drawer.getByRole('button', { name: 'Save routine' }).click();
   await expect(drawer).toBeHidden();
 
-  await expect(page.getByText(/of 2 sessions this week/)).toBeVisible();
-  await toastsGone(page);
-  await page.getByRole('link', { name: /Gym/ }).click();
+  // Saving a new routine opens its page.
   await expect(page.getByRole('heading', { level: 1, name: 'Gym' })).toBeVisible();
 
   // Late on a Sunday this week may be full, so only expect something upcoming (next week fills in).
