@@ -34,6 +34,15 @@ export const PollResultSchema = z.object({
 });
 export type PollResult = z.infer<typeof PollResultSchema>;
 
+export const POLL_MODES = ['slots', 'trip', 'window'] as const;
+export type PollMode = (typeof POLL_MODES)[number];
+const PollTripSchema = z.object({
+  minNights: z.number().int(),
+  maxNights: z.number().int(),
+  startDays: z.number().int().nullable(),
+  weekend: z.boolean(),
+});
+
 export const PollSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -42,6 +51,10 @@ export const PollSchema = z.object({
   durationMinutes: z.number().int(),
   tz: z.string(),
   status: z.enum(POLL_STATUSES),
+  mode: z.enum(POLL_MODES),
+  window: z.object({ from: z.string(), to: z.string() }).nullable(),
+  trip: PollTripSchema.nullable(),
+  day: z.object({ from: z.number().int(), to: z.number().int() }).nullable(),
   deadline: isoDateTime.nullable(),
   quorum: z.number().int().nullable(),
   holds: z.boolean(),

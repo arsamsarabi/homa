@@ -13,6 +13,7 @@ import {
   type Hold,
   HoldSchema,
   type Poll,
+  type PollMode,
   PollSchema,
   type PollSummary,
   PollSummaryListSchema,
@@ -115,6 +116,10 @@ export type PollFields = {
   quorum: number | null;
   holds: boolean;
   calendarId: string | null;
+  mode: PollMode;
+  window: { from: string; to: string } | null;
+  trip: { minNights: number; maxNights: number; startDays: number | null; weekend: boolean } | null;
+  day: { from: number; to: number } | null;
 };
 
 /** A change to a poll; `removeGuests` takes those guests out (guests not in `people` otherwise stay). */
@@ -153,7 +158,7 @@ export function usePollMutations(): PollMutations {
   return {
     create: useMutation({
       mutationFn: async (body: PollFields): Promise<Poll> =>
-        PollSchema.parse(await unwrap(homaClient.POST('/polls', { body: { mode: 'slots', ...body } }))),
+        PollSchema.parse(await unwrap(homaClient.POST('/polls', { body }))),
       onSuccess: put,
     }),
     update: useMutation({
