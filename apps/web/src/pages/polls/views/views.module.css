@@ -1,0 +1,106 @@
+/* Person colours: shade 8 (9 for yellow and lime) in light, 4 in dark, for 3:1 against the page. Text stays the normal text colour. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding-inline: var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-body);
+  transition: background-color 150ms;
+}
+
+.chip:hover,
+.chip[aria-pressed="true"] {
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--person);
+  border-width: 2px;
+}
+
+/* A shadow, not an outline, so it shows over the pressed border. */
+.chip:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-block-size: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    transition: none;
+  }
+}
+
+.swatch {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background: var(--person);
+}
+
+.initials {
+  font-weight: 600;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.placeholder {
+  min-block-size: 4rem;
+}
+.swatch-blue {
+  --person: light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-4));
+}
+
+.swatch-orange {
+  --person: light-dark(var(--mantine-color-orange-8), var(--mantine-color-orange-4));
+}
+
+.swatch-teal {
+  --person: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-4));
+}
+
+.swatch-grape {
+  --person: light-dark(var(--mantine-color-grape-8), var(--mantine-color-grape-4));
+}
+
+.swatch-lime {
+  --person: light-dark(var(--mantine-color-lime-9), var(--mantine-color-lime-4));
+}
+
+.swatch-red {
+  --person: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4));
+}
+
+.swatch-cyan {
+  --person: light-dark(var(--mantine-color-cyan-8), var(--mantine-color-cyan-4));
+}
+
+.swatch-pink {
+  --person: light-dark(var(--mantine-color-pink-8), var(--mantine-color-pink-4));
+}
+
+.swatch-yellow {
+  --person: light-dark(var(--mantine-color-yellow-9), var(--mantine-color-yellow-4));
+}
+
+.swatch-indigo {
+  --person: light-dark(var(--mantine-color-indigo-8), var(--mantine-color-indigo-4));
+}

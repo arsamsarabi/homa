@@ -1151,6 +1151,12 @@
       "maybe": "Maybe",
       "pick": "Pick",
       "more": "Show more"
+    },
+    "views": {
+      "best": "Best times",
+      "calendar": "Calendar",
+      "people": "People",
+      "legend": "People"
     }
   },
   "guestPoll": {

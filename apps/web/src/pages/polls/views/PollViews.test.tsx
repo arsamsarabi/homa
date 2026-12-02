@@ -1,0 +1,93 @@
+import { describe, expect, test } from 'bun:test';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import type { Poll } from '@/schemas';
+import { json, renderApp, signedInWith } from '@/testing/renderApp';
+
+const user = signedInWith({ homeTz: 'Europe/London', secondaryCalendar: 'none' });
+const person = (id: string, name: string, userId: string): Poll['participants'][number] => ({
+  id,
+  userId,
+  guest: false,
+  name,
+  email: null,
+  required: false,
+  responded: true,
+  holds: false,
+});
+const poll: Poll = {
+  id: 'p1',
+  title: 'Book club',
+  description: null,
+  location: null,
+  durationMinutes: 90,
+  tz: 'Europe/London',
+  status: 'open',
+  mode: 'slots',
+  window: null,
+  trip: null,
+  day: null,
+  deadline: null,
+  quorum: null,
+  holds: false,
+  calendarId: null,
+  finalSlotId: null,
+  finalStart: null,
+  finalEnd: null,
+  organizer: { id: 'u-ada', name: 'Ada' },
+  slots: [{ id: 's1', start: '2030-12-06T19:00:00Z', end: '2030-12-06T20:30:00Z' }],
+  participants: [person('pa', 'Ada Lovelace', 'u-ada'), person('pb', 'Bob', 'u-bob')],
+  answers: [],
+  results: [],
+  marks: [],
+  candidates: [],
+  busy: null,
+  me: { participantId: null, organizer: true },
+  createdAt: '2030-11-01T00:00:00Z',
+};
+const serve = (p: Poll) => (url: URL, req: Request) => (url.pathname === '/api/polls/p1' ? json(p) : user(url, req));
+
+describe('poll views', () => {
+  test('tabs: Best times first, and People opens through the URL', async () => {
+    renderApp('/polls/p1', serve(poll));
+    const best = await screen.findByRole('tab', { name: 'Best times' });
+    expect(best.getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'People' }));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'People' }).getAttribute('aria-selected')).toBe('true'));
+    // The tab is driven by the route's search, so People selected means the URL now says view=people.
+  });
+
+  test('?view=calendar opens Calendar', async () => {
+    renderApp('/polls/p1?view=calendar', serve(poll));
+    const cal = await screen.findByRole('tab', { name: 'Calendar' });
+    expect(cal.getAttribute('aria-selected')).toBe('true');
+  });
+
+  test('a bad view falls back to Best times', async () => {
+    renderApp('/polls/p1?view=nope', serve(poll));
+    expect((await screen.findByRole('tab', { name: 'Best times' })).getAttribute('aria-selected')).toBe('true');
+  });
+
+  test('the legend lists people with initials; focus previews and a click pins the highlight', async () => {
+    renderApp('/polls/p1?view=calendar', serve(poll));
+    const chip = await screen.findByRole('button', { name: /Bob/ });
+    const panel = (): string | null =>
+      document.querySelector('[data-highlight]')?.getAttribute('data-highlight') ?? null;
+    expect(screen.getByRole('button', { name: /Ada Lovelace/ }).textContent).toContain('AL');
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.focus(chip);
+    expect(panel()).toBe('pb');
+    fireEvent.blur(chip);
+    expect(panel()).toBe('');
+    fireEvent.click(chip);
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+    expect(panel()).toBe('pb');
+    fireEvent.click(chip);
+    expect(panel()).toBe('');
+  });
+
+  test('a draft shows no tabs', async () => {
+    renderApp('/polls/p1', serve({ ...poll, status: 'draft' }));
+    expect(await screen.findByRole('heading', { name: 'Book club' })).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
+  });
+});

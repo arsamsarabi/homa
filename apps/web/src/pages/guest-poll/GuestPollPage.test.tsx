@@ -207,6 +207,14 @@ describe('guest poll page', () => {
     expect(unexpected).toEqual([]);
   });
 
+  test('a guest sees the same view tabs, opened by the view search param', async () => {
+    renderApp('/p/tok?view=people', guestApi(serving(guestPoll({ status: 'closed' }))));
+    const people = await screen.findByRole('tab', { name: 'People' });
+    expect(people.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Best times' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Calendar' })).toBeTruthy();
+  });
+
   test('a closed poll says answers are closed, with no ballot', async () => {
     renderApp('/p/tok', guestApi(serving(guestPoll({ status: 'closed' }))));
     expect(await screen.findByText('Answers are closed.')).toBeTruthy();
