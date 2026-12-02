@@ -1,12 +1,12 @@
 # Phase 8b: the planning wizard
 
-Status: design, 2026-12-02. Builds on 5b time blocks ([phase-5-tasks.md](./phase-5-tasks.md)), 6c availability ([phase-6-sharing.md](./phase-6-sharing.md)) and 8a routines ([phase-8a-routines.md](./phase-8a-routines.md)).
+Status: approved, 2026-12-02. Builds on 5b time blocks ([phase-5-tasks.md](./phase-5-tasks.md)), 6c availability ([phase-6-sharing.md](./phase-6-sharing.md)) and 8a routines ([phase-8a-routines.md](./phase-8a-routines.md)).
 
 **Plan my day / week / month** takes the tasks you haven't scheduled and proposes when to do them, in your free time and before they're due. You adjust the proposal on a preview calendar, then confirm. Each confirmed slot becomes the task's 5b time block.
 
 ## Decisions
 
-Arsam chose 1 and 2 on 2026-12-02. The rest are calls made without him; any can be overturned.
+Arsam chose 1, 2 and 9 on 2026-12-02. The rest are calls made without him; any can be overturned.
 
 1. **The wizard plans tasks.** Routine sessions are already placed by 8a, so the wizard treats them as busy time. In the preview you can still drag a session as you would any event; that edits it there and then.
 2. **Tasks get a saved estimate.** An optional **Estimate** field on tasks, from 15 minutes to 4 hours. You can set it in the task drawer or in the wizard, and the wizard saves it back to the task. Tasks without one are planned at 30 minutes.
@@ -16,6 +16,8 @@ Arsam chose 1 and 2 on 2026-12-02. The rest are calls made without him; any can 
 6. **Nothing is written until you confirm.** The proposal lives in the browser. Confirming creates all the blocks in one request, and it all succeeds or none of it does. If something changed in the meantime, for example a new event that clashes, the server refuses and the wizard asks you to re-check. The request is idempotent, so a retry can't double-book.
 7. **Already-blocked tasks are left out** by default. A **Re-plan blocked tasks** switch moves their blocks too.
 8. **No AI.** Placing is a deterministic, unit-tested function in core, like 8a's `placeRuns`.
+
+9. **Suggestions for undated tasks, with an on/off switch.** After placing the ticked tasks, if a day in the range still has at least an hour free in the planning hours, the preview offers: "You have 3 hours free on Thursday. Fit some of these in?" It lists up to 5 unticked undated tasks that fit, highest priority first, each with **Add**. Settings → General has **Suggest tasks without a due date when planning**, on by default.
 
 ## Which tasks
 
@@ -33,7 +35,7 @@ Arsam chose 1 and 2 on 2026-12-02. The rest are calls made without him; any can 
 
 ## Placing (core)
 
-`planTasks({ tasks, busy, hours, range, tz, now })` lives in `@homa/core/plan` and returns `{ taskId, start, end }[]` plus `unplaced: { taskId, reason }[]`.
+`planTasks({ tasks, busy, hours, range, tz, now })` lives in `@homa/core/plan` and returns `{ taskId, start, end }[]` plus `unplaced: { taskId, reason }[]`. `freeByDay(busy, blocks, hours, range, tz)` returns each day's free minutes inside the planning hours, which drives the suggestions.
 
 - Tasks are taken in the list order above, each placed in the earliest free stretch inside the planning hours that fits its estimate, before its due time (or due date end).
 - A 10-minute gap is left between blocks where there's room.
@@ -58,6 +60,7 @@ The wizard opens from a **Plan** button on the Tasks page and the calendar toolb
    - Drag a proposed block to move it, or resize it to change its length (which also changes the estimate).
    - Unplaced and late tasks are listed beside the view, each with **Place manually** (click a free time) or **Drop from plan**.
    - Keyboard: each proposed block has Move earlier and Move later buttons (by 15 minutes), plus a time field, so nothing needs a drag.
+   - With suggestions on, a "Fit some of these in?" card per day with an hour or more free (decision 9). **Add** places that task in that day's earliest free stretch. The card hides when nothing fits, and its **Not now** dismisses it for this plan.
 4. **Confirm:** a summary ("Block 12 tasks, 9 h 30 min, Mon to Fri"), the calendar the blocks go to (default: the last one used for task blocks), then **Add to calendar**. After it succeeds, it goes to the calendar on the range's first day.
 
 ## API
@@ -70,13 +73,15 @@ The wizard opens from a **Plan** button on the Tasks page and the calendar toolb
   - It checks each block against busy times again, and answers 409 with the clashing tasks if anything now overlaps.
   - It returns the created blocks.
 - **`PATCH /api/tasks/{id}`** accepts `estimateMinutes` (15–240 or null).
-- **`PATCH /api/settings`** accepts `planningHours: { from, to, days }`.
+- **`PATCH /api/settings`** accepts `planningHours: { from, to, days }` and `planSuggestUndated: boolean`.
+- **The preview** also returns `suggestions: { day, freeMinutes, taskIds }[]` when `planSuggestUndated` is on.
 
 ## Data
 
 - **Migration `0030_plan`:**
   - `tasks.estimate_minutes`: a nullable smallint, with a check of 15–240.
-  - `user_settings.planning_hours`: jsonb, nullable; the default applies when it's null.
+  - `users.planning_hours`: jsonb, nullable; the default applies when it's null.
+  - `users.plan_suggest_undated`: boolean, not null, default true.
   - `plan_confirmations (user_id, key, created_at)`: for idempotency, purged after a day.
 
 ## Tests
@@ -103,4 +108,4 @@ One PR on `feat/plan-wizard`, containing migration `0030_plan`, a CHANGELOG entr
 
 ## Open questions
 
-1. Should the wizard also suggest when to do **undated** tasks you don't tick, like "You have 3 hours free on Thursday, want to fit some of these in?" It doesn't in 8b.
+None.
