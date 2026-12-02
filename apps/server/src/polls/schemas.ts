@@ -221,7 +221,15 @@ export const AnswerInput = z
   })
   .openapi('PollAnswerInput');
 
-export const FinalizeInput = z.object({ slotId: z.uuid(), calendarId: z.uuid() }).openapi('PollFinalizeInput');
+export const FinalizeInput = z
+  .object({
+    calendarId: z.uuid(),
+    slotId: z.uuid().optional().openapi({ description: 'Polls with set times' }),
+    start: When.optional().openapi({ description: 'Trip and window polls: a candidate’s start' }),
+    nights: z.int().min(1).optional().openapi({ description: 'Trip polls: the candidate’s nights' }),
+  })
+  .refine((v) => Boolean(v.slotId) !== Boolean(v.start), 'give slotId or start')
+  .openapi('PollFinalizeInput');
 export const ReopenInput = z.object({ deadline: When.nullable() }).openapi('PollReopenInput');
 
 export const SuggestInput = z

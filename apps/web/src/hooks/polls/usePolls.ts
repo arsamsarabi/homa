@@ -153,7 +153,7 @@ export function usePollMutations(): PollMutations {
   return {
     create: useMutation({
       mutationFn: async (body: PollFields): Promise<Poll> =>
-        PollSchema.parse(await unwrap(homaClient.POST('/polls', { body }))),
+        PollSchema.parse(await unwrap(homaClient.POST('/polls', { body: { mode: 'slots', ...body } }))),
       onSuccess: put,
     }),
     update: useMutation({

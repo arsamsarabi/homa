@@ -7,6 +7,7 @@ import { getInstanceSettings } from '@/instance/instance-service';
 import { log } from '@/log';
 import { INVITE_OTHER_EMAIL, INVITE_UNUSABLE, mayInvite } from '@/people/invites-service';
 import type { GuestLinks } from './guest-links';
+import { comingFor } from './painted-service';
 import { pollIcs } from './poll-ics';
 import {
   buildView,
@@ -118,10 +119,8 @@ export async function markAsGuest(
 /** The finalized time as an .ics; 404 until the poll is finalized. */
 export async function guestIcs(db: Db, links: GuestLinks, token: string, now = new Date()): Promise<string> {
   const { poll } = await guestByToken(db, links, token, now);
-  const slot =
-    poll.status === 'finalized' && (await repo.listSlots(db, [poll.id])).find((s) => s.id === poll.finalSlotId);
-  if (!slot) throw new NotFoundError();
-  return pollIcs(poll, slot);
+  if (poll.status !== 'finalized' || !poll.finalStart || !poll.finalEnd) throw new NotFoundError();
+  return pollIcs(poll, { start: poll.finalStart, end: poll.finalEnd, allDay: poll.mode === 'trip' });
 }
 
 /** Whether `p` is the live poll of share link `link`: on, not replaced, and sent. */
@@ -235,11 +234,19 @@ export async function claimGuestSignUp(
   for (const id of ids) {
     const row = await repo.findParticipantById(db, id);
     const poll = row && (await repo.findPoll(db, row.pollId));
-    if (poll?.status !== 'finalized' || !poll.finalSlotId) continue;
-    const ranked = (await repo.listAnswers(db, [poll.id])).some(
-      (a) => a.participantId === id && a.slotId === poll.finalSlotId && a.rank !== null,
-    );
-    const slot = (await repo.listSlots(db, [poll.id])).find((s) => s.id === poll.finalSlotId);
-    if (ranked && slot) await copyForParticipant(db, poll, slot, userId);
+    if (poll?.status !== 'finalized' || !poll.finalStart || !poll.finalEnd) continue;
+    const coming =
+      poll.mode === 'slots'
+        ? (await repo.listAnswers(db, [poll.id])).some(
+            (a) => a.participantId === id && a.slotId === poll.finalSlotId && a.rank !== null,
+          )
+        : comingFor(poll, id, await repo.listMarks(db, [poll.id]));
+    if (coming)
+      await copyForParticipant(
+        db,
+        poll,
+        { start: poll.finalStart, end: poll.finalEnd, allDay: poll.mode === 'trip', coming: new Set() },
+        userId,
+      );
   }
 }

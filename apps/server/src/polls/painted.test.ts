@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { POLL_LIMITS } from '@homa/core';
 import { schema } from '@homa/db';
+import { eq } from 'drizzle-orm';
 import { createApp } from '@/http';
 import type { Mail, NotifySettings } from '@/reminders';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
@@ -14,6 +15,9 @@ describe.skipIf(!testDatabaseUrl)('trip and window polls', () => {
   let bobId = '';
   let bob = '';
   let bobCal = '';
+  let adaCal = '';
+  let cyId = '';
+  let cy = '';
   const mails: Mail[] = [];
 
   const call = async (method: string, path: string, body?: unknown, as = ada) => {
@@ -71,6 +75,10 @@ describe.skipIf(!testDatabaseUrl)('trip and window polls', () => {
     bobId = b.id;
     bob = b.cookie;
     bobCal = String(((await call('GET', '/calendars', undefined, bob)).body as unknown as Json[])[0]?.id);
+    adaCal = String(((await call('GET', '/calendars')).body as unknown as Json[])[0]?.id);
+    const c = await signUp('cy@example.com');
+    cyId = c.id;
+    cy = c.cookie;
   });
   afterEach(async () => {
     await t.db.delete(schema.polls);
@@ -251,5 +259,128 @@ describe.skipIf(!testDatabaseUrl)('trip and window polls', () => {
     const tr = await opened(trip());
     const tp = await call('GET', `/polls/${tr.id}/prefill`, undefined, bob);
     expect(tp.body.cells).toEqual(['2031-08-02T23:00:00.000Z']);
+  });
+
+  const eventsOf = async (userId: string) => {
+    const rows = await t.db.select().from(schema.pollEvents).where(eq(schema.pollEvents.userId, userId));
+    return Promise.all(
+      rows.map(async (r) => (await t.db.select().from(schema.events).where(eq(schema.events.id, r.eventId)))[0]),
+    );
+  };
+  const withCy = () => [
+    { userId: bobId, required: false },
+    { userId: cyId, required: false },
+  ];
+  const finalizeBody = (extra: Json) => ({ calendarId: adaCal, ...extra });
+  const aug1 = '2031-07-31T23:00:00Z';
+
+  test('finalizing a trip makes an all-day event and copies for free and maybe people', async () => {
+    const p = await opened(trip({ people: withCy() }));
+    await call('PUT', `/polls/${p.id}/marks`, free(aug), ada);
+    await call('PUT', `/polls/${p.id}/marks`, free(aug), bob);
+    await call('PUT', `/polls/${p.id}/marks`, { marks: aug.map((at) => ({ at, level: 'cannot' })) }, cy);
+    const res = await call('POST', `/polls/${p.id}/finalize`, finalizeBody({ start: aug1, nights: 2 }));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      status: 'finalized',
+      finalStart: '2031-08-01T00:00:00.000Z',
+      finalEnd: '2031-08-04T00:00:00.000Z',
+    });
+    const own = (await eventsOf(((await call('GET', `/polls/${p.id}`)).body.organizer as { id: string }).id))[0];
+    expect(own).toMatchObject({ allDay: true, tz: 'UTC' });
+    expect(own?.startAt.toISOString()).toBe('2031-08-01T00:00:00.000Z');
+    expect(own?.endAt.toISOString()).toBe('2031-08-04T00:00:00.000Z');
+    expect(await eventsOf(bobId)).toHaveLength(1);
+    expect(await eventsOf(cyId)).toHaveLength(0);
+  });
+
+  test('finalizing a window poll makes a timed event; maybe people get a copy', async () => {
+    const p = await opened(win({ people: withCy() }));
+    const cells = ['2031-08-02T17:00:00Z', '2031-08-02T17:30:00Z', '2031-08-02T18:00:00Z'];
+    await call('PUT', `/polls/${p.id}/marks`, free(cells), ada);
+    await call('PUT', `/polls/${p.id}/marks`, free(cells), bob);
+    await call('PUT', `/polls/${p.id}/marks`, { marks: cells.map((at) => ({ at, level: 'maybe' })) }, cy);
+    const res = await call('POST', `/polls/${p.id}/finalize`, finalizeBody({ start: cells[0] }));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ finalStart: '2031-08-02T17:00:00.000Z', finalEnd: '2031-08-02T18:30:00.000Z' });
+    const mine = (await eventsOf(bobId))[0];
+    expect([mine?.allDay, mine?.endAt.toISOString()]).toEqual([false, '2031-08-02T18:30:00.000Z']);
+    expect(await eventsOf(cyId)).toHaveLength(1);
+  });
+
+  test('a time that is not a ranked candidate is refused', async () => {
+    const p = await opened(trip());
+    const odd = await call(
+      'POST',
+      `/polls/${p.id}/finalize`,
+      finalizeBody({ start: '2031-08-01T10:00:00Z', nights: 2 }),
+    );
+    expect([odd.status, JSON.stringify(odd.body)]).toEqual([
+      400,
+      expect.stringContaining('Pick one of the suggested times'),
+    ]);
+    const nights = await call('POST', `/polls/${p.id}/finalize`, finalizeBody({ start: aug1, nights: 9 }));
+    expect(JSON.stringify(nights.body)).toContain('Pick one of the suggested times');
+    expect((await call('GET', `/polls/${p.id}`)).body.status).toBe('open');
+  });
+
+  test('a slot poll still finalizes with a slot and records its times', async () => {
+    const p = await opened({
+      ...trip(),
+      mode: 'slots',
+      trip: null,
+      window: null,
+      slots: ['2031-08-02T10:00:00Z', '2031-08-03T10:00:00Z'],
+    });
+    const slot = (p.slots as { id: string }[])[0]?.id;
+    const res = await call('POST', `/polls/${p.id}/finalize`, finalizeBody({ slotId: slot }));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ finalStart: '2031-08-02T10:00:00.000Z', finalEnd: '2031-08-02T11:00:00.000Z' });
+  });
+
+  const guestOf = (email: string) => mails.find((m) => m.to === email);
+  const asGuest = (token: string, path: string, body?: unknown) =>
+    app.request(`/api/guest/polls/${token}${path}`, {
+      method: body ? 'PUT' : 'GET',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.2.2.2' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+
+  test('a guest who was free gets the all-day .ics by mail and from their link', async () => {
+    const p = await opened(trip({ people: [{ email: 'sam@example.com' }] }));
+    const token = guestOf('sam@example.com')?.text.match(/\/p\/(\S+)/)?.[1] ?? '';
+    await asGuest(token, '/marks', free(aug));
+    mails.length = 0;
+    expect((await call('POST', `/polls/${p.id}/finalize`, finalizeBody({ start: aug1, nights: 2 }))).status).toBe(200);
+    const sent = JSON.stringify(guestOf('sam@example.com'));
+    expect(sent).toContain('DTSTART;VALUE=DATE:20310801');
+    const ics = await asGuest(token, '/event.ics');
+    expect(ics.status).toBe(200);
+    expect(await ics.text()).toContain('DTSTART;VALUE=DATE:20310801');
+  });
+
+  test('a guest who painted free and registers after finalize gets the copy', async () => {
+    const p = await opened(trip({ people: [{ email: 'lou@example.com' }] }));
+    const token = guestOf('lou@example.com')?.text.match(/\/p\/(\S+)/)?.[1] ?? '';
+    await asGuest(token, '/marks', free(aug));
+    expect((await call('POST', `/polls/${p.id}/finalize`, finalizeBody({ start: aug1, nights: 2 }))).status).toBe(200);
+    const res = await app.request('/api/auth/sign-up/email', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', 'x-homa-invite': token },
+      body: JSON.stringify({ email: 'lou@example.com', password: 'correct horse battery', name: 'Lou' }),
+    });
+    expect(res.status).toBe(200);
+    const lou = (await t.db.select().from(schema.users).where(eq(schema.users.email, 'lou@example.com')))[0];
+    const copies = await eventsOf(lou?.id ?? '');
+    expect(copies).toHaveLength(1);
+    expect(copies[0]?.allDay).toBe(true);
+  });
+
+  test('past polls show the final start of a trip poll', async () => {
+    const p = await opened(trip());
+    await call('PUT', `/polls/${p.id}/marks`, free(aug), ada);
+    await call('POST', `/polls/${p.id}/finalize`, finalizeBody({ start: aug1, nights: 2 }));
+    const list = (await call('GET', '/polls?view=past')).body as unknown as Json[];
+    expect(list[0]).toMatchObject({ finalStart: '2031-08-01T00:00:00.000Z' });
   });
 });

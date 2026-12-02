@@ -29,10 +29,12 @@ import {
   busyCells,
   candidatesFor,
   cleanMarks,
+  type FinalPick,
   type ModeInput,
   modeColumns,
   modeFields,
   paintDef,
+  pickFor,
 } from './painted-service';
 import { pollIcs } from './poll-ics';
 import type { AnswerInput, MarksInput, PollInput, PollPatch, SuggestInput } from './schemas';
@@ -606,7 +608,7 @@ export async function listPolls(db: Db, userId: string, view: 'mine' | 'answer' 
       participants: people.length,
       responded: people.filter((x) => x.respondedAt).length,
       meResponded: Boolean(people.find((x) => x.userId === userId)?.respondedAt),
-      finalStart: slots.find((s) => s.id === p.finalSlotId)?.startAt ?? null,
+      finalStart: p.finalStart,
     };
   });
 }
@@ -641,94 +643,105 @@ async function copyCalendar(db: Executor, userId: string): Promise<repo.Calendar
   return (await repo.listCalendars(db, userId)).find((c) => !c.connectionId && !c.readOnly);
 }
 
-const eventFields = (poll: repo.PollRow, slot: repo.PollSlotRow): Omit<EventFields, 'calendarId'> => ({
+const eventFields = (poll: repo.PollRow, pick: FinalPick): Omit<EventFields, 'calendarId'> => ({
   summary: poll.title,
   description: poll.description,
   location: poll.location,
-  start: slot.startAt,
-  end: slot.endAt,
-  allDay: false,
-  tz: poll.tz,
+  start: pick.start,
+  end: pick.end,
+  allDay: pick.allDay,
+  tz: pick.allDay ? 'UTC' : poll.tz,
   rrule: null,
 });
 
 /** A participant's copy of a finalized poll's event, in their first writable Homa calendar (if any). */
-export async function copyForParticipant(
-  db: Db,
-  poll: repo.PollRow,
-  slot: repo.PollSlotRow,
-  userId: string,
-): Promise<void> {
+export async function copyForParticipant(db: Db, poll: repo.PollRow, pick: FinalPick, userId: string): Promise<void> {
   const calendar = await copyCalendar(db, userId);
   if (!calendar) return;
-  const copy = await createEvent(db, userId, { ...eventFields(poll, slot), calendarId: calendar.id });
+  const copy = await createEvent(db, userId, { ...eventFields(poll, pick), calendarId: calendar.id });
   await repo.insertPollEvents(db, [{ eventId: copy.id, userId, organizer: false, pollId: poll.id }]);
 }
 
 /**
  * Sets the poll's time: the organizer's event in `calendarId`, a copy for each other participant
- * who ranked the slot, and a notice to everyone.
+ * who is coming, and a notice to everyone.
  */
 export async function finalizePoll(
   db: Db,
   userId: string,
   id: string,
-  input: { slotId: string; calendarId: string },
+  input: { slotId?: string; start?: Date; nights?: number; calendarId: string },
   mail?: PollMail,
   now = new Date(),
 ): Promise<PollView> {
-  const { poll, slot } = await db.transaction(async (tx) => {
+  const { poll, pick } = await db.transaction(async (tx) => {
     const p = await organizedPoll(tx, userId, id);
     if (p.status !== 'open' && p.status !== 'closed')
       throw new ValidationError('Only an open or closed poll can be set');
-    const s = (await repo.listSlots(tx, [id])).find((x) => x.id === input.slotId);
-    if (!s) throw new ValidationError('Unknown time');
+    let chosen: FinalPick;
+    let slotId: string | null = null;
+    const participants = await repo.listParticipants(tx, [id]);
+    if (p.mode === 'slots') {
+      const s = (await repo.listSlots(tx, [id])).find((x) => x.id === input.slotId);
+      if (!s) throw new ValidationError('Unknown time');
+      slotId = s.id;
+      const answers = await repo.listAnswers(tx, [id]);
+      const coming = new Set(answers.filter((a) => a.slotId === s.id && a.rank !== null).map((a) => a.participantId));
+      chosen = { start: s.startAt, end: s.endAt, allDay: false, coming };
+    } else chosen = pickFor(p, participants, await repo.listMarks(tx, [id]), input);
     await requireEditCalendar(tx, userId, input.calendarId);
     // Marked first, under the lock, so two clicks can't make two sets of events.
     await repo.updatePoll(tx, id, {
       status: 'finalized',
-      finalSlotId: s.id,
+      finalSlotId: slotId,
+      finalStart: chosen.start,
+      finalEnd: chosen.end,
       calendarId: input.calendarId,
       finalizedAt: now,
     });
-    return { poll: p, slot: s };
+    return { poll: p, pick: chosen };
   });
 
   let own: { id: string };
   try {
-    own = await createEvent(db, userId, { ...eventFields(poll, slot), calendarId: input.calendarId });
+    own = await createEvent(db, userId, { ...eventFields(poll, pick), calendarId: input.calendarId });
   } catch (err) {
-    await repo.updatePoll(db, id, { status: poll.status, finalSlotId: null, finalizedAt: null });
+    await repo.updatePoll(db, id, {
+      status: poll.status,
+      finalSlotId: null,
+      finalStart: null,
+      finalEnd: null,
+      finalizedAt: null,
+    });
     throw err;
   }
   await repo.insertPollEvents(db, [{ eventId: own.id, userId, organizer: true, pollId: id }]);
 
-  const [participants, answers] = await Promise.all([repo.listParticipants(db, [id]), repo.listAnswers(db, [id])]);
-  const coming = new Set(answers.filter((a) => a.slotId === slot.id && a.rank !== null).map((a) => a.participantId));
+  const participants = await repo.listParticipants(db, [id]);
   for (const x of participants) {
-    if (!x.userId || x.userId === userId || !coming.has(x.id)) continue;
-    await copyForParticipant(db, poll, slot, x.userId);
+    if (!x.userId || x.userId === userId || !pick.coming.has(x.id)) continue;
+    await copyForParticipant(db, poll, pick, x.userId);
   }
   await notifyPoll(
     db,
     poll,
     'finalized',
     memberIds(participants).filter((u) => u !== userId),
-    { at: slot.startAt, key: 'final', now },
+    { at: pick.start, key: 'final', now },
   );
   if (mail) {
     const when = whenText(
-      { occurrenceStart: slot.startAt, allDay: false },
+      { occurrenceStart: pick.start, allDay: pick.allDay },
       { email: '', homeTz: poll.tz, language: mail.language },
     );
-    const ics = pollIcs(poll, slot);
+    const ics = pollIcs(poll, pick);
     await mailGuests(
       mail,
       poll,
       'finalized',
       await organizerName(db, userId),
       participants.filter((x) => !x.userId),
-      (g) => ({ when, ...(coming.has(g.id) && { ics }) }),
+      (g) => ({ when, ...(pick.coming.has(g.id) && { ics }) }),
     );
   }
   return getPoll(db, userId, id);

@@ -8,6 +8,7 @@ import {
   POLL_LIMITS,
   paintCandidates,
   paintCells,
+  personOn,
   rankCandidates,
   ValidationError,
 } from '@homa/core';
@@ -128,4 +129,51 @@ export function busyCells(def: PaintDef, busy: readonly { start: Date; end: Date
     );
     return step ? overlap > 0 : overlap > 4 * 3_600_000;
   });
+}
+
+/** The chosen time: a slot's, or a painted candidate's (a trip as UTC midnights, all day). */
+export type FinalPick = { start: Date; end: Date; allDay: boolean; coming: Set<string> };
+
+const utcMidnight = (instant: Date, tz: string): Date => {
+  const d = Temporal.Instant.fromEpochMilliseconds(instant.getTime()).toZonedDateTimeISO(tz).toPlainDate();
+  return new Date(Date.UTC(d.year, d.month - 1, d.day));
+};
+
+/** The ranked candidate the organizer picked, as a pick; "Pick one of the suggested times" if it isn't one. */
+export function pickFor(
+  poll: repo.PollRow,
+  participants: readonly Pick<repo.PollParticipantRow, 'id' | 'required'>[],
+  marks: readonly repo.PollMarkRow[],
+  input: { start?: Date; nights?: number },
+): FinalPick {
+  const def = paintDef(poll);
+  const c =
+    def &&
+    input.start &&
+    candidatesFor(def, participants, marks, poll.quorum).find(
+      (x) =>
+        x.start.getTime() === input.start?.getTime() && (def.mode === 'window' || x.nights === (input.nights ?? null)),
+    );
+  if (!c) throw new ValidationError('Pick one of the suggested times');
+  const coming = new Set([...c.free, ...c.maybe]);
+  if (poll.mode !== 'trip') return { start: c.start, end: c.end, allDay: false, coming };
+  const start = utcMidnight(c.start, poll.tz);
+  return { start, end: new Date(start.getTime() + ((c.nights ?? 0) + 1) * 86_400_000), allDay: true, coming };
+}
+
+/** Whether a participant painted free or maybe over a finalized painted poll's final time. */
+export function comingFor(poll: repo.PollRow, participantId: string, marks: readonly repo.PollMarkRow[]): boolean {
+  const def = paintDef(poll);
+  if (!def || !poll.finalStart || !poll.finalEnd) return false;
+  const days = Math.round((poll.finalEnd.getTime() - poll.finalStart.getTime()) / 86_400_000);
+  const start =
+    def.mode === 'trip'
+      ? Temporal.PlainDate.from(poll.finalStart.toISOString().slice(0, 10)).toZonedDateTime(poll.tz).epochMilliseconds
+      : poll.finalStart.getTime();
+  const c = paintCandidates(def).find(
+    (x) => x.start.getTime() === start && (def.mode === 'window' || x.nights === days - 1),
+  );
+  const mine = new Map(marks.filter((m) => m.participantId === participantId).map((m) => [m.at.getTime(), m.level]));
+  const level = c && personOn(c.cells, mine);
+  return level === 'free' || level === 'maybe';
 }
