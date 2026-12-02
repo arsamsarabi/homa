@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Poll } from '@/schemas';
-import { heatStep, personColors, pollHeat } from './views';
+import { calendarSpots, candidatesAt, eventsIn, heatStep, personColors, pollHeat } from './views';
 
 const person = (id: string, name: string, extra: object = {}) => ({
   id,
@@ -129,4 +129,54 @@ test('heat steps: 0 only for nobody, 5 only for everybody', () => {
   expect(heatStep(5.5, 6)).toBe(4);
   expect(heatStep(6, 6)).toBe(5);
   expect(heatStep(0, 0)).toBe(0);
+});
+
+const ev = (start: string, end: string, allDay = false) =>
+  ({ start, end, allDay, summary: 'x' }) as unknown as import('@/schemas').Occurrence;
+
+test('calendar spots: window cells on their wall day and minute; slots in the viewer zone', () => {
+  const win = mk({
+    mode: 'window',
+    tz: 'Europe/London',
+    window: { from: '2031-08-08', to: '2031-08-08' },
+    day: { from: 600, to: 660 },
+  });
+  const spots = calendarSpots(win, pollHeat(win).cells, 'UTC');
+  expect(spots.map((s) => [s.day.toISOString().slice(0, 10), s.minute])).toEqual([
+    ['2031-08-08', 600],
+    ['2031-08-08', 630],
+  ]);
+  const slots = mk({ mode: 'slots', slots: [{ id: 's', start: '2031-08-08T23:30:00Z', end: '2031-08-09T00:30:00Z' }] });
+  const [s] = calendarSpots(slots, pollHeat(slots).cells, 'Europe/London');
+  expect([s?.day.toISOString().slice(0, 10), s?.minute]).toEqual(['2031-08-09', 30]);
+});
+
+test('your events: timed ones overlap a timed cell; all-day ones only count on day cells', () => {
+  const win = mk({ mode: 'window', window: { from: '2031-08-08', to: '2031-08-08' }, day: { from: 600, to: 660 } });
+  const [a, b] = calendarSpots(win, pollHeat(win).cells, 'UTC');
+  const list = [
+    ev('2031-08-08T10:15:00Z', '2031-08-08T10:30:00Z'),
+    ev('2031-08-08T00:00:00Z', '2031-08-09T00:00:00Z', true),
+  ];
+  expect(eventsIn(list, a as never, false, 'UTC')).toHaveLength(1);
+  expect(eventsIn(list, b as never, false, 'UTC')).toHaveLength(0);
+  expect(eventsIn(list, a as never, true, 'UTC')).toHaveLength(2);
+});
+
+test('candidates at an instant: the first three that include it', () => {
+  const c = (start: string, end: string) => ({ start, end });
+  const p = mk({
+    candidates: [
+      c('2031-08-01T00:00:00Z', '2031-08-03T00:00:00Z'),
+      c('2031-08-02T00:00:00Z', '2031-08-04T00:00:00Z'),
+      c('2031-08-01T00:00:00Z', '2031-08-02T00:00:00Z'),
+      c('2031-07-31T00:00:00Z', '2031-08-03T00:00:00Z'),
+      c('2031-07-30T00:00:00Z', '2031-08-03T00:00:00Z'),
+    ],
+  });
+  expect(candidatesAt(p, Date.parse('2031-08-02T12:00:00Z')).map((x) => x.start)).toEqual([
+    '2031-08-01T00:00:00Z',
+    '2031-08-02T00:00:00Z',
+    '2031-07-31T00:00:00Z',
+  ]);
 });

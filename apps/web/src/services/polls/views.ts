@@ -1,7 +1,9 @@
 // Poll views (calendar heatmap and people Gantt): who gets which colour, and how full each cell is.
 import { paintCells } from '@homa/core/polls';
-import type { Poll } from '@/schemas';
-import { marksOf, paintDefOf } from './polls';
+import type { Occurrence, Poll, PollCandidate } from '@/schemas';
+import { minutesFrom, startOfDay, touchesDay, wallSpan } from '@/services/dates';
+import { wallOf } from '@/services/zones';
+import { marksOf, type PaintCell, paintDefOf, paintLayout } from './polls';
 
 export const PERSON_PALETTE = [
   'blue',
@@ -109,3 +111,37 @@ export function heatStep(points: number, total: number): 0 | 1 | 2 | 3 | 4 | 5 {
   if (points >= total) return 5;
   return (1 + Math.floor((points / total) * 4)) as 1 | 2 | 3 | 4;
 }
+
+/** A heat cell on the calendar: its wall day (a UTC midnight) and its minute of that day (0 for trips). */
+export type CalendarSpot = { cell: HeatCell; day: Date; minute: number };
+
+/** Places `pollHeat` cells on wall days: painted polls in the poll's zone, slot polls in `tz` (the viewer's). */
+export function calendarSpots(poll: Poll, cells: readonly HeatCell[], tz: string): CalendarSpot[] {
+  const def = paintDefOf(poll);
+  if (def) {
+    // pollHeat and paintLayout both walk paintCells(def), so the indexes line up.
+    const layout = paintLayout(def);
+    return cells.map((cell, i): CalendarSpot => {
+      const p = layout[i] as PaintCell;
+      return { cell, day: p.day, minute: def.mode === 'window' ? def.dayFrom + p.slot * 30 : 0 };
+    });
+  }
+  return cells.map((cell): CalendarSpot => {
+    const wall = wallOf(new Date(cell.at), tz);
+    const day = startOfDay(wall);
+    return { cell, day, minute: minutesFrom(day, wall) };
+  });
+}
+
+/** Your events in a spot: on a day cell (trips, in `tz`) any that touch the day; in a timed cell, timed ones that overlap it. */
+export function eventsIn(events: readonly Occurrence[], spot: CalendarSpot, daily: boolean, tz: string): Occurrence[] {
+  return events.filter((o) =>
+    daily
+      ? touchesDay(wallSpan(o, tz), spot.day)
+      : !o.allDay && Date.parse(o.start) < spot.cell.end && Date.parse(o.end) > spot.cell.at,
+  );
+}
+
+/** Up to three of the best candidates (the server sends them best first) that include the instant `at`. */
+export const candidatesAt = (poll: Poll, at: number): PollCandidate[] =>
+  poll.candidates.filter((c) => Date.parse(c.start) <= at && at < Date.parse(c.end)).slice(0, 3);

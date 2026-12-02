@@ -1156,7 +1156,21 @@
       "best": "Best times",
       "calendar": "Calendar",
       "people": "People",
-      "legend": "People"
+      "legend": "People",
+      "canCome": "{{date}}: {{n}} of {{total}} can come",
+      "heatLegend": "0 … {{total}} can come",
+      "heatMax": "{{total}} can come",
+      "yours": "Your events: {{list}}",
+      "yoursLegend": "Dashed border: your events",
+      "yoursError": "Couldn't load your events.",
+      "free": "Free",
+      "maybe": "Maybe",
+      "cannot": "Can't",
+      "unknown": "Not answered",
+      "bestHere": "Best options here",
+      "close": "Close",
+      "showing": "Showing {{time}}",
+      "cleared": "Selection cleared"
     }
   },
   "guestPoll": {
