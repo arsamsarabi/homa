@@ -3,18 +3,22 @@ import { IconStarFilled } from '@tabler/icons-react';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GuestPoll, Poll, PollCandidate, PollParticipant } from '@/schemas';
-import { candidateLabel } from '@/services/polls';
+import { candidateLabel, type PollSelection } from '@/services/polls';
+import classes from './views/views.module.css';
 
 export type CandidateResultsProps = {
   poll: Poll | GuestPoll;
   /** The organizer picks a trip or time from here; others just see the table. */
   onPick?: (c: PollCandidate) => void;
+  /** The candidate outlined in People and Calendar; set with the Show buttons. */
+  selected?: PollSelection | null;
+  onSelect?: (c: PollSelection | null) => void;
 };
 
 const FIRST = 10;
 
 /** A trip or window poll's best trips or times, with who's free, maybe, can't or hasn't said. */
-export function CandidateResults({ poll, onPick }: CandidateResultsProps): JSX.Element {
+export function CandidateResults({ poll, onPick, selected, onSelect }: CandidateResultsProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const [all, setAll] = useState(false);
   const person = (id: string): PollParticipant | undefined => poll.participants.find((x) => x.id === id);
@@ -35,7 +39,7 @@ export function CandidateResults({ poll, onPick }: CandidateResultsProps): JSX.E
       {best ? (
         <Text>{t('polls.recommendedLine', { time: label(best) })}</Text>
       ) : (
-        <Text c="dimmed">{t('polls.noneEligible')}</Text>
+        <Text className={classes.muted}>{t('polls.noneEligible')}</Text>
       )}
       <Table.ScrollContainer minWidth={720}>
         <Table striped aria-label={t('polls.candidates.title')}>
@@ -47,12 +51,13 @@ export function CandidateResults({ poll, onPick }: CandidateResultsProps): JSX.E
               <Table.Th>{t('polls.candidates.maybe')}</Table.Th>
               <Table.Th>{t('polls.col.cannot')}</Table.Th>
               <Table.Th>{t('polls.col.notYet')}</Table.Th>
+              {onSelect && <Table.Th>{t('polls.col.show')}</Table.Th>}
               {onPick && <Table.Th>{t('polls.col.pick')}</Table.Th>}
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
             {shown.map((c) => (
-              <Table.Tr key={`${c.start}/${c.end}`} c={c.eligible ? undefined : 'dimmed'}>
+              <Table.Tr key={`${c.start}/${c.end}`} className={c.eligible ? undefined : classes.muted}>
                 <Table.Td>
                   {c === best && (
                     <>
@@ -78,6 +83,20 @@ export function CandidateResults({ poll, onPick }: CandidateResultsProps): JSX.E
                 <Table.Td>{names(c.maybe)}</Table.Td>
                 <Table.Td>{names(c.cannot)}</Table.Td>
                 <Table.Td>{names(c.unknown)}</Table.Td>
+                {onSelect && (
+                  <Table.Td>
+                    <Button
+                      size="xs"
+                      variant="default"
+                      className={classes.touch}
+                      aria-pressed={selected?.start === c.start && selected?.end === c.end}
+                      onClick={(): void => onSelect(selected?.start === c.start && selected?.end === c.end ? null : c)}
+                      aria-label={t('polls.views.showRow', { time: label(c) })}
+                    >
+                      {t('polls.col.show')}
+                    </Button>
+                  </Table.Td>
+                )}
                 {onPick && (
                   <Table.Td>
                     <Button

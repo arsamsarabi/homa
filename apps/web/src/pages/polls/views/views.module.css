@@ -1,0 +1,552 @@
+/* Person colours: shade 8 in light (lime 9, violet 7, yellow 9 darkened 20% toward black), 4 in dark, for ≥3.3:1 against
+   the page (#f9f5f2 / dark-7 #16162a, measured). Violet, not the brand grape, which sits too close to the text colour.
+   Text stays the normal text colour. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding-inline: var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-body);
+  transition: background-color 150ms;
+}
+
+.chip:hover,
+.chip[aria-pressed="true"] {
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--person);
+  border-width: 2px;
+}
+
+/* A shadow, not an outline, so it shows over the pressed border. */
+.chip:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-block-size: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    transition: none;
+  }
+}
+
+.swatch {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background: var(--person);
+}
+
+.initials {
+  font-weight: 600;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.swatch-blue {
+  --person: light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-4));
+}
+
+.swatch-orange {
+  --person: light-dark(var(--mantine-color-orange-8), var(--mantine-color-orange-4));
+}
+
+.swatch-teal {
+  --person: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-4));
+}
+
+.swatch-violet {
+  --person: light-dark(var(--mantine-color-violet-7), var(--mantine-color-violet-4));
+}
+
+.swatch-lime {
+  --person: light-dark(var(--mantine-color-lime-9), var(--mantine-color-lime-4));
+}
+
+.swatch-red {
+  --person: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4));
+}
+
+.swatch-cyan {
+  --person: light-dark(var(--mantine-color-cyan-8), var(--mantine-color-cyan-4));
+}
+
+.swatch-pink {
+  --person: light-dark(var(--mantine-color-pink-8), var(--mantine-color-pink-4));
+}
+
+.swatch-yellow {
+  --person: light-dark(
+    color-mix(in srgb, var(--mantine-color-yellow-9) 80%, var(--mantine-color-black)),
+    var(--mantine-color-yellow-4)
+  );
+}
+
+.swatch-indigo {
+  --person: light-dark(var(--mantine-color-indigo-8), var(--mantine-color-indigo-4));
+}
+
+/* Calendar view. Heat steps (measured, theme black #22223b / white #fefcfb): light uses green 1, 2, 4, 6, 7 with black text
+   (≥5.6:1); dark uses green 9 mixed into dark-6 with white text (≥6.7:1), then green 7, 5, 3 with black (≥5.6:1). */
+.cal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-md);
+}
+
+.calMain {
+  display: flex;
+  flex: 1 1 22rem;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+
+.panel {
+  flex: 0 1 18rem;
+  min-inline-size: 14rem;
+}
+
+.calGrid {
+  inline-size: 100%;
+  /* Fixed layout ignores cell minimums, so the grid holds a 44px column per day and .calMain scrolls sideways. */
+  min-inline-size: calc(3rem + 7 * 46px);
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+
+.caption {
+  text-align: start;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+/* Muted text: Mantine's light dimmed (gray 6) is 3.1:1 on the page; gray 7 is 7.5:1. Dark dimmed is 6.8:1. */
+.muted,
+.head,
+.time,
+.pHead {
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dimmed));
+}
+
+.head,
+.time {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  text-align: center;
+}
+
+/* The time column stays put while a week scrolls sideways (and mirrors in RTL). */
+.timeCol,
+.time {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  inline-size: 3rem;
+  background: var(--mantine-color-body);
+}
+
+@media (pointer: coarse) {
+  .touch {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+.time {
+  text-align: end;
+  padding-inline-end: 4px;
+  white-space: nowrap;
+}
+
+.heat[data-step="0"],
+.heatKey[data-step="0"] {
+  --heat-bg: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  --heat-fg: light-dark(var(--mantine-color-black), var(--mantine-color-white));
+}
+
+.heat[data-step="1"],
+.heatKey[data-step="1"] {
+  --heat-bg: light-dark(
+    var(--mantine-color-green-1),
+    color-mix(in srgb, var(--mantine-color-green-9) 35%, var(--mantine-color-dark-6))
+  );
+  --heat-fg: light-dark(var(--mantine-color-black), var(--mantine-color-white));
+}
+
+.heat[data-step="2"],
+.heatKey[data-step="2"] {
+  --heat-bg: light-dark(
+    var(--mantine-color-green-2),
+    color-mix(in srgb, var(--mantine-color-green-9) 65%, var(--mantine-color-dark-6))
+  );
+  --heat-fg: light-dark(var(--mantine-color-black), var(--mantine-color-white));
+}
+
+.heat[data-step="3"],
+.heatKey[data-step="3"] {
+  --heat-bg: light-dark(var(--mantine-color-green-4), var(--mantine-color-green-7));
+  --heat-fg: var(--mantine-color-black);
+}
+
+.heat[data-step="4"],
+.heatKey[data-step="4"] {
+  --heat-bg: light-dark(var(--mantine-color-green-6), var(--mantine-color-green-5));
+  --heat-fg: var(--mantine-color-black);
+}
+
+.heat[data-step="5"],
+.heatKey[data-step="5"] {
+  --heat-bg: light-dark(var(--mantine-color-green-7), var(--mantine-color-green-3));
+  --heat-fg: var(--mantine-color-black);
+}
+
+.heat {
+  block-size: 2.5rem;
+  padding: 2px 4px;
+  vertical-align: top;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-xs);
+  background: var(--heat-bg);
+  color: var(--heat-fg);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.2;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    outline-color 150ms,
+    border-color 150ms;
+}
+
+.calGrid:has(caption) .heat {
+  block-size: 4rem;
+}
+
+/* A shadow, not an outline, so it shows beside the selected outline and the dashed "your events" border. */
+.heat:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+}
+
+.heat[data-selected] {
+  outline: 2px solid light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-4));
+  outline-offset: 1px;
+}
+
+.heat[data-mine] {
+  border: 2px dashed light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+}
+
+@media (pointer: coarse) {
+  .heat {
+    block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+.dayNum {
+  float: inline-end;
+  font-weight: 600;
+}
+
+.count {
+  display: block;
+  font-weight: 600;
+}
+
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Person colour on a ring of page colour, so it reads on every heat step. Maybe is a hollow ring. */
+.dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border: 2px solid var(--person);
+  border-radius: 50%;
+  background: var(--person);
+  box-shadow: 0 0 0 1px var(--mantine-color-body);
+  transition:
+    opacity 150ms,
+    transform 150ms;
+}
+
+.dot[data-maybe] {
+  background: var(--mantine-color-body);
+}
+
+/* Highlight from the legend: the person's dots grow, the others dim. Only dots dim, so the text keeps its contrast. */
+.cal:not([data-highlight=""]) .dot:not([data-on]) {
+  opacity: 0.3;
+}
+
+.dot[data-on] {
+  transform: scale(1.4);
+}
+
+.more {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.event {
+  display: block;
+  overflow: hidden;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heatLegend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.heatKey {
+  inline-size: 18px;
+  block-size: 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 2px;
+  background: var(--heat-bg);
+}
+
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.people li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heat,
+  .dot {
+    transition: none;
+  }
+}
+
+:global([dir="rtl"]) .chevron {
+  transform: scaleX(-1);
+}
+
+/* People view. Fills use the row's --person (3:1 on the page, see the top); text never sits on a fill but on a
+   page-coloured badge or the overlap green (black on green 6 / 5, ≥5.6:1, as heat step 4). */
+.peopleView {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+}
+
+.peopleScroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.peopleTable {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: var(--mantine-font-size-xs);
+}
+
+/* The name column stays put while the timeline scrolls sideways (and mirrors in RTL). */
+.nameCol,
+.name {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--mantine-color-body);
+}
+
+.name {
+  padding-inline-end: var(--mantine-spacing-xs);
+  border-inline-start: 3px solid transparent;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.name .swatch {
+  display: inline-block;
+  margin-inline: 4px;
+  vertical-align: middle;
+}
+
+.pHead {
+  min-inline-size: 2.5rem;
+  padding-inline: 2px;
+  border-block-end: 3px solid transparent;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.dayBtn,
+.everyoneBtn {
+  min-block-size: 32px;
+  border-radius: var(--mantine-radius-xs);
+  color: inherit;
+  font: inherit;
+}
+
+.dayBtn {
+  padding-inline: 4px;
+  color: var(--mantine-color-anchor);
+  text-decoration: underline dotted;
+}
+
+.everyoneBtn {
+  display: block;
+  inline-size: 100%;
+}
+
+.peopleScroll:focus-visible,
+.dayBtn:focus-visible,
+.everyoneBtn:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+}
+
+.pcell,
+.everyone {
+  --fill: var(--person);
+  min-inline-size: 2.5rem;
+  block-size: 1.75rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-xs);
+  background: var(--mantine-color-body);
+  text-align: center;
+  transition:
+    border-color 150ms,
+    outline-color 150ms;
+}
+
+.everyone {
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}
+
+.everyone[data-overlap] {
+  border-color: light-dark(var(--mantine-color-green-6), var(--mantine-color-green-5));
+  background: light-dark(var(--mantine-color-green-6), var(--mantine-color-green-5));
+  color: var(--mantine-color-black);
+}
+
+/* 7c's patterns in the person's colour: solid free, hatched maybe, grey cross can't, empty unknown. */
+.pcell[data-level="free"],
+.seg[data-level="free"] {
+  border-color: var(--fill);
+  background: var(--fill);
+}
+
+.pcell[data-level="maybe"],
+.seg[data-level="maybe"] {
+  border-color: var(--fill);
+  background: repeating-linear-gradient(135deg, var(--fill) 0 2px, transparent 2px 7px), var(--mantine-color-body);
+}
+
+.pcell[data-level="cannot"],
+.seg[data-level="cannot"] {
+  --cross: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
+  border-color: var(--cross);
+  background:
+    repeating-linear-gradient(45deg, var(--cross) 0 1.5px, transparent 1.5px 8px),
+    repeating-linear-gradient(135deg, var(--cross) 0 1.5px, transparent 1.5px 8px),
+    light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
+}
+
+/* A window day: its half hours as one stacked bar, free to unknown. */
+.bar {
+  display: flex;
+  block-size: 0.875rem;
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 2px;
+}
+
+.seg {
+  min-inline-size: 2px;
+}
+
+.mark {
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}
+
+/* The selected candidate: a strong border in the text colour (≥4.5:1 on the page), not a fill. */
+.pcell[data-selected],
+.everyone[data-selected] {
+  outline: 2px solid var(--mantine-color-text);
+  outline-offset: 1px;
+}
+
+.pHead[data-selected] {
+  border-block-end-color: var(--mantine-color-text);
+  color: var(--mantine-color-text);
+}
+
+/* Highlight from the legend: the others' fills fade toward the page; names and badges keep their contrast. */
+.peopleView tr[data-dim] .pcell {
+  --fill: color-mix(in srgb, var(--person) 35%, var(--mantine-color-body));
+}
+
+.peopleView tr[data-highlight] .name {
+  border-inline-start-color: var(--person);
+  font-weight: 700;
+}
+
+@media (pointer: coarse) {
+  .dayBtn,
+  .everyoneBtn {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcell,
+  .everyone {
+    transition: none;
+  }
+}

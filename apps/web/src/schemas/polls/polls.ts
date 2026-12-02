@@ -135,5 +135,13 @@ export const POLL_TABS = ['answer', 'mine', 'past'] as const;
 export type PollTab = (typeof POLL_TABS)[number];
 export const PollsSearchSchema = z.object({ tab: z.enum(POLL_TABS).optional().catch(undefined) });
 
+export const POLL_VIEWS = ['best', 'calendar', 'people'] as const;
+export type PollView = (typeof POLL_VIEWS)[number];
+const viewParam = z.enum(POLL_VIEWS).optional().catch(undefined);
+export const PollSearchSchema = z.object({ view: viewParam });
+
 /** `?joined=` when a guest just joined from a share link (`email` when it was emailed to them too). */
-export const GuestPollSearchSchema = z.object({ joined: z.enum(['plain', 'email']).optional().catch(undefined) });
+export const GuestPollSearchSchema = z.object({
+  view: viewParam,
+  joined: z.enum(['plain', 'email']).optional().catch(undefined),
+});

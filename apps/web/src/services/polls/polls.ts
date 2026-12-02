@@ -42,7 +42,7 @@ export function paintDefOf(poll: Poll | GuestPoll): PaintDef | null {
   };
 }
 
-const LEVEL_OF: Readonly<Record<string, Level>> = { f: 'free', m: 'maybe', c: 'cannot' };
+export const LEVEL_OF: Readonly<Record<string, Level>> = { f: 'free', m: 'maybe', c: 'cannot' };
 
 /** A person's marks from their `levels` string: one char per cell of `def`, in order. */
 export function marksOf(def: PaintDef, levels: string): Map<number, Level> {
@@ -55,7 +55,11 @@ export function marksOf(def: PaintDef, levels: string): Map<number, Level> {
 }
 
 /** A trip candidate by its days in the poll's zone, or a window candidate as a time in `tz`. */
-export function candidateLabel(poll: Poll | GuestPoll, c: PollCandidate, lang: string): string {
+export function candidateLabel(
+  poll: Poll | GuestPoll,
+  c: Pick<PollCandidate, 'start' | 'end'> & { nights?: number | null },
+  lang: string,
+): string {
   return poll.mode === 'trip'
     ? tripLabel(c.start, c.end, c.nights ?? 0, calendarLocale(lang).locale, poll.tz)
     : slotLabel(c.start, c.end, lang, poll.tz);
@@ -99,9 +103,9 @@ export function dragRun(cells: readonly PaintCell[], a: PaintCell, b: PaintCell)
 /** A day's column in a week that starts on `weekStart` (0 = Sunday). */
 export const weekColumn = (day: Date, weekStart: number): number => (day.getUTCDay() - weekStart + 7) % 7;
 
-/** Trip cells by month, then by week (starting on `weekStart`), for month grids. */
-export function tripMonths(cells: readonly PaintCell[], weekStart: number): PaintCell[][][] {
-  const months: PaintCell[][][] = [];
+/** Trip cells (or anything on a wall `day`) by month, then by week (starting on `weekStart`), for month grids. */
+export function tripMonths<T extends { day: Date }>(cells: readonly T[], weekStart: number): T[][][] {
+  const months: T[][][] = [];
   let month = -1;
   for (const c of cells) {
     const m = c.day.getUTCFullYear() * 12 + c.day.getUTCMonth();
@@ -109,9 +113,9 @@ export function tripMonths(cells: readonly PaintCell[], weekStart: number): Pain
       months.push([]);
       month = m;
     }
-    const weeks = months.at(-1) as PaintCell[][];
+    const weeks = months.at(-1) as T[][];
     if (!weeks.length || weekColumn(c.day, weekStart) === 0) weeks.push([]);
-    (weeks.at(-1) as PaintCell[]).push(c);
+    (weeks.at(-1) as T[]).push(c);
   }
   return months;
 }

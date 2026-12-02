@@ -1,20 +1,19 @@
 import { Alert, Badge, Button, Container, Group, Loader, Stack, Text, Title } from '@mantine/core';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageBreadcrumbs, QueryErrorAlert } from '@/components';
 import { type FinalizePick, usePoll, usePollMutations } from '@/hooks/polls';
 import { useHomeZone } from '@/hooks/settings';
-import type { Poll, PollCandidate } from '@/schemas';
+import type { Poll } from '@/schemas';
 import { travelDuration } from '@/services/event-form';
 import { finalLabel } from '@/services/polls';
 import { formatWhen } from '@/services/reminders';
 import { useAnnouncer } from '@/stores';
-import { CandidateResults } from './CandidateResults';
 import { FinalizeModal } from './FinalizeModal';
 import { MemberBallot } from './MemberBallot';
 import { PollEditor } from './PollEditor';
-import { PollResults } from './PollResults';
+import { PollViews } from './views/PollViews';
 
 /** One poll: your ballot while it's open, the results, and the organizer's actions. */
 export function PollPage(): JSX.Element {
@@ -41,6 +40,7 @@ function PollDetails({ poll }: { poll: Poll }): JSX.Element {
   const navigate = useNavigate();
   const m = usePollMutations();
   const announce = useAnnouncer((s) => s.announce);
+  const view = useSearch({ from: '/_app/polls/$pollId' }).view ?? 'best';
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState<FinalizePick>();
   const organizer = poll.me.organizer;
@@ -143,23 +143,9 @@ function PollDetails({ poll }: { poll: Poll }): JSX.Element {
       {poll.status === 'cancelled' && <Alert color="gray">{t('polls.cancelledNote')}</Alert>}
       {final && <Alert color="green">{t('polls.finalNote', { when: final })}</Alert>}
       {poll.me.participantId && poll.status === 'open' && <MemberBallot poll={poll} />}
-      {poll.status !== 'draft' &&
-        (painted ? (
-          <CandidateResults
-            poll={poll}
-            onPick={
-              canPick
-                ? (c: PollCandidate): void => setPicking({ start: c.start, nights: c.nights ?? undefined })
-                : undefined
-            }
-          />
-        ) : (
-          <PollResults
-            poll={poll}
-            tz={tz}
-            onPick={canPick ? (slotId: string): void => setPicking({ slotId }) : undefined}
-          />
-        ))}
+      {poll.status !== 'draft' && (
+        <PollViews poll={poll} tz={tz} view={view} guest={false} onPick={canPick ? setPicking : undefined} />
+      )}
       {poll.status === 'draft' && (
         <Text c="dimmed">
           {painted ? t('polls.draftNotePainted') : t('polls.draftNote', { count: poll.slots.length })}

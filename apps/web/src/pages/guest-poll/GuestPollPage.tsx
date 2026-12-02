@@ -6,7 +6,7 @@ import { ApiError } from '@/api';
 import { QueryErrorAlert } from '@/components';
 import type { PaintMark } from '@/hooks/polls';
 import { useGuestMutations, useGuestPoll } from '@/hooks/polls';
-import { type BallotAnswer, BallotForm, CandidateResults, PaintBallot, PollResults } from '@/pages/polls';
+import { type BallotAnswer, BallotForm, PaintBallot, PollViews } from '@/pages/polls';
 import type { GuestPoll } from '@/schemas';
 import { finalLabel } from '@/services/polls';
 import { browserTimeZone } from '@/services/zones';
@@ -91,6 +91,7 @@ function GuestPollDetails({
   useEffect(() => {
     if (focusTitle) title.current?.focus();
   }, [focusTitle]);
+  const view = useSearch({ from: '/p/$token' }).view ?? 'best';
   const m = useGuestMutations(token);
   const tz = browserTimeZone();
   const final = poll.status === 'finalized' ? finalLabel(poll, i18n.language, tz) : null;
@@ -133,7 +134,7 @@ function GuestPollDetails({
           </Anchor>
         </Stack>
       )}
-      {poll.status !== 'draft' && (painted ? <CandidateResults poll={poll} /> : <PollResults poll={poll} tz={tz} />)}
+      {poll.status !== 'draft' && <PollViews poll={poll} tz={tz} view={view} guest />}
       {responded && poll.guest.canRegister && (
         <Paper withBorder p="md">
           <Stack gap="sm" align="flex-start">

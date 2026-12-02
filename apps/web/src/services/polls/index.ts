@@ -21,3 +21,21 @@ export {
   unrank,
   weekColumn,
 } from './polls';
+export {
+  type CalendarSpot,
+  calendarSpots,
+  candidatesAt,
+  eventsIn,
+  type HeatCell,
+  heatStep,
+  levelIn,
+  overlaps,
+  PERSON_PALETTE,
+  type PeopleColumn,
+  type PersonColor,
+  type PollSelection,
+  peopleColumns,
+  personColors,
+  pollHeat,
+  selects,
+} from './views';

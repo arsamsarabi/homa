@@ -3,7 +3,8 @@ import { IconStarFilled } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GuestPoll, Poll } from '@/schemas';
-import { slotLabel } from '@/services/polls';
+import { type PollSelection, slotLabel } from '@/services/polls';
+import classes from './views/views.module.css';
 
 export type PollResultsProps = {
   poll: Poll | GuestPoll;
@@ -11,10 +12,13 @@ export type PollResultsProps = {
   tz: string;
   /** The organizer picks a time from here; others just see the table. */
   onPick?: (slotId: string) => void;
+  /** The slot outlined in People and Calendar; set with the Show buttons. */
+  selected?: PollSelection | null;
+  onSelect?: (s: PollSelection | null) => void;
 };
 
 /** The times in the order the answers put them, with who can make each, and answers by person. */
-export function PollResults({ poll, tz, onPick }: PollResultsProps): JSX.Element {
+export function PollResults({ poll, tz, onPick, selected, onSelect }: PollResultsProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const name = (participantId: string): string => poll.participants.find((x) => x.id === participantId)?.name ?? '';
   const required = (participantId: string): boolean =>
@@ -37,7 +41,7 @@ export function PollResults({ poll, tz, onPick }: PollResultsProps): JSX.Element
       {best ? (
         <Text>{t('polls.recommendedLine', { time: slot(best.slotId) })}</Text>
       ) : (
-        <Text c="dimmed">{t('polls.noneEligible')}</Text>
+        <Text className={classes.muted}>{t('polls.noneEligible')}</Text>
       )}
       <Table.ScrollContainer minWidth={640}>
         <Table striped>
@@ -48,12 +52,13 @@ export function PollResults({ poll, tz, onPick }: PollResultsProps): JSX.Element
               <Table.Th>{t('polls.col.canMake')}</Table.Th>
               <Table.Th>{t('polls.col.cannot')}</Table.Th>
               <Table.Th>{t('polls.col.notYet')}</Table.Th>
+              {onSelect && <Table.Th>{t('polls.col.show')}</Table.Th>}
               {onPick && <Table.Th>{t('polls.col.pick')}</Table.Th>}
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
             {poll.results.map((r) => (
-              <Table.Tr key={r.slotId} c={r.eligible ? undefined : 'dimmed'}>
+              <Table.Tr key={r.slotId} className={r.eligible ? undefined : classes.muted}>
                 <Table.Td>
                   {r.slotId === best?.slotId && (
                     <>
@@ -76,6 +81,25 @@ export function PollResults({ poll, tz, onPick }: PollResultsProps): JSX.Element
                 <Table.Td>{t('polls.ofPeople', { n: r.canMake.length, count: poll.participants.length })}</Table.Td>
                 <Table.Td>{names(r.cannot)}</Table.Td>
                 <Table.Td>{names(r.unranked)}</Table.Td>
+                {onSelect && (
+                  <Table.Td>
+                    <Button
+                      size="xs"
+                      variant="default"
+                      className={classes.touch}
+                      aria-pressed={selected?.slotId === r.slotId}
+                      onClick={(): void => {
+                        const s = poll.slots.find((x) => x.id === r.slotId);
+                        onSelect(
+                          selected?.slotId === r.slotId || !s ? null : { start: s.start, end: s.end, slotId: s.id },
+                        );
+                      }}
+                      aria-label={t('polls.views.showRow', { time: slot(r.slotId) })}
+                    >
+                      {t('polls.col.show')}
+                    </Button>
+                  </Table.Td>
+                )}
                 {onPick && (
                   <Table.Td>
                     <Button
