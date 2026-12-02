@@ -1168,6 +1168,7 @@
       "maybe": "Maybe",
       "cannot": "Can't",
       "unknown": "Not answered",
+      "unpicked": "Didn't pick this time",
       "bestHere": "Best options here",
       "close": "Close",
       "showing": "Showing {{time}}",

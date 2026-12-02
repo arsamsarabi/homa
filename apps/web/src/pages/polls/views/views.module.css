@@ -1,4 +1,6 @@
-/* Person colours: shade 8 (9 for yellow and lime) in light, 4 in dark, for 3:1 against the page. Text stays the normal text colour. */
+/* Person colours: shade 8 in light (lime 9, violet 7, yellow 9 darkened 20% toward black), 4 in dark, for ≥3.3:1 against
+   the page (#f9f5f2 / dark-7 #16162a, measured). Violet, not the brand grape, which sits too close to the text colour.
+   Text stays the normal text colour. */
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -74,8 +76,8 @@
   --person: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-4));
 }
 
-.swatch-grape {
-  --person: light-dark(var(--mantine-color-grape-8), var(--mantine-color-grape-4));
+.swatch-violet {
+  --person: light-dark(var(--mantine-color-violet-7), var(--mantine-color-violet-4));
 }
 
 .swatch-lime {
@@ -95,7 +97,10 @@
 }
 
 .swatch-yellow {
-  --person: light-dark(var(--mantine-color-yellow-9), var(--mantine-color-yellow-4));
+  --person: light-dark(
+    color-mix(in srgb, var(--mantine-color-yellow-9) 80%, var(--mantine-color-black)),
+    var(--mantine-color-yellow-4)
+  );
 }
 
 .swatch-indigo {
@@ -127,6 +132,8 @@
 
 .calGrid {
   inline-size: 100%;
+  /* Fixed layout ignores cell minimums, so the grid holds a 44px column per day and .calMain scrolls sideways. */
+  min-inline-size: calc(3rem + 7 * 46px);
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 2px;
@@ -138,16 +145,36 @@
   font-weight: 600;
 }
 
+/* Muted text: Mantine's light dimmed (gray 6) is 3.1:1 on the page; gray 7 is 7.5:1. Dark dimmed is 6.8:1. */
+.muted,
+.head,
+.time,
+.pHead {
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dimmed));
+}
+
 .head,
 .time {
   font-size: var(--mantine-font-size-xs);
   font-weight: 400;
-  color: var(--mantine-color-dimmed);
   text-align: center;
 }
 
-.timeCol {
+/* The time column stays put while a week scrolls sideways (and mirrors in RTL). */
+.timeCol,
+.time {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
   inline-size: 3rem;
+  background: var(--mantine-color-body);
+}
+
+@media (pointer: coarse) {
+  .touch {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
 }
 
 .time {
@@ -388,7 +415,6 @@
   min-inline-size: 2.5rem;
   padding-inline: 2px;
   border-block-end: 3px solid transparent;
-  color: var(--mantine-color-dimmed);
   font-weight: 400;
   white-space: nowrap;
 }

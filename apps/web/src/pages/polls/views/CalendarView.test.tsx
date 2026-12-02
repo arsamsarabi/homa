@@ -2,13 +2,16 @@ import { describe, expect, mock, test } from 'bun:test';
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { JSX } from 'react';
 import '@/lib/i18n';
 import type { FinalizePick } from '@/hooks/polls';
 import type { Poll, PollCandidate } from '@/schemas';
-import { personColors } from '@/services/polls';
+import { type PollSelection, personColors, pollHeat } from '@/services/polls';
+import { useAnnouncer } from '@/stores';
 import { theme } from '@/styles';
 import { json } from '@/testing/renderApp';
 import { CalendarView } from './CalendarView';
+import { CellPanel } from './CellPanel';
 
 const person = (id: string, name: string): Poll['participants'][number] => ({
   id,
@@ -95,10 +98,15 @@ const slotPoll: Poll = {
   answers: [{ participantId: 'p1', ranked: ['s1'], cannot: ['s2'] }],
 };
 
-type Shown = { onPick: ReturnType<typeof mock>; onSelect: ReturnType<typeof mock>; urls: string[] };
+type Shown = {
+  onPick: ReturnType<typeof mock>;
+  onSelect: ReturnType<typeof mock>;
+  urls: string[];
+  rerender: (poll: Poll) => void;
+};
 const show = (
   poll: Poll,
-  { guest = false, selected = null }: { guest?: boolean; selected?: PollCandidate | null } = {},
+  { guest = false, selected = null }: { guest?: boolean; selected?: PollSelection | null } = {},
 ): Shown => {
   const urls: string[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL): Promise<Response> => {
@@ -124,25 +132,27 @@ const show = (
     return json({ error: 'nope' }, 404);
   }) as typeof fetch;
   const onPick = mock((_: FinalizePick) => {});
-  const onSelect = mock((_: PollCandidate | null) => {});
+  const onSelect = mock((_: PollSelection | null) => {});
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const ui = (p: Poll): JSX.Element => (
     <MantineProvider theme={theme}>
       <QueryClientProvider client={client}>
         <CalendarView
-          poll={poll}
+          poll={p}
+          heat={pollHeat(p)}
           tz="Europe/London"
           guest={guest}
-          colors={personColors(poll)}
+          colors={personColors(p)}
           highlight={null}
           selected={selected}
           onSelect={onSelect}
           onPick={onPick}
         />
       </QueryClientProvider>
-    </MantineProvider>,
+    </MantineProvider>
   );
-  return { onPick, onSelect, urls };
+  const { rerender } = render(ui(poll));
+  return { onPick, onSelect, urls, rerender: (p: Poll): void => rerender(ui(p)) };
 };
 const cell = (name: string | RegExp): HTMLElement => screen.getByRole('gridcell', { name });
 
@@ -218,6 +228,9 @@ describe('CalendarView', () => {
     fireEvent.click(s1);
     const panel = await screen.findByRole('region', { name: /Fri 1 Aug/ });
     expect(within(panel).getByRole('list', { name: "Can't" }).textContent).toBe('–');
+    // Ada answered but didn't rank this time; nobody is left unanswered.
+    expect(within(panel).getByRole('list', { name: "Didn't pick this time" }).textContent).toContain('Ada Lovelace');
+    expect(within(panel).getByRole('list', { name: 'Not answered' }).textContent).toBe('–');
     fireEvent.click(within(panel).getByRole('button', { name: /^Pick Fri 1 Aug/ }));
     expect(onPick).toHaveBeenCalledWith({ slotId: 's1' });
   });
@@ -236,5 +249,62 @@ describe('CalendarView', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(urls).not.toContain('/api/occurrences');
     expect(cell(/^Fri 1 Aug 18:00/).getAttribute('data-mine')).toBeNull();
+  });
+
+  test('a selected slot outlines only that slot', () => {
+    show(slotPoll, { selected: { start: '2031-08-01T18:00:00Z', end: '2031-08-01T19:30:00Z', slotId: 's1' } });
+    expect(cell(/^Fri 1 Aug, 19:00/).getAttribute('data-selected')).toBe('true');
+    expect(cell(/^Sat 2 Aug, 19:00/).getAttribute('data-selected')).toBeNull();
+  });
+
+  test('the panel takes focus on open; Escape from the grid closes it and focus returns to the cell', async () => {
+    show(trip);
+    const day1 = cell(/^Fri 1 Aug/);
+    day1.focus();
+    fireEvent.keyDown(day1, { key: 'Enter' });
+    const panel = await screen.findByRole('region', { name: /Fri 1 Aug/ });
+    expect(document.activeElement).toBe(within(panel).getByRole('heading', { name: /Fri 1 Aug/ }));
+    expect(useAnnouncer.getState().message).toBe('Fri 1 Aug: 8 of 8 can come');
+    fireEvent.keyDown(day1, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: /Fri 1 Aug/ })).toBeNull();
+    expect(document.activeElement).toBe(cell(/^Fri 1 Aug/));
+  });
+
+  test('the open panel follows fresh answers', async () => {
+    const { rerender } = show(trip);
+    fireEvent.click(cell(/^Fri 1 Aug/));
+    const panel = await screen.findByRole('region', { name: /Fri 1 Aug/ });
+    expect(within(panel).getByRole('list', { name: "Can't" }).textContent).toBe('–');
+    rerender({ ...trip, marks: trip.marks.map((m) => (m.participantId === 'p2' ? { ...m, levels: 'c--' } : m)) });
+    expect(within(panel).getByRole('list', { name: "Can't" }).textContent).toContain('Cy Young');
+  });
+});
+
+describe('CellPanel on a phone', () => {
+  test('Pick closes the sheet before the finalize modal opens', async () => {
+    const real = window.matchMedia;
+    window.matchMedia = (q: string): MediaQueryList =>
+      Object.defineProperty(real.call(window, q), 'matches', { value: q.includes('max-width') });
+    try {
+      const calls: string[] = [];
+      render(
+        <MantineProvider theme={theme}>
+          <CellPanel
+            poll={trip}
+            cell={pollHeat(trip).cells[0] as ReturnType<typeof pollHeat>['cells'][number]}
+            title="Fri 1 Aug"
+            colors={personColors(trip)}
+            selected={null}
+            onSelect={(): void => {}}
+            onPick={(): void => void calls.push('pick')}
+            onClose={(): void => void calls.push('close')}
+          />
+        </MantineProvider>,
+      );
+      fireEvent.click(await screen.findByRole('button', { name: /^Pick Fri 1 Aug/ }));
+      expect(calls).toEqual(['close', 'pick']);
+    } finally {
+      window.matchMedia = real;
+    }
   });
 });

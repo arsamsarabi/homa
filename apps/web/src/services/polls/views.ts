@@ -1,15 +1,15 @@
 // Poll views (calendar heatmap and people Gantt): who gets which colour, and how full each cell is.
-import { paintCells } from '@homa/core/polls';
+import { type Level, paintCells } from '@homa/core/polls';
 import type { Occurrence, Poll, PollCandidate } from '@/schemas';
 import { minutesFrom, startOfDay, touchesDay, wallSpan } from '@/services/dates';
 import { wallOf } from '@/services/zones';
-import { marksOf, type PaintCell, paintDefOf, paintLayout } from './polls';
+import { LEVEL_OF, type PaintCell, paintDefOf, paintLayout } from './polls';
 
 export const PERSON_PALETTE = [
   'blue',
   'orange',
   'teal',
-  'grape',
+  'violet',
   'lime',
   'red',
   'cyan',
@@ -69,12 +69,13 @@ export function pollHeat(poll: Poll): { cells: HeatCell[]; total: number } {
   const ids = poll.participants.map((p) => p.id);
   const total = ids.length;
   const def = paintDefOf(poll);
-  if (!def)
+  if (!def) {
+    const answers = new Map(poll.answers.map((a) => [a.participantId, a]));
     return {
       total,
       cells: poll.slots.map((s) => {
-        const free = ids.filter((id) => poll.answers.find((a) => a.participantId === id)?.ranked.includes(s.id));
-        const cannot = ids.filter((id) => poll.answers.find((a) => a.participantId === id)?.cannot.includes(s.id));
+        const free = ids.filter((id) => answers.get(id)?.ranked.includes(s.id));
+        const cannot = ids.filter((id) => answers.get(id)?.cannot.includes(s.id));
         return {
           at: Date.parse(s.start),
           end: Date.parse(s.end),
@@ -87,13 +88,15 @@ export function pollHeat(poll: Poll): { cells: HeatCell[]; total: number } {
         };
       }),
     };
-  const marks = new Map(poll.marks.map((m) => [m.participantId, marksOf(def, m.levels)]));
+  }
+  // One char per cell of paintCells(def), so index the strings instead of building a map per person.
+  const levels = new Map(poll.marks.map((m) => [m.participantId, m.levels]));
   const starts = paintCells(def).map((d) => d.getTime());
   return {
     total,
     cells: starts.map((at, i) => {
       const by = { free: [] as string[], maybe: [] as string[], cannot: [] as string[], unknown: [] as string[] };
-      for (const id of ids) by[marks.get(id)?.get(at) ?? 'unknown'].push(id);
+      for (const id of ids) by[LEVEL_OF[levels.get(id)?.[i] ?? '-'] ?? 'unknown'].push(id);
       return {
         at,
         end: def.mode === 'window' ? at + HALF_HOUR : (starts[i + 1] ?? at + DAY_MS),
@@ -104,6 +107,27 @@ export function pollHeat(poll: Poll): { cells: HeatCell[]; total: number } {
     }),
   };
 }
+
+const LEVELS = ['free', 'maybe', 'cannot', 'unknown'] as const;
+const lookups = new WeakMap<HeatCell, Map<string, Level | 'unknown'>>();
+
+/** A person's level in a cell, from a lookup built once per cell (cells stay the same object while the poll does). */
+export function levelIn(cell: HeatCell, id: string): Level | 'unknown' {
+  let m = lookups.get(cell);
+  if (!m) {
+    m = new Map();
+    for (const l of LEVELS) for (const x of cell[l]) m.set(x, l);
+    lookups.set(cell, m);
+  }
+  return m.get(id) ?? 'unknown';
+}
+
+/** What Show and the Everyone row select: a candidate (trips, windows) or a slot. */
+export type PollSelection = { start: string; end: string; nights?: number | null; slotId?: string };
+
+/** Whether a selection covers `[at, end)`: the same slot, or an overlapping candidate. */
+export const selects = (s: PollSelection | null, at: number, end: number, slotId: string | null): boolean =>
+  !!s && (s.slotId ? s.slotId === slotId : at < Date.parse(s.end) && end > Date.parse(s.start));
 
 /** The heat ramp step for a cell: 0 only when nobody can come, 5 only when everybody can. */
 export function heatStep(points: number, total: number): 0 | 1 | 2 | 3 | 4 | 5 {

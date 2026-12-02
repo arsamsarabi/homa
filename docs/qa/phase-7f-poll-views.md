@@ -45,7 +45,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 - [ ] A window shows a week grid in half hours over the daily hours, with **previous** and **next** week buttons. Each cell shows a count.
 - [ ] Your events appear as thin outlined blocks, read-only, and a failed load says "Couldn't load your events."
 - [ ] A times poll shows each slot as a block spanning its rows, with the colour dots along the top.
-- [ ] Clicking a block opens the same panel. For a slot the people who ranked it count as able to come.
+- [ ] Clicking a block opens the same panel. For a slot the people who ranked it count as able to come; people who answered but didn't rank it are under "Didn't pick this time", not "Not answered".
 - [ ] Arrow keys move between cells and Enter opens the panel.
 
 ## 5. People view
@@ -60,12 +60,11 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 
 ## 6. Selection across the tabs
 
-- [ ] On a trip or window poll, Best times has a **Show** button on every row. Its name reads "Show {time} in People and Calendar". **Pick** buttons are unchanged.
-- [ ] Pressing **Show** marks the button as pressed. Switching to People outlines that trip's columns across every row, and Calendar outlines its days.
+- [ ] Best times has a **Show** button on every row, in trip, window and times polls. Its name reads "Show {time} in People and Calendar". **Pick** buttons are unchanged.
+- [ ] Pressing **Show** marks the button as pressed. Switching to People outlines that trip's columns (or the slot's column) across every row, and Calendar outlines its days (or the slot's block).
 - [ ] A screen reader says "Showing {time}" when you press it, and "Selection cleared" when you press it again.
-- [ ] In People, an Everyone cell has a **Select {time}** button for the best candidate starting there. Pressing it outlines the columns, and Best times then shows that row's **Show** as pressed.
+- [ ] In People, an Everyone cell has a **Select {time}** button for the best candidate starting there, or for its slot in a times poll. Pressing it outlines the columns, and Best times then shows that row's **Show** as pressed.
 - [ ] Pressing the pressed button clears the outline everywhere.
-- [ ] Times polls have no **Show** column: their Everyone cells have no select button either. That is expected.
 - [ ] A guest sees **Show** too, and no **Pick**.
 - [ ] Reload clears the selection, and it is not in the address.
 

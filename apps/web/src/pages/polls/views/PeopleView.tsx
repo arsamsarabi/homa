@@ -1,32 +1,51 @@
 import { Button, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { IconChevronLeft } from '@tabler/icons-react';
-import { type JSX, useMemo, useState } from 'react';
+import { type JSX, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCalendarLocale } from '@/hooks/locale';
-import type { GuestPoll, Poll, PollCandidate } from '@/schemas';
-import { type PeopleColumn, type PersonColor, paintDefOf, peopleColumns, pollHeat, slotLabel } from '@/services/polls';
+import type { GuestPoll, Poll } from '@/schemas';
+import {
+  type HeatCell,
+  type PeopleColumn,
+  type PersonColor,
+  type PollSelection,
+  paintDefOf,
+  peopleColumns,
+  selects,
+  slotLabel,
+} from '@/services/polls';
 import { EveryoneCell, PersonCell } from './PeopleCells';
 import classes from './views.module.css';
 
 export type PeopleViewProps = {
   poll: Poll | GuestPoll;
+  /** `pollHeat(poll)`, worked out once for both views. */
+  heat: { cells: HeatCell[]; total: number };
   /** The viewer's zone: slot polls read in it; trips and windows read in the poll's zone. */
   tz: string;
   colors: Map<string, PersonColor>;
   /** The person highlighted from the legend. */
   highlight: string | null;
-  selected: PollCandidate | null;
-  onSelect: (c: PollCandidate | null) => void;
+  selected: PollSelection | null;
+  onSelect: (c: PollSelection | null) => void;
 };
 
 /** A Gantt of answers: a row per person (required first), an Everyone row for the overlap, windows zoomable by day. */
-export function PeopleView({ poll, tz, colors, highlight, selected, onSelect }: PeopleViewProps): JSX.Element {
+export function PeopleView({ poll, heat, tz, colors, highlight, selected, onSelect }: PeopleViewProps): JSX.Element {
   const { t } = useTranslation();
   const { locale } = useCalendarLocale();
   const def = useMemo(() => paintDefOf(poll), [poll]);
-  const heat = useMemo(() => pollHeat(poll as Poll), [poll]);
   // A window's wall day (ms) shown as half hours, or null for all days.
   const [zoom, setZoom] = useState<number | null>(null);
+  // Focus follows the zoom: to Back when zoomed in, to the day's header button when back out.
+  const back = useRef<HTMLButtonElement>(null);
+  const table = useRef<HTMLTableElement>(null);
+  const zoomedFrom = useRef<number | null>(null);
+  useEffect(() => {
+    if (zoom !== null) back.current?.focus();
+    else if (zoomedFrom.current !== null)
+      table.current?.querySelector<HTMLElement>(`[data-day="${zoomedFrom.current}"]`)?.focus();
+  }, [zoom]);
   const cols = useMemo(() => peopleColumns(poll as Poll, heat.cells, tz, zoom), [poll, heat, tz, zoom]);
   const rows = useMemo(
     () => [...poll.participants.filter((p) => p.required), ...poll.participants.filter((p) => !p.required)],
@@ -50,17 +69,23 @@ export function PeopleView({ poll, tz, colors, highlight, selected, onSelect }: 
       : zoom !== null
         ? timeFmt.format(c.at)
         : shortDay.format(c.day);
-  const sel = selected ? [Date.parse(selected.start), Date.parse(selected.end)] : null;
-  const covered = (c: PeopleColumn): boolean => !!sel && c.at < (sel[1] as number) && c.end > (sel[0] as number);
+  const covered = (c: PeopleColumn): boolean => selects(selected, c.at, c.end, c.cells[0]?.slotId ?? null);
+  // Once per column, not once per person.
+  const whens = cols.map(when);
 
   return (
     <div className={classes.peopleView} data-highlight={highlight ?? ''}>
       {zoom !== null && (
         <Button
+          ref={back}
           variant="subtle"
           size="compact-sm"
+          className={classes.touch}
           leftSection={<IconChevronLeft size={16} aria-hidden className={classes.chevron} />}
-          onClick={(): void => setZoom(null)}
+          onClick={(): void => {
+            zoomedFrom.current = zoom;
+            setZoom(null);
+          }}
         >
           {t('polls.views.allDays')}
         </Button>
@@ -71,16 +96,17 @@ export function PeopleView({ poll, tz, colors, highlight, selected, onSelect }: 
         tabIndex={0}
         aria-label={t('polls.views.peopleTable')}
       >
-        <table className={classes.peopleTable}>
+        <table ref={table} className={classes.peopleTable}>
           <thead>
             <tr>
               <td className={classes.nameCol} />
-              {cols.map((c) => (
+              {cols.map((c, i) => (
                 <th key={c.at} scope="col" className={classes.pHead} data-selected={covered(c) || undefined}>
                   {byDay ? (
                     <UnstyledButton
                       className={classes.dayBtn}
-                      aria-label={t('polls.views.zoomDay', { date: when(c) })}
+                      data-day={c.day.getTime()}
+                      aria-label={t('polls.views.zoomDay', { date: whens[i] })}
                       onClick={(): void => setZoom(c.day.getTime())}
                     >
                       {head(c)}
@@ -97,12 +123,12 @@ export function PeopleView({ poll, tz, colors, highlight, selected, onSelect }: 
               <th scope="row" className={classes.name}>
                 {t('polls.views.everyone')}
               </th>
-              {cols.map((c) => (
+              {cols.map((c, i) => (
                 <EveryoneCell
                   key={c.at}
                   poll={poll}
                   col={c}
-                  when={when(c)}
+                  when={whens[i] as string}
                   total={heat.total}
                   selected={selected}
                   covered={covered(c)}
@@ -134,14 +160,15 @@ export function PeopleView({ poll, tz, colors, highlight, selected, onSelect }: 
                       </>
                     )}
                   </th>
-                  {cols.map((c) => (
+                  {cols.map((c, i) => (
                     <PersonCell
                       key={c.at}
                       poll={poll}
                       pid={p.id}
                       name={name}
+                      responded={p.responded}
                       col={c}
-                      when={when(c)}
+                      when={whens[i] as string}
                       day={byDay}
                       selected={covered(c)}
                     />

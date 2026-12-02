@@ -1,10 +1,11 @@
 import { Button, CloseButton, Drawer, Group, Paper, Stack, Text } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
-import { type JSX, type KeyboardEvent, useId } from 'react';
+import { useMediaQuery, useReducedMotion } from '@mantine/hooks';
+import { type JSX, type KeyboardEvent, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FinalizePick } from '@/hooks/polls';
 import type { GuestPoll, Poll, PollCandidate } from '@/schemas';
-import { candidateLabel, candidatesAt, type HeatCell, type PersonColor } from '@/services/polls';
+import { candidateLabel, candidatesAt, type HeatCell, type PersonColor, type PollSelection } from '@/services/polls';
+import { useAnnouncer } from '@/stores';
 import classes from './views.module.css';
 
 export type CellPanelProps = {
@@ -13,19 +14,20 @@ export type CellPanelProps = {
   /** The cell's date (and time), as its gridcell reads. */
   title: string;
   colors: Map<string, PersonColor>;
-  selected: PollCandidate | null;
-  onSelect: (c: PollCandidate | null) => void;
+  selected: PollSelection | null;
+  onSelect: (c: PollSelection | null) => void;
   onPick?: (pick: FinalizePick) => void;
   onClose: () => void;
 };
-
-const GROUPS = ['free', 'maybe', 'cannot', 'unknown'] as const;
 
 /** Who can come in a calendar cell, the best candidates that include it and Pick: a side panel, a bottom sheet on phones. */
 export function CellPanel(props: CellPanelProps): JSX.Element {
   const { poll, cell, title, colors, selected, onSelect, onPick, onClose } = props;
   const { t, i18n } = useTranslation();
-  const phone = useMediaQuery('(max-width: 48em)');
+  const phone = useMediaQuery('(max-width: 48em)', undefined, { getInitialValueInEffect: false });
+  const still = useReducedMotion();
+  const announce = useAnnouncer((s) => s.announce);
+  const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
   const name = (pid: string): string => {
     const p = poll.participants.find((x) => x.id === pid);
@@ -34,17 +36,49 @@ export function CellPanel(props: CellPanelProps): JSX.Element {
   const painted = poll.mode !== 'slots';
   const best = painted ? candidatesAt(poll as Poll, cell.at) : [];
   const same = (c: PollCandidate): boolean => selected?.start === c.start && selected?.end === c.end;
+  // Slot polls: someone who answered but didn't rank this time hasn't left it unanswered.
+  const responded = new Set(poll.participants.filter((p) => p.responded).map((p) => p.id));
+  const groups: [string, string[]][] = painted
+    ? [
+        ['free', cell.free],
+        ['maybe', cell.maybe],
+        ['cannot', cell.cannot],
+        ['unknown', cell.unknown],
+      ]
+    : [
+        ['free', cell.free],
+        ['cannot', cell.cannot],
+        ['unpicked', cell.unknown.filter((x) => responded.has(x))],
+        ['unknown', cell.unknown.filter((x) => !responded.has(x))],
+      ];
+  // A phone sheet closes first, so the finalize modal never stacks on it.
+  const pick = (p: FinalizePick): void => {
+    if (phone) onClose();
+    onPick?.(p);
+  };
+  const summary = t('polls.views.canCome', {
+    date: title,
+    n: cell.free.length + cell.maybe.length,
+    total: poll.participants.length,
+  });
+
+  // Only when a cell opens, not when its answers refresh.
+  useEffect(() => {
+    if (phone) return;
+    heading.current?.focus();
+    announce(summary, { toast: false });
+  }, [cell.at, phone]);
 
   const body = (
     <Stack gap="sm">
-      {GROUPS.filter((g) => painted || g !== 'maybe').map((g) => (
+      {groups.map(([g, ids]) => (
         <div key={g}>
           <Text id={`${id}-${g}`} size="sm" fw={600}>
             {t(`polls.views.${g}`)}
           </Text>
           <ul className={classes.people} aria-labelledby={`${id}-${g}`}>
-            {cell[g].length ? (
-              cell[g].map((pid) => {
+            {ids.length ? (
+              ids.map((pid) => {
                 const c = colors.get(pid);
                 return (
                   <li key={pid} className={classes[`swatch-${c?.color ?? 'blue'}`]}>
@@ -75,6 +109,7 @@ export function CellPanel(props: CellPanelProps): JSX.Element {
                   <Button
                     variant={same(c) ? 'light' : 'subtle'}
                     size="compact-sm"
+                    className={classes.touch}
                     aria-pressed={same(c)}
                     onClick={(): void => onSelect(same(c) ? null : c)}
                   >
@@ -84,8 +119,9 @@ export function CellPanel(props: CellPanelProps): JSX.Element {
                     <Button
                       size="compact-sm"
                       variant="default"
+                      className={classes.touch}
                       aria-label={t('polls.pickLabel', { time: label })}
-                      onClick={(): void => onPick({ start: c.start, nights: c.nights ?? undefined })}
+                      onClick={(): void => pick({ start: c.start, nights: c.nights ?? undefined })}
                     >
                       {t('polls.candidates.pick')}
                     </Button>
@@ -100,7 +136,7 @@ export function CellPanel(props: CellPanelProps): JSX.Element {
         <Button
           variant="default"
           aria-label={t('polls.pickLabel', { time: title })}
-          onClick={(): void => onPick({ slotId: cell.slotId as string })}
+          onClick={(): void => pick({ slotId: cell.slotId as string })}
         >
           {t('polls.candidates.pick')}
         </Button>
@@ -115,7 +151,8 @@ export function CellPanel(props: CellPanelProps): JSX.Element {
         position="bottom"
         onClose={onClose}
         title={title}
-        closeButtonProps={{ 'aria-label': t('polls.views.close') }}
+        closeButtonProps={{ 'aria-label': t('polls.views.close'), className: classes.touch }}
+        transitionProps={still ? { duration: 0 } : undefined}
       >
         {body}
       </Drawer>
@@ -132,10 +169,10 @@ export function CellPanel(props: CellPanelProps): JSX.Element {
       }}
     >
       <Group justify="space-between" wrap="nowrap" mb="xs">
-        <Text id={id} fw={600}>
+        <Text component="h3" id={id} ref={heading} tabIndex={-1} fw={600} m={0}>
           {title}
         </Text>
-        <CloseButton aria-label={t('polls.views.close')} onClick={onClose} />
+        <CloseButton aria-label={t('polls.views.close')} className={classes.touch} onClick={onClose} />
       </Group>
       {body}
     </Paper>

@@ -236,3 +236,45 @@ test('people columns: a day per window column, or its half hours when zoomed', (
   });
   expect(peopleColumns(trip, pollHeat(trip).cells, 'UTC', null)).toHaveLength(3);
 });
+
+test('painted heat: every cell, in full, for several people', () => {
+  const h = pollHeat(
+    mk({
+      mode: 'window',
+      window: { from: '2031-08-08', to: '2031-08-08' },
+      day: { from: 600, to: 690 },
+      marks: [
+        { participantId: 'a', levels: 'fmc' },
+        { participantId: 'b', levels: 'f-m' },
+      ],
+    }),
+  );
+  const at = Date.parse('2031-08-08T10:00:00Z');
+  const half = 30 * 60_000;
+  expect(h).toEqual({
+    total: 3,
+    cells: [
+      { at, end: at + half, slotId: null, free: ['a', 'b'], maybe: [], cannot: [], unknown: ['org'], points: 2 },
+      {
+        at: at + half,
+        end: at + 2 * half,
+        slotId: null,
+        free: [],
+        maybe: ['a'],
+        cannot: [],
+        unknown: ['org', 'b'],
+        points: 0.5,
+      },
+      {
+        at: at + 2 * half,
+        end: at + 3 * half,
+        slotId: null,
+        free: [],
+        maybe: ['b'],
+        cannot: ['a'],
+        unknown: ['org'],
+        points: 0.5,
+      },
+    ],
+  });
+});

@@ -42,7 +42,7 @@ export function paintDefOf(poll: Poll | GuestPoll): PaintDef | null {
   };
 }
 
-const LEVEL_OF: Readonly<Record<string, Level>> = { f: 'free', m: 'maybe', c: 'cannot' };
+export const LEVEL_OF: Readonly<Record<string, Level>> = { f: 'free', m: 'maybe', c: 'cannot' };
 
 /** A person's marks from their `levels` string: one char per cell of `def`, in order. */
 export function marksOf(def: PaintDef, levels: string): Map<number, Level> {
@@ -55,7 +55,11 @@ export function marksOf(def: PaintDef, levels: string): Map<number, Level> {
 }
 
 /** A trip candidate by its days in the poll's zone, or a window candidate as a time in `tz`. */
-export function candidateLabel(poll: Poll | GuestPoll, c: PollCandidate, lang: string): string {
+export function candidateLabel(
+  poll: Poll | GuestPoll,
+  c: Pick<PollCandidate, 'start' | 'end'> & { nights?: number | null },
+  lang: string,
+): string {
   return poll.mode === 'trip'
     ? tripLabel(c.start, c.end, c.nights ?? 0, calendarLocale(lang).locale, poll.tz)
     : slotLabel(c.start, c.end, lang, poll.tz);

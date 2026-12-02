@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useOccurrences } from '@/hooks/calendar';
 import { useCalendarLocale } from '@/hooks/locale';
 import type { FinalizePick } from '@/hooks/polls';
-import type { GuestPoll, Poll, PollCandidate } from '@/schemas';
+import type { GuestPoll, Poll } from '@/schemas';
 import { addDays, DAY, daysBetween, startOfDay, startOfWeek } from '@/services/dates';
 import {
   type CalendarSpot,
@@ -13,9 +13,11 @@ import {
   eventsIn,
   type HeatCell,
   heatStep,
+  levelIn,
   type PersonColor,
+  type PollSelection,
   paintDefOf,
-  pollHeat,
+  selects,
   slotLabel,
   tripMonths,
   weekColumn,
@@ -26,6 +28,8 @@ import classes from './views.module.css';
 
 export type CalendarViewProps = {
   poll: Poll | GuestPoll;
+  /** `pollHeat(poll)`, worked out once for both views. */
+  heat: { cells: HeatCell[]; total: number };
   /** The viewer's zone: slot polls read in it; trips and windows read in the poll's zone. */
   tz: string;
   /** The guest page: no "your events" layer. */
@@ -33,8 +37,8 @@ export type CalendarViewProps = {
   colors: Map<string, PersonColor>;
   /** The person highlighted from the legend. */
   highlight: string | null;
-  selected: PollCandidate | null;
-  onSelect: (c: PollCandidate | null) => void;
+  selected: PollSelection | null;
+  onSelect: (c: PollSelection | null) => void;
   onPick?: (pick: FinalizePick) => void;
 };
 
@@ -43,11 +47,10 @@ const key = (day: number, minute: number): string => `${day}:${minute}`;
 
 /** A heatmap of how many can come: a month grid for trips, a week of half hours for windows and times. */
 export function CalendarView(props: CalendarViewProps): JSX.Element {
-  const { poll, tz, guest, colors, highlight, selected, onSelect, onPick } = props;
+  const { poll, heat, tz, guest, colors, highlight, selected, onSelect, onPick } = props;
   const { t, i18n } = useTranslation();
   const { locale, weekStart } = useCalendarLocale();
   const def = useMemo(() => paintDefOf(poll), [poll]);
-  const heat = useMemo(() => pollHeat(poll as Poll), [poll]);
   const spots = useMemo(() => calendarSpots(poll as Poll, heat.cells, tz), [poll, heat, tz]);
   const byKey = useMemo(() => new Map(spots.map((s) => [key(s.day.getTime(), s.minute), s])), [spots]);
   const zone = def?.tz ?? tz;
@@ -59,7 +62,9 @@ export function CalendarView(props: CalendarViewProps): JSX.Element {
   const span = daysBetween(start, last) + 1;
   const [page, setPage] = useState(0);
   const [focus, setFocus] = useState(spots[0]?.cell.at ?? 0);
-  const [open, setOpen] = useState<HeatCell | null>(null);
+  // The open cell by its start, looked up in the current heat so fresh answers show.
+  const [openAt, setOpenAt] = useState<number | null>(null);
+  const open = openAt === null ? null : (heat.cells.find((c) => c.at === openAt) ?? null);
   const root = useRef<HTMLDivElement>(null);
   const keyed = useRef(false);
 
@@ -86,6 +91,16 @@ export function CalendarView(props: CalendarViewProps): JSX.Element {
     keyed.current = false;
     root.current?.querySelector<HTMLElement>(`[data-at="${focus}"]`)?.focus();
   }, [focus]);
+
+  // Back to the cell, or to the grid's tabbable cell when paging moved it away.
+  const close = (): void => {
+    const at = openAt;
+    setOpenAt(null);
+    (
+      root.current?.querySelector<HTMLElement>(`[data-at="${at}"]`) ??
+      root.current?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+    )?.focus();
+  };
 
   const move = (s: CalendarSpot, k: string): void => {
     const x = (k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0) * (i18n.dir() === 'rtl' ? -1 : 1);
@@ -114,14 +129,13 @@ export function CalendarView(props: CalendarViewProps): JSX.Element {
       : trip
         ? dayFmt.format(c.at)
         : `${dayFmt.format(c.at)} ${timeFmt.format(c.at)}`;
-  const sel = selected ? [Date.parse(selected.start), Date.parse(selected.end)] : null;
   const tabbable = shown.some((s) => s.cell.at === focus) ? focus : shown[0]?.cell.at;
   const name = (pid: string): string => poll.participants.find((p) => p.id === pid)?.name ?? '';
 
   const cell = (s: CalendarSpot): JSX.Element => {
     const c = s.cell;
     // In the legend's order, so the same person's dot sits in the same place in every cell.
-    const who = poll.participants.map((p) => p.id).filter((id) => c.free.includes(id) || c.maybe.includes(id));
+    const who = poll.participants.map((p) => p.id).filter((id) => ['free', 'maybe'].includes(levelIn(c, id)));
     const n = who.length;
     const events = eventsIn(mine.data ?? [], s, trip, zone);
     // Name a timed event where it starts, or in the top row when it started earlier.
@@ -135,17 +149,18 @@ export function CalendarView(props: CalendarViewProps): JSX.Element {
         className={classes.heat}
         data-at={c.at}
         data-step={heatStep(c.points, heat.total)}
-        data-selected={(sel && c.at >= (sel[0] as number) && c.at < (sel[1] as number)) || undefined}
+        data-selected={selects(selected, c.at, c.end, c.slotId) || undefined}
         data-mine={events.length > 0 || undefined}
         aria-label={
           events.length ? `${base}. ${t('polls.views.yours', { list: events.map((o) => o.summary).join(', ') })}` : base
         }
         tabIndex={c.at === tabbable ? 0 : -1}
         onFocus={(): void => setFocus(c.at)}
-        onClick={(): void => setOpen(c)}
+        onClick={(): void => setOpenAt(c.at)}
         onKeyDown={(e: KeyboardEvent<HTMLTableCellElement>): void => {
           if (e.key.startsWith('Arrow')) move(s, e.key);
-          else if (e.key === 'Enter' || e.key === ' ') setOpen(c);
+          else if (e.key === 'Enter' || e.key === ' ') setOpenAt(c.at);
+          else if (e.key === 'Escape' && open) close();
           else return;
           e.preventDefault();
         }}
@@ -164,7 +179,7 @@ export function CalendarView(props: CalendarViewProps): JSX.Element {
                 aria-label={pc?.initials}
                 title={name(pid)}
                 className={`${classes.dot} ${classes[`swatch-${pc?.color ?? 'blue'}`]}`}
-                data-maybe={c.maybe.includes(pid) || undefined}
+                data-maybe={levelIn(c, pid) === 'maybe' || undefined}
                 data-on={highlight === pid || undefined}
               />
             );
@@ -200,7 +215,7 @@ export function CalendarView(props: CalendarViewProps): JSX.Element {
           <span>{t('polls.views.heatMax', { total: heat.total })}</span>
         </div>
         {mine.data && mine.data.length > 0 && (
-          <Text size="xs" c="dimmed">
+          <Text size="xs" className={classes.muted}>
             {t('polls.views.yoursLegend')}
           </Text>
         )}
@@ -251,6 +266,7 @@ export function CalendarView(props: CalendarViewProps): JSX.Element {
               <Group justify="space-between">
                 <ActionIcon
                   variant="subtle"
+                  className={classes.touch}
                   aria-label={t('polls.prevWeek')}
                   disabled={page === 0}
                   onClick={(): void => setPage(page - 1)}
@@ -260,6 +276,7 @@ export function CalendarView(props: CalendarViewProps): JSX.Element {
                 <Text size="sm">{weekLabel}</Text>
                 <ActionIcon
                   variant="subtle"
+                  className={classes.touch}
                   aria-label={t('polls.nextWeek')}
                   disabled={(page + 1) * 7 >= span}
                   onClick={(): void => setPage(page + 1)}
@@ -310,11 +327,7 @@ export function CalendarView(props: CalendarViewProps): JSX.Element {
           selected={selected}
           onSelect={onSelect}
           onPick={onPick}
-          onClose={(): void => {
-            const at = open.at;
-            setOpen(null);
-            root.current?.querySelector<HTMLElement>(`[data-at="${at}"]`)?.focus();
-          }}
+          onClose={close}
         />
       )}
     </div>

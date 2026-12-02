@@ -6,7 +6,7 @@ import type { FinalizePick } from '@/hooks/polls';
 import { CandidateResults } from '@/pages/polls/CandidateResults';
 import { PollResults } from '@/pages/polls/PollResults';
 import { type GuestPoll, POLL_VIEWS, type Poll, type PollCandidate, type PollView } from '@/schemas';
-import { candidateLabel, personColors } from '@/services/polls';
+import { candidateLabel, type PollSelection, personColors, pollHeat, slotLabel } from '@/services/polls';
 import { useAnnouncer } from '@/stores';
 import { CalendarView } from './CalendarView';
 import { PeopleView } from './PeopleView';
@@ -29,19 +29,20 @@ export function PollViews({ poll, tz, view, guest, onPick }: PollViewsProps): JS
   const announce = useAnnouncer((s) => s.announce);
   const navigate = useNavigate();
   const colors = useMemo(() => personColors(poll as Poll), [poll]);
+  const heat = useMemo(() => pollHeat(poll as Poll), [poll]);
   const [pinned, setPinned] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const highlight = hover ?? pinned;
-  // The candidate outlined in Calendar and People.
-  const [selected, setSelected] = useState<PollCandidate | null>(null);
-  const select = (c: PollCandidate | null): void => {
+  // The candidate or slot outlined in Calendar and People.
+  const [selected, setSelected] = useState<PollSelection | null>(null);
+  const select = (c: PollSelection | null): void => {
     setSelected(c);
-    announce(
-      c ? t('polls.views.showing', { time: candidateLabel(poll, c, i18n.language) }) : t('polls.views.cleared'),
-      {
-        toast: false,
-      },
-    );
+    const time = !c
+      ? ''
+      : c.slotId
+        ? slotLabel(c.start, c.end, i18n.language, tz)
+        : candidateLabel(poll, c, i18n.language);
+    announce(c ? t('polls.views.showing', { time }) : t('polls.views.cleared'), { toast: false });
   };
   const pick = (next: PollView): void =>
     void navigate({ to: '.', search: (prev: object) => ({ ...prev, view: next }), replace: true });
@@ -66,7 +67,13 @@ export function PollViews({ poll, tz, view, guest, onPick }: PollViewsProps): JS
       )}
       <Tabs.Panel value="best">
         {poll.mode === 'slots' ? (
-          <PollResults poll={poll} tz={tz} onPick={onPick ? (slotId: string): void => onPick({ slotId }) : undefined} />
+          <PollResults
+            poll={poll}
+            tz={tz}
+            selected={selected}
+            onSelect={select}
+            onPick={onPick ? (slotId: string): void => onPick({ slotId }) : undefined}
+          />
         ) : (
           <CandidateResults
             poll={poll}
@@ -81,6 +88,7 @@ export function PollViews({ poll, tz, view, guest, onPick }: PollViewsProps): JS
       <Tabs.Panel value="calendar" pt="sm">
         <CalendarView
           poll={poll}
+          heat={heat}
           tz={tz}
           guest={guest}
           colors={colors}
@@ -91,7 +99,15 @@ export function PollViews({ poll, tz, view, guest, onPick }: PollViewsProps): JS
         />
       </Tabs.Panel>
       <Tabs.Panel value="people" pt="sm">
-        <PeopleView poll={poll} tz={tz} colors={colors} highlight={highlight} selected={selected} onSelect={select} />
+        <PeopleView
+          poll={poll}
+          heat={heat}
+          tz={tz}
+          colors={colors}
+          highlight={highlight}
+          selected={selected}
+          onSelect={select}
+        />
       </Tabs.Panel>
     </Tabs>
   );

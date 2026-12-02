@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import '@/lib/i18n';
 import type { Poll, PollCandidate } from '@/schemas';
-import { personColors } from '@/services/polls';
+import { type PollSelection, personColors, pollHeat } from '@/services/polls';
 import { theme } from '@/styles';
 import { PeopleView } from './PeopleView';
 
@@ -80,7 +80,12 @@ const windowPoll: Poll = {
 const slotPoll: Poll = {
   ...trip,
   mode: 'slots',
-  participants: people.slice(0, 2),
+  // Ada hasn't answered; Cy answered but didn't rank either time.
+  participants: [
+    { ...person('p0', 'Ada Lovelace'), responded: false },
+    person('p1', 'Bob Stone', true),
+    person('p2', 'Cy Young'),
+  ],
   window: null,
   trip: null,
   durationMinutes: 90,
@@ -95,15 +100,16 @@ const slotPoll: Poll = {
 
 const show = (
   poll: Poll,
-  { selected = null, highlight = null }: { selected?: PollCandidate | null; highlight?: string | null } = {},
+  { selected = null, highlight = null }: { selected?: PollSelection | null; highlight?: string | null } = {},
 ): ReturnType<typeof mock> => {
-  const onSelect = mock((_: PollCandidate | null) => {});
+  const onSelect = mock((_: PollSelection | null) => {});
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <MantineProvider theme={theme}>
       <QueryClientProvider client={client}>
         <PeopleView
           poll={poll}
+          heat={pollHeat(poll)}
           tz="Europe/London"
           colors={personColors(poll)}
           highlight={highlight}
@@ -180,6 +186,19 @@ describe('PeopleView', () => {
     expect(s1.textContent).toBe('1');
     expect(cell("Bob Stone, Sat 2 Aug, 19:00 – 20:30: Can't").textContent).toBe("Can't");
     expect(cell('Ada Lovelace, Fri 1 Aug, 19:00 – 20:30: Not answered').textContent).toBe('');
+    expect(cell("Cy Young, Fri 1 Aug, 19:00 – 20:30: Didn't pick this time").textContent).toBe('');
+  });
+
+  test('a time poll: an Everyone cell selects its slot, and the selected slot is outlined', () => {
+    const onSelect = show(slotPoll);
+    fireEvent.click(screen.getByRole('button', { name: 'Select Fri 1 Aug, 19:00 – 20:30' }));
+    expect(onSelect).toHaveBeenCalledWith({ start: '2031-08-01T18:00:00Z', end: '2031-08-01T19:30:00Z', slotId: 's1' });
+    again(slotPoll, { selected: { start: '2031-08-01T18:00:00Z', end: '2031-08-01T19:30:00Z', slotId: 's1' } });
+    expect(cell(/^Bob Stone, Fri 1 Aug/).getAttribute('data-selected')).toBe('true');
+    expect(cell(/^Bob Stone, Sat 2 Aug/).getAttribute('data-selected')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Select Fri 1 Aug, 19:00 – 20:30' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
   });
 
   test('a window: day columns with a stacked bar, zooming into half hours and back', () => {
@@ -189,15 +208,17 @@ describe('PeopleView', () => {
     expect(day.querySelectorAll('[data-level]')).toHaveLength(2);
     expect(cell('Fri 1 Aug: 1 of 2 can come')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Fri 1 Aug: show half hours' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Back to all days' }));
     expect(screen.getAllByRole('columnheader')).toHaveLength(2);
     expect(cell('Ada Lovelace, Fri 1 Aug 18:00: Free')).toBeTruthy();
     expect(cell('Ada Lovelace, Fri 1 Aug 18:30: Maybe')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back to all days' }));
     expect(cell(/^Ada Lovelace, Sat 2 Aug: /)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fri 1 Aug: show half hours' }));
   });
 });
 
-function again(poll: Poll): void {
+function again(poll: Poll, opts?: Parameters<typeof show>[1]): void {
   cleanup();
-  show(poll);
+  show(poll, opts);
 }

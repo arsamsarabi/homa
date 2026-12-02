@@ -3,15 +3,16 @@ import { IconStarFilled } from '@tabler/icons-react';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GuestPoll, Poll, PollCandidate, PollParticipant } from '@/schemas';
-import { candidateLabel } from '@/services/polls';
+import { candidateLabel, type PollSelection } from '@/services/polls';
+import classes from './views/views.module.css';
 
 export type CandidateResultsProps = {
   poll: Poll | GuestPoll;
   /** The organizer picks a trip or time from here; others just see the table. */
   onPick?: (c: PollCandidate) => void;
   /** The candidate outlined in People and Calendar; set with the Show buttons. */
-  selected?: PollCandidate | null;
-  onSelect?: (c: PollCandidate | null) => void;
+  selected?: PollSelection | null;
+  onSelect?: (c: PollSelection | null) => void;
 };
 
 const FIRST = 10;
@@ -38,7 +39,7 @@ export function CandidateResults({ poll, onPick, selected, onSelect }: Candidate
       {best ? (
         <Text>{t('polls.recommendedLine', { time: label(best) })}</Text>
       ) : (
-        <Text c="dimmed">{t('polls.noneEligible')}</Text>
+        <Text className={classes.muted}>{t('polls.noneEligible')}</Text>
       )}
       <Table.ScrollContainer minWidth={720}>
         <Table striped aria-label={t('polls.candidates.title')}>
@@ -56,7 +57,7 @@ export function CandidateResults({ poll, onPick, selected, onSelect }: Candidate
           </Table.Thead>
           <Table.Tbody>
             {shown.map((c) => (
-              <Table.Tr key={`${c.start}/${c.end}`} c={c.eligible ? undefined : 'dimmed'}>
+              <Table.Tr key={`${c.start}/${c.end}`} className={c.eligible ? undefined : classes.muted}>
                 <Table.Td>
                   {c === best && (
                     <>
@@ -87,6 +88,7 @@ export function CandidateResults({ poll, onPick, selected, onSelect }: Candidate
                     <Button
                       size="xs"
                       variant="default"
+                      className={classes.touch}
                       aria-pressed={selected?.start === c.start && selected?.end === c.end}
                       onClick={(): void => onSelect(selected?.start === c.start && selected?.end === c.end ? null : c)}
                       aria-label={t('polls.views.showRow', { time: label(c) })}

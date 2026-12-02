@@ -97,6 +97,34 @@ describe('poll views', () => {
     expect(again.getAttribute('aria-pressed')).toBe('false');
   });
 
+  test('Show on a time row outlines that slot in People', async () => {
+    const slots: Poll = {
+      ...poll,
+      answers: [{ participantId: 'pa', ranked: ['s1'], cannot: [] }],
+      results: [
+        {
+          slotId: 's1',
+          points: 1,
+          canMake: ['pa'],
+          cannot: [],
+          unranked: ['pb'],
+          eligible: false,
+          requiredCannot: [],
+          needed: 2,
+        },
+      ],
+    };
+    renderApp('/polls/p1', serve(slots));
+    const show = await screen.findByRole('button', { name: /^Show .* in People and Calendar$/ });
+    expect(show.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(show);
+    expect(show.getAttribute('aria-pressed')).toBe('true');
+    expect(useAnnouncer.getState().message).toMatch(/^Showing /);
+    fireEvent.click(screen.getByRole('tab', { name: 'People' }));
+    const cell = await screen.findByRole('cell', { name: /^Ada Lovelace, .*: Ranked 1$/ });
+    expect(cell.getAttribute('data-selected')).toBe('true');
+  });
+
   test('?view=calendar opens Calendar', async () => {
     renderApp('/polls/p1?view=calendar', serve(poll));
     const cal = await screen.findByRole('tab', { name: 'Calendar' });
