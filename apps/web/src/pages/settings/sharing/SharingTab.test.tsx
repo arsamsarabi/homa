@@ -16,6 +16,10 @@ function fake(opts: { grants?: unknown[]; followers?: unknown[] }) {
   const base = signedInWith(settings);
   const api = async (url: URL, req: Request): Promise<Response> => {
     if (url.pathname === '/api/people') return json(directory);
+    if (url.pathname === '/api/settings' && req.method === 'PATCH') {
+      calls.push({ method: 'PATCH', path: url.pathname, body: await req.json() });
+      return json({ ...settings, sharingPreset: 'read', showShortcutHints: true });
+    }
     if (url.pathname === '/api/person-grants' && req.method === 'GET') return json(opts.grants ?? []);
     if (url.pathname === '/api/followers' && req.method === 'GET') return json(opts.followers ?? []);
     if (/^\/api\/(person-grants|followers)\//.test(url.pathname)) {
@@ -34,6 +38,22 @@ function fake(opts: { grants?: unknown[]; followers?: unknown[] }) {
 }
 
 describe('sharing settings', () => {
+  test('holds the sharing default, and General no longer does', async () => {
+    const { api, calls } = fake({});
+    renderApp('/settings?tab=sharing', api);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Event details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save sharing default' }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({ method: 'PATCH', path: '/api/settings', body: { sharingPreset: 'read' } }),
+    );
+  });
+
+  test('General has no sharing default', async () => {
+    renderApp('/settings?tab=general', fake({}).api);
+    await screen.findByRole('button', { name: 'Save' });
+    expect(screen.queryByText('Sharing default')).toBeNull();
+  });
+
   test('adds a person with a level, changes a level and removes one', async () => {
     const { api, calls } = fake({ grants: [{ person: { id: 'u3', name: 'Carol' }, level: 'freebusy' }] });
     renderApp('/settings?tab=sharing', api);

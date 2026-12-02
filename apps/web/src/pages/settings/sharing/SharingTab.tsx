@@ -3,8 +3,9 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FollowersPanel } from './FollowersPanel';
 import { PersonLevelsPanel } from './PersonLevelsPanel';
+import { SharingPresetPanel } from './SharingPresetPanel';
 
-/** Settings → Sharing: a level per person, and who follows you. The default preset is in General. */
+/** Settings → Sharing: a level per person, and who follows you. */
 export function SharingTab(): JSX.Element {
   const { t } = useTranslation();
   return (
@@ -17,6 +18,7 @@ export function SharingTab(): JSX.Element {
           {t('sharing.tabHint')}
         </Text>
       </Stack>
+      <SharingPresetPanel />
       <PersonLevelsPanel />
       <FollowersPanel />
     </Stack>

@@ -835,6 +835,7 @@
   },
   "sharing": {
     "preset": "Sharing default",
+    "presetSave": "Save sharing default",
     "presetHint": "When a calendar has no default of its own, people you share with see this much.",
     "presetOption": {
       "private": "Only me (private)",

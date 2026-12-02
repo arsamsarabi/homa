@@ -1,6 +1,6 @@
 # Phase 7g: following a person's availability
 
-Status: approved, 2026-12-02. Builds on 6b (grants) and 6c (availability) in [phase-6-sharing.md](./phase-6-sharing.md).
+Status: built, 2026-12-02. Builds on 6b (grants) and 6c (availability) in [phase-6-sharing.md](./phase-6-sharing.md).
 
 Today, each calendar someone shares with you shows up in your views on its own. 7g lets you **follow a person**: everything of theirs you're allowed to see becomes one layer in Homa, and one private feed link you can subscribe to in another calendar app. It also adds a **per-person sharing level**, so you can show everything to one person and only free/busy to another, without setting it calendar by calendar.
 
@@ -81,6 +81,15 @@ Arsam chose 1 to 4 on 2026-12-02. The rest are calls made without him; any can b
   - The People section in the sidebar, follow and unfollow, the feed link dialog (copy link, make a new link).
   - Settings → Sharing: per-person levels and Who follows you.
 - **E2e (`@smoke`):** Bob shares free/busy. Ada follows Bob and sees Bob's layer, then makes a feed link and fetches it, and gets an `.ics` with a "Busy" event. Bob removes Ada as a follower, and the link returns 404.
+
+## Deviations from the spec
+
+Where the built UI differs from the text above:
+
+- **Follow lives in Settings → People** under **Follow someone**, and on the **Shared by {name}** cards in Settings → Calendars. There is no person card to put a button on.
+- **The "sidebar" is the Calendars filter** (the toolbar's **Calendars** button). The **People** group, toggles, **Get feed link** and **Unfollow** are there.
+- **"Busy" uses the instance default language**, not the follower's: a feed fetch has no signed-in user, so the title can't follow the follower's language.
+- **Settings → Sharing also holds the sharing default** (the preset), moved from General so all sharing controls sit in one tab. Setup still asks for it on its own step.
 
 ## Delivery
 
