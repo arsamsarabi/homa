@@ -4,10 +4,11 @@ import { type ChangeEvent, type FormEvent, type JSX, useEffect, useRef, useState
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api';
 import { QueryErrorAlert } from '@/components';
+import type { PaintMark } from '@/hooks/polls';
 import { useGuestMutations, useGuestPoll } from '@/hooks/polls';
-import { type BallotAnswer, BallotForm, PollResults } from '@/pages/polls';
+import { type BallotAnswer, BallotForm, CandidateResults, PaintBallot, PollResults } from '@/pages/polls';
 import type { GuestPoll } from '@/schemas';
-import { slotLabel } from '@/services/polls';
+import { finalLabel } from '@/services/polls';
 import { browserTimeZone } from '@/services/zones';
 import { GuestLayout } from './GuestLayout';
 
@@ -92,7 +93,8 @@ function GuestPollDetails({
   }, [focusTitle]);
   const m = useGuestMutations(token);
   const tz = browserTimeZone();
-  const final = poll.slots.find((s) => s.id === poll.finalSlotId);
+  const final = poll.status === 'finalized' ? finalLabel(poll, i18n.language, tz) : null;
+  const painted = poll.mode !== 'slots';
   const responded = poll.participants.find((x) => x.id === poll.me.participantId)?.responded ?? false;
   const save = (b: BallotAnswer): Promise<void> =>
     m.answer.mutateAsync({ ranked: b.ranked, cannot: b.cannot }).then(() => undefined);
@@ -106,17 +108,24 @@ function GuestPollDetails({
         {poll.location && <Text size="sm">{poll.location}</Text>}
         {poll.description && <Text size="sm">{poll.description}</Text>}
       </Stack>
-      {poll.status === 'open' && (
-        <BallotForm poll={poll} tz={tz} withHolds={false} saving={m.answer.isPending} onSave={save} />
-      )}
+      {poll.status === 'open' &&
+        (painted ? (
+          <PaintBallot
+            poll={poll}
+            saving={m.mark.isPending}
+            onSave={(marks: PaintMark[]): Promise<void> => m.mark.mutateAsync(marks).then(() => undefined)}
+          />
+        ) : (
+          <BallotForm poll={poll} tz={tz} withHolds={false} saving={m.answer.isPending} onSave={save} />
+        ))}
       {poll.status === 'closed' && <Text>{t('guestPoll.closed')}</Text>}
       {poll.status === 'cancelled' && <Text>{t('guestPoll.cancelled')}</Text>}
-      {poll.status === 'finalized' && final && (
+      {final && (
         <Stack gap="xs">
           <Text>
             {t('guestPoll.setFor', {
               title: poll.title,
-              when: slotLabel(final.start, final.end, i18n.language, tz),
+              when: final,
             })}
           </Text>
           <Anchor href={`/api/guest/polls/${encodeURIComponent(token)}/event.ics`}>
@@ -124,7 +133,7 @@ function GuestPollDetails({
           </Anchor>
         </Stack>
       )}
-      {poll.status !== 'draft' && <PollResults poll={poll} tz={tz} />}
+      {poll.status !== 'draft' && (painted ? <CandidateResults poll={poll} /> : <PollResults poll={poll} tz={tz} />)}
       {responded && poll.guest.canRegister && (
         <Paper withBorder p="md">
           <Stack gap="sm" align="flex-start">

@@ -18,7 +18,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import type { Executor } from '../client';
-import { pollAnswers, pollEvents, pollParticipants, pollSlots, polls, users } from '../schema';
+import { pollAnswers, pollEvents, pollMarks, pollParticipants, pollSlots, polls, users } from '../schema';
 
 export type PollRow = typeof polls.$inferSelect;
 export type NewPoll = typeof polls.$inferInsert;
@@ -26,6 +26,7 @@ export type PollColumns = Partial<Omit<NewPoll, 'id' | 'organizerUserId' | 'crea
 export type PollSlotRow = typeof pollSlots.$inferSelect;
 export type PollParticipantRow = typeof pollParticipants.$inferSelect & { name: string; email: string | null };
 export type PollAnswerRow = typeof pollAnswers.$inferSelect;
+export type PollMarkRow = typeof pollMarks.$inferSelect;
 export type PollEventRow = typeof pollEvents.$inferSelect;
 
 export async function insertPoll(db: Executor, values: NewPoll): Promise<PollRow> {
@@ -292,6 +293,28 @@ export async function replaceAnswers(
     .update(pollParticipants)
     .set({ respondedAt: now, holds: answer.holds })
     .where(eq(pollParticipants.id, participantId));
+}
+
+export const listMarks = (db: Executor, pollIds: readonly string[]): Promise<PollMarkRow[]> =>
+  pollIds.length
+    ? db
+        .select({ participantId: pollMarks.participantId, at: pollMarks.at, level: pollMarks.level })
+        .from(pollMarks)
+        .innerJoin(pollParticipants, eq(pollParticipants.id, pollMarks.participantId))
+        .where(inArray(pollParticipants.pollId, [...pollIds]))
+        .orderBy(pollMarks.at)
+    : Promise.resolve([]);
+
+/** Replaces a participant's marks and stamps them as answered. */
+export async function replaceMarks(
+  db: Executor,
+  participantId: string,
+  marks: readonly { at: Date; level: PollMarkRow['level'] }[],
+  now: Date,
+): Promise<void> {
+  await db.delete(pollMarks).where(eq(pollMarks.participantId, participantId));
+  if (marks.length) await db.insert(pollMarks).values(marks.map((m) => ({ participantId, ...m })));
+  await db.update(pollParticipants).set({ respondedAt: now }).where(eq(pollParticipants.id, participantId));
 }
 
 /** Open polls whose deadline has passed. */

@@ -34,6 +34,31 @@ export const PollResultSchema = z.object({
 });
 export type PollResult = z.infer<typeof PollResultSchema>;
 
+/** A trip or start time on a painted poll, with who's free, maybe, can't or hasn't said. */
+export const PollCandidateSchema = z.object({
+  start: isoDateTime,
+  end: isoDateTime,
+  nights: z.number().int().nullable(),
+  points: z.number(),
+  free: z.array(z.string()),
+  maybe: z.array(z.string()),
+  cannot: z.array(z.string()),
+  unknown: z.array(z.string()),
+  eligible: z.boolean(),
+  requiredCannot: z.array(z.string()),
+  needed: z.number().int(),
+});
+export type PollCandidate = z.infer<typeof PollCandidateSchema>;
+
+export const POLL_MODES = ['slots', 'trip', 'window'] as const;
+export type PollMode = (typeof POLL_MODES)[number];
+const PollTripSchema = z.object({
+  minNights: z.number().int(),
+  maxNights: z.number().int(),
+  startDays: z.number().int().nullable(),
+  weekend: z.boolean(),
+});
+
 export const PollSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -42,16 +67,25 @@ export const PollSchema = z.object({
   durationMinutes: z.number().int(),
   tz: z.string(),
   status: z.enum(POLL_STATUSES),
+  mode: z.enum(POLL_MODES),
+  window: z.object({ from: z.string(), to: z.string() }).nullable(),
+  trip: PollTripSchema.nullable(),
+  day: z.object({ from: z.number().int(), to: z.number().int() }).nullable(),
   deadline: isoDateTime.nullable(),
   quorum: z.number().int().nullable(),
   holds: z.boolean(),
   calendarId: z.string().nullable(),
   finalSlotId: z.string().nullable(),
+  finalStart: isoDateTime.nullable(),
+  finalEnd: isoDateTime.nullable(),
   organizer: Person,
   slots: z.array(PollSlotSchema),
   participants: z.array(PollParticipantSchema),
   answers: z.array(z.object({ participantId: z.string(), ranked: z.array(z.string()), cannot: z.array(z.string()) })),
   results: z.array(PollResultSchema),
+  /** One char per paint cell in order: f free, m maybe, c can't, - unknown. */
+  marks: z.array(z.object({ participantId: z.string(), levels: z.string() })),
+  candidates: z.array(PollCandidateSchema),
   busy: z.array(z.object({ participantId: z.string(), slotIds: z.array(z.string()) })).nullable(),
   me: z.object({ participantId: z.string().nullable(), organizer: z.boolean() }),
   createdAt: isoDateTime,
@@ -85,6 +119,8 @@ export const PollSummarySchema = z.object({
   meResponded: z.boolean(),
   organizing: z.boolean(),
   finalStart: isoDateTime.nullable(),
+  finalEnd: isoDateTime.nullable(),
+  mode: z.enum(POLL_MODES),
 });
 export type PollSummary = z.infer<typeof PollSummarySchema>;
 export const PollSummaryListSchema = z.array(PollSummarySchema);

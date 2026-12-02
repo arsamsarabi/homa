@@ -2,10 +2,18 @@
 import type { repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
 import type { GuestPollView } from './guests-service';
+import { modeFields } from './painted-service';
 import type { PollSummaryView, PollView } from './polls-service';
 import type { GuestPoll, Hold, Poll, PollSummary } from './schemas';
 
+const LETTER = { free: 'f', maybe: 'm', cannot: 'c', unknown: '-' } as const;
+
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
+
+const modeOut = (p: repo.PollRow): { mode: repo.PollRow['mode'] } & ReturnType<typeof modeFields> => ({
+  mode: p.mode,
+  ...modeFields(p),
+});
 
 export const pollOut = (v: PollView): z.infer<typeof Poll> => ({
   id: v.poll.id,
@@ -20,6 +28,9 @@ export const pollOut = (v: PollView): z.infer<typeof Poll> => ({
   holds: v.poll.holds,
   calendarId: v.me.organizer ? v.poll.calendarId : null,
   finalSlotId: v.poll.finalSlotId,
+  ...modeOut(v.poll),
+  finalStart: iso(v.poll.finalStart),
+  finalEnd: iso(v.poll.finalEnd),
   organizer: { id: v.poll.organizerUserId, name: v.organizerName },
   slots: v.slots.map((s) => ({ id: s.id, start: s.startAt.toISOString(), end: s.endAt.toISOString() })),
   participants: v.participants.map((x) => ({
@@ -43,6 +54,23 @@ export const pollOut = (v: PollView): z.infer<typeof Poll> => ({
     requiredCannot: r.reason && 'requiredCannot' in r.reason ? r.reason.requiredCannot : [],
     needed: v.needed,
   })),
+  marks: v.participants.map((x) => {
+    const mine = v.marks.get(x.id);
+    return { participantId: x.id, levels: v.cells.map((c) => LETTER[mine?.get(c.getTime()) ?? 'unknown']).join('') };
+  }),
+  candidates: v.candidates.map((c) => ({
+    start: c.start.toISOString(),
+    end: c.end.toISOString(),
+    nights: c.nights,
+    points: c.points,
+    free: c.free,
+    maybe: c.maybe,
+    cannot: c.cannot,
+    unknown: c.unknown,
+    eligible: c.eligible,
+    requiredCannot: c.reason && 'requiredCannot' in c.reason ? c.reason.requiredCannot : [],
+    needed: v.needed,
+  })),
   busy: v.busy,
   me: v.me,
   createdAt: v.poll.createdAt.toISOString(),
@@ -60,6 +88,8 @@ export const pollSummaryOut = (v: PollSummaryView, userId: string): z.infer<type
   meResponded: v.meResponded,
   organizing: v.poll.organizerUserId === userId,
   finalStart: iso(v.finalStart),
+  finalEnd: iso(v.poll.finalEnd),
+  mode: v.poll.mode,
 });
 
 export const holdOut = (h: repo.HoldRow): z.infer<typeof Hold> => ({

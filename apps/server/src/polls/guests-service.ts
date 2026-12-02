@@ -7,6 +7,7 @@ import { getInstanceSettings } from '@/instance/instance-service';
 import { log } from '@/log';
 import { INVITE_OTHER_EMAIL, INVITE_UNUSABLE, mayInvite } from '@/people/invites-service';
 import type { GuestLinks } from './guest-links';
+import { comingFor } from './painted-service';
 import { pollIcs } from './poll-ics';
 import {
   buildView,
@@ -15,8 +16,9 @@ import {
   organizerName,
   type PollMail,
   type PollView,
+  storeMarks,
 } from './polls-service';
-import type { GuestAnswerInput, JoinInput } from './schemas';
+import type { GuestAnswerInput, JoinInput, MarksInput } from './schemas';
 
 const DAY_MS = 86_400_000;
 /** A personal link stops working this long after its poll is finalized or cancelled. */
@@ -90,8 +92,26 @@ export async function answerAsGuest(
     const p = await repo.lockPoll(tx, guest.pollId);
     if (!p) throw new NotFoundError();
     if (p.status !== 'open') throw new ValidationError('Answers are closed');
+    if (p.mode !== 'slots') throw new ValidationError('This poll is painted, not ranked');
     const slotIds = new Set((await repo.listSlots(tx, [p.id])).map((s) => s.id));
     await repo.replaceAnswers(tx, guest.id, { ...cleanBallot(a.ranked, a.cannot, slotIds), holds: false }, now);
+  });
+  return guestPoll(db, links, token, now);
+}
+
+/** Replaces the guest's marks on a trip or window poll while it is open. */
+export async function markAsGuest(
+  db: Db,
+  links: GuestLinks,
+  token: string,
+  marks: z.output<typeof MarksInput>['marks'],
+  now = new Date(),
+): Promise<GuestPollView> {
+  await db.transaction(async (tx) => {
+    const { guest } = await guestByToken(tx, links, token, now);
+    const p = await repo.lockPoll(tx, guest.pollId);
+    if (!p) throw new NotFoundError();
+    await storeMarks(tx, p, guest.id, marks, now);
   });
   return guestPoll(db, links, token, now);
 }
@@ -99,10 +119,8 @@ export async function answerAsGuest(
 /** The finalized time as an .ics; 404 until the poll is finalized. */
 export async function guestIcs(db: Db, links: GuestLinks, token: string, now = new Date()): Promise<string> {
   const { poll } = await guestByToken(db, links, token, now);
-  const slot =
-    poll.status === 'finalized' && (await repo.listSlots(db, [poll.id])).find((s) => s.id === poll.finalSlotId);
-  if (!slot) throw new NotFoundError();
-  return pollIcs(poll, slot);
+  if (poll.status !== 'finalized' || !poll.finalStart || !poll.finalEnd) throw new NotFoundError();
+  return pollIcs(poll, { start: poll.finalStart, end: poll.finalEnd, allDay: poll.mode === 'trip' });
 }
 
 /** Whether `p` is the live poll of share link `link`: on, not replaced, and sent. */
@@ -216,11 +234,19 @@ export async function claimGuestSignUp(
   for (const id of ids) {
     const row = await repo.findParticipantById(db, id);
     const poll = row && (await repo.findPoll(db, row.pollId));
-    if (poll?.status !== 'finalized' || !poll.finalSlotId) continue;
-    const ranked = (await repo.listAnswers(db, [poll.id])).some(
-      (a) => a.participantId === id && a.slotId === poll.finalSlotId && a.rank !== null,
-    );
-    const slot = (await repo.listSlots(db, [poll.id])).find((s) => s.id === poll.finalSlotId);
-    if (ranked && slot) await copyForParticipant(db, poll, slot, userId);
+    if (poll?.status !== 'finalized' || !poll.finalStart || !poll.finalEnd) continue;
+    const coming =
+      poll.mode === 'slots'
+        ? (await repo.listAnswers(db, [poll.id])).some(
+            (a) => a.participantId === id && a.slotId === poll.finalSlotId && a.rank !== null,
+          )
+        : comingFor(poll, id, await repo.listMarks(db, [poll.id]));
+    if (coming)
+      await copyForParticipant(
+        db,
+        poll,
+        { start: poll.finalStart, end: poll.finalEnd, allDay: poll.mode === 'trip', coming: new Set() },
+        userId,
+      );
   }
 }

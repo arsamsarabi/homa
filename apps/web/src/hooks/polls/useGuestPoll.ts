@@ -15,6 +15,7 @@ import {
   type PollJoinResult,
   PollJoinResultSchema,
 } from '@/schemas';
+import type { PaintMark } from './usePolls';
 
 export const guestPollKey = (token: string) => ['guest-poll', token] as const;
 
@@ -33,6 +34,7 @@ export const useGuestPoll = (token: string): UseQueryResult<GuestPoll> =>
 export type GuestMutations = {
   name: UseMutationResult<GuestPoll, Error, string>;
   answer: UseMutationResult<GuestPoll, Error, { ranked: string[]; cannot: string[] }>;
+  mark: UseMutationResult<GuestPoll, Error, PaintMark[]>;
 };
 
 export function useGuestMutations(token: string): GuestMutations {
@@ -51,6 +53,13 @@ export function useGuestMutations(token: string): GuestMutations {
     answer: useMutation({
       mutationFn: async (body: { ranked: string[]; cannot: string[] }): Promise<GuestPoll> =>
         GuestPollSchema.parse(await unwrap(homaClient.PUT('/guest/polls/{token}/answers', { ...path(token), body }))),
+      onSuccess: put,
+    }),
+    mark: useMutation({
+      mutationFn: async (marks: PaintMark[]): Promise<GuestPoll> =>
+        GuestPollSchema.parse(
+          await unwrap(homaClient.PUT('/guest/polls/{token}/marks', { ...path(token), body: { marks } })),
+        ),
       onSuccess: put,
     }),
   };

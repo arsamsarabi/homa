@@ -3,13 +3,14 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageBreadcrumbs, QueryErrorAlert } from '@/components';
-import { usePoll, usePollMutations } from '@/hooks/polls';
+import { type FinalizePick, usePoll, usePollMutations } from '@/hooks/polls';
 import { useHomeZone } from '@/hooks/settings';
-import type { Poll } from '@/schemas';
+import type { Poll, PollCandidate } from '@/schemas';
 import { travelDuration } from '@/services/event-form';
-import { slotLabel } from '@/services/polls';
+import { finalLabel } from '@/services/polls';
 import { formatWhen } from '@/services/reminders';
 import { useAnnouncer } from '@/stores';
+import { CandidateResults } from './CandidateResults';
 import { FinalizeModal } from './FinalizeModal';
 import { MemberBallot } from './MemberBallot';
 import { PollEditor } from './PollEditor';
@@ -41,17 +42,24 @@ function PollDetails({ poll }: { poll: Poll }): JSX.Element {
   const m = usePollMutations();
   const announce = useAnnouncer((s) => s.announce);
   const [editing, setEditing] = useState(false);
-  const [picking, setPicking] = useState<string>();
+  const [picking, setPicking] = useState<FinalizePick>();
   const organizer = poll.me.organizer;
+  const painted = poll.mode !== 'slots';
   const responded = poll.participants.filter((x) => x.responded).length;
-  const final = poll.slots.find((s) => s.id === poll.finalSlotId);
+  const final = poll.status === 'finalized' ? finalLabel(poll, i18n.language, tz) : null;
+  const canPick = organizer && (poll.status === 'open' || poll.status === 'closed');
+  const length =
+    poll.mode === 'trip' && poll.trip
+      ? `${t('polls.mode.trip')} · ${
+          poll.trip.minNights === poll.trip.maxNights
+            ? t('polls.nights', { count: poll.trip.minNights })
+            : t('polls.nightsRange', { from: poll.trip.minNights, to: poll.trip.maxNights })
+        }`
+      : `${painted ? `${t(`polls.mode.${poll.mode}`)} · ` : ''}${travelDuration(poll.durationMinutes, i18n.language)}`;
   const fail = (err: Error): void => announce(t('polls.actionFailed', { message: err.message }), { kind: 'error' });
   const say = (key: string) => (): void => announce(t(key, { title: poll.title }));
 
-  const status =
-    poll.status === 'finalized' && final
-      ? t('polls.status.setFor', { when: slotLabel(final.start, final.end, i18n.language, tz) })
-      : t(`polls.status.${poll.status}`);
+  const status = final ? t('polls.status.setFor', { when: final }) : t(`polls.status.${poll.status}`);
 
   return (
     <Stack>
@@ -61,7 +69,7 @@ function PollDetails({ poll }: { poll: Poll }): JSX.Element {
           <Text c="dimmed" size="sm">
             {[
               organizer ? t('polls.youAsk') : t('polls.asks', { name: poll.organizer.name }),
-              travelDuration(poll.durationMinutes, i18n.language),
+              length,
               poll.location,
               poll.deadline && poll.status === 'open'
                 ? t('polls.answerBy', { when: formatWhen(new Date(poll.deadline), false, i18n.language, tz) })
@@ -133,20 +141,30 @@ function PollDetails({ poll }: { poll: Poll }): JSX.Element {
       )}
 
       {poll.status === 'cancelled' && <Alert color="gray">{t('polls.cancelledNote')}</Alert>}
-      {poll.status === 'finalized' && final && (
-        <Alert color="green">
-          {t('polls.finalNote', { when: slotLabel(final.start, final.end, i18n.language, tz) })}
-        </Alert>
-      )}
+      {final && <Alert color="green">{t('polls.finalNote', { when: final })}</Alert>}
       {poll.me.participantId && poll.status === 'open' && <MemberBallot poll={poll} />}
-      {poll.status !== 'draft' && (
-        <PollResults
-          poll={poll}
-          tz={tz}
-          onPick={organizer && (poll.status === 'open' || poll.status === 'closed') ? setPicking : undefined}
-        />
+      {poll.status !== 'draft' &&
+        (painted ? (
+          <CandidateResults
+            poll={poll}
+            onPick={
+              canPick
+                ? (c: PollCandidate): void => setPicking({ start: c.start, nights: c.nights ?? undefined })
+                : undefined
+            }
+          />
+        ) : (
+          <PollResults
+            poll={poll}
+            tz={tz}
+            onPick={canPick ? (slotId: string): void => setPicking({ slotId }) : undefined}
+          />
+        ))}
+      {poll.status === 'draft' && (
+        <Text c="dimmed">
+          {painted ? t('polls.draftNotePainted') : t('polls.draftNote', { count: poll.slots.length })}
+        </Text>
       )}
-      {poll.status === 'draft' && <Text c="dimmed">{t('polls.draftNote', { count: poll.slots.length })}</Text>}
 
       <PollEditor
         opened={editing}
@@ -154,7 +172,7 @@ function PollDetails({ poll }: { poll: Poll }): JSX.Element {
         onClose={(): void => setEditing(false)}
         onSaved={(): void => setEditing(false)}
       />
-      <FinalizeModal poll={poll} slotId={picking} onClose={(): void => setPicking(undefined)} />
+      <FinalizeModal poll={poll} pick={picking} onClose={(): void => setPicking(undefined)} />
     </Stack>
   );
 }

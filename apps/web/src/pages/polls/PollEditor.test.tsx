@@ -26,11 +26,17 @@ const poll: Poll = {
   durationMinutes: 60,
   tz: 'Europe/London',
   status: 'open',
+  mode: 'slots',
+  window: null,
+  trip: null,
+  day: null,
   deadline: null,
   quorum: null,
   holds: false,
   calendarId: null,
   finalSlotId: null,
+  finalStart: null,
+  finalEnd: null,
   organizer: { id: 'u-ada', name: 'Ada' },
   slots,
   participants: [person('pa', 'Ada', { required: true }), person('pb', 'Bob'), guest],
@@ -47,6 +53,8 @@ const poll: Poll = {
       needed: 3,
     },
   ],
+  marks: [],
+  candidates: [],
   busy: null,
   me: { participantId: 'pa', organizer: true },
   createdAt: '2030-11-01T00:00:00Z',
@@ -220,5 +228,149 @@ describe('poll editor guests', () => {
     renderApp('/polls/p1', (url, req) => (url.pathname === '/api/polls/p1' ? json(poll) : user(url, req)));
     const row = (await screen.findByRole('rowheader', { name: /Cy/ })) as HTMLElement;
     expect(within(row).getByText('guest')).toBeTruthy();
+  });
+});
+
+const day = (offset: number): string => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+/** Opens the editor for a new poll; `bodies` collects what is POSTed to /polls. */
+async function newEditor(): Promise<unknown[]> {
+  const bodies: unknown[] = [];
+  renderApp('/polls', async (url, req) => {
+    if (url.pathname === '/api/polls' && req.method === 'POST') {
+      bodies.push(await req.json());
+      return json({ error: 'stop' }, 400);
+    }
+    return url.pathname.startsWith('/api/polls') ? json([]) : user(url, req);
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'New poll' }));
+  return bodies;
+}
+const newDrawer = (): Promise<HTMLElement> => screen.findByRole('dialog', { name: 'New poll' });
+const kind = (d: HTMLElement, name: string): void => {
+  fireEvent.click(within(d).getByRole('radio', { name }));
+};
+
+describe('poll editor kinds', () => {
+  test('Trip hides the times and shows the trip fields', async () => {
+    await newEditor();
+    const d = await newDrawer();
+    expect(within(d).getByRole('radiogroup', { name: 'Kind of poll' })).toBeTruthy();
+    expect(within(d).getByLabelText('Add a time')).toBeTruthy();
+    kind(d, 'Trip');
+    expect(within(d).queryByLabelText('Add a time')).toBeNull();
+    expect(within(d).queryByRole('button', { name: 'Suggest times' })).toBeNull();
+    for (const l of ['First day', 'Last day', 'Nights from', 'Nights to'])
+      expect(within(d).getByLabelText(new RegExp(`^${l}\\b`))).toBeTruthy();
+    expect(within(d).getAllByRole('checkbox', { checked: true }).length).toBeGreaterThanOrEqual(7);
+    expect(within(d).getByRole('switch', { name: 'Must include a weekend' })).toBeTruthy();
+    expect(within(d).queryByRole('checkbox', { name: /Hold these times/ })).toBeNull();
+  });
+
+  test('saving a trip poll sends its window and rules', async () => {
+    const bodies = await newEditor();
+    const d = await newDrawer();
+    kind(d, 'Trip');
+    fireEvent.change(within(d).getByLabelText(/^Title\b/), { target: { value: 'Summer' } });
+    fireEvent.click(within(d).getByRole('switch', { name: 'Must include a weekend' }));
+    fireEvent.click(within(d).getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(bodies.length).toBe(1));
+    expect(bodies[0]).toMatchObject({
+      mode: 'trip',
+      window: { from: day(7), to: day(37) },
+      trip: { minNights: 2, maxNights: 4, startDays: null, weekend: true },
+      day: null,
+      slots: [],
+      holds: false,
+      durationMinutes: 1440,
+    });
+  });
+
+  test('a window poll sends daily hours; a window past 31 days is refused', async () => {
+    const bodies = await newEditor();
+    const d = await newDrawer();
+    kind(d, 'Window');
+    expect(within(d).getByRole('button', { name: /Length/ })).toBeTruthy();
+    expect((within(d).getByRole('combobox', { name: /^From\b/ }) as HTMLInputElement).value).toBe('07:00');
+    expect((within(d).getByRole('combobox', { name: /^To\b/ }) as HTMLInputElement).value).toBe('23:00');
+    fireEvent.change(within(d).getByLabelText(/^Title\b/), { target: { value: 'Dinner' } });
+    fireEvent.change(within(d).getByLabelText(/^Last day\b/), { target: { value: day(60) } });
+    fireEvent.click(within(d).getByRole('button', { name: 'Save draft' }));
+    expect(await within(d).findByText('At most 31 days.')).toBeTruthy();
+    expect(bodies.length).toBe(0);
+    fireEvent.change(within(d).getByLabelText(/^Last day\b/), { target: { value: day(14) } });
+    fireEvent.click(within(d).getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(bodies.length).toBe(1));
+    expect(bodies[0]).toMatchObject({
+      mode: 'window',
+      window: { from: day(7), to: day(14) },
+      day: { from: 420, to: 1380 },
+      trip: null,
+      slots: [],
+      holds: false,
+      durationMinutes: 60,
+    });
+  });
+
+  test('the daily hours are half-hour choices that can end at 24:00', async () => {
+    const bodies = await newEditor();
+    const d = await newDrawer();
+    kind(d, 'Window');
+    fireEvent.click(within(d).getByRole('combobox', { name: /^From\b/ }));
+    expect(within(d).getByRole('option', { name: '23:30' })).toBeTruthy();
+    expect(within(d).queryByRole('option', { name: '24:00' })).toBeNull();
+    fireEvent.click(within(d).getByRole('combobox', { name: /^To\b/ }));
+    expect(within(d).queryByRole('option', { name: '00:00' })).toBeNull();
+    fireEvent.click(within(d).getByRole('option', { name: '24:00' }));
+    fireEvent.change(within(d).getByLabelText(/^Title\b/), { target: { value: 'Dinner' } });
+    fireEvent.click(within(d).getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(bodies.length).toBe(1));
+    expect(bodies[0]).toMatchObject({ day: { from: 420, to: 1440 } });
+  });
+
+  test('a trip with no start day says so once, by the weekday chips', async () => {
+    const bodies = await newEditor();
+    const d = await newDrawer();
+    kind(d, 'Trip');
+    fireEvent.change(within(d).getByLabelText(/^Title\b/), { target: { value: 'Summer' } });
+    for (const box of within(d).getAllByRole('checkbox', { checked: true })) fireEvent.click(box);
+    fireEvent.click(within(d).getByRole('button', { name: 'Save draft' }));
+    expect(await within(d).findAllByText('Pick at least one start day.')).toHaveLength(1);
+    expect(
+      within(d)
+        .getByLabelText(/^Nights from\b/)
+        .getAttribute('aria-invalid'),
+    ).not.toBe('true');
+    expect(bodies.length).toBe(0);
+  });
+
+  const sentTrip: Poll = {
+    ...poll,
+    mode: 'trip',
+    durationMinutes: 1440,
+    window: { from: '2031-08-01', to: '2031-09-01' },
+    trip: { minNights: 2, maxNights: 4, startDays: null, weekend: false },
+    slots: [],
+  };
+
+  test('an open poll cannot change kind or days, and says so', async () => {
+    await openEditor(sentTrip);
+    const d = await drawer();
+    expect((within(d).getByRole('radio', { name: 'Times' }) as HTMLInputElement).disabled).toBe(true);
+    expect((within(d).getByLabelText(/^First day\b/) as HTMLInputElement).disabled).toBe(true);
+    expect((within(d).getByLabelText(/^Nights to\b/) as HTMLInputElement).disabled).toBe(true);
+    expect(within(d).getByText('The kind and the days can’t change once the poll is sent')).toBeTruthy();
+  });
+
+  test('editing an open trip poll sends no mode, window, trip, day or length', async () => {
+    const calls = await openEditor(sentTrip);
+    const d = await drawer();
+    fireEvent.change(within(d).getByLabelText(/^Title\b/), { target: { value: 'Summer 2' } });
+    fireEvent.click(within(d).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    const body = calls.find((c) => c.method === 'PATCH')?.body as Record<string, unknown>;
+    expect(body).toMatchObject({ title: 'Summer 2' });
+    for (const k of ['mode', 'window', 'trip', 'day', 'durationMinutes', 'tz', 'slots'])
+      expect(body).not.toHaveProperty(k);
   });
 });

@@ -48,6 +48,57 @@ export const PollResult = z
   })
   .openapi('PollResult');
 
+const POLL_MODES = ['slots', 'trip', 'window'] as const; // as in the db schema
+const Day = z.iso.date();
+export const PollWindow = z.object({ from: Day, to: Day }).openapi('PollWindow');
+export const TripRules = z
+  .object({
+    minNights: z.int().min(1).max(POLL_LIMITS.maxNights),
+    maxNights: z.int().min(1).max(POLL_LIMITS.maxNights),
+    startDays: z
+      .int()
+      .min(1)
+      .max(127)
+      .nullable()
+      .openapi({ description: 'Allowed start weekdays as bits, bit 0 = Sunday; null = any' }),
+    weekend: z.boolean(),
+  })
+  .refine((r) => r.maxNights >= r.minNights, { message: 'maxNights must be at least minNights', path: ['maxNights'] })
+  .openapi('PollTripRules');
+export const DayHours = z
+  .object({ from: z.int().min(0).max(1410).multipleOf(30), to: z.int().min(30).max(1440).multipleOf(30) })
+  .refine((d) => d.to > d.from, { message: 'to must be after from', path: ['to'] })
+  .openapi('PollDayHours');
+
+export const MarkLevel = z.enum(['free', 'maybe', 'cannot']);
+export const MarksInput = z
+  .object({ marks: z.array(z.object({ at: When, level: MarkLevel })).max(POLL_LIMITS.marks) })
+  .openapi('PollMarksInput');
+export const PollMarks = z
+  .object({
+    participantId: z.uuid(),
+    levels: z.string().openapi({
+      description:
+        'One character per painted cell, in the order of the poll’s cells (trip: each day from the first; window: each half-hour inside the daily hours, day by day, skipping clock-change gaps): f free, m maybe, c cannot, - unknown. Empty for slot polls.',
+    }),
+  })
+  .openapi('PollMarks');
+export const PollCandidate = z
+  .object({
+    start: z.iso.datetime(),
+    end: z.iso.datetime(),
+    nights: z.int().nullable(),
+    points: z.number(),
+    free: z.array(z.uuid()),
+    maybe: z.array(z.uuid()),
+    cannot: z.array(z.uuid()),
+    unknown: z.array(z.uuid()),
+    eligible: z.boolean(),
+    requiredCannot: z.array(z.uuid()),
+    needed: z.int(),
+  })
+  .openapi('PollCandidate');
+
 export const PollStatus = z.enum(['draft', 'open', 'closed', 'finalized', 'cancelled']);
 
 export const Poll = z
@@ -64,11 +115,21 @@ export const Poll = z
     holds: z.boolean(),
     calendarId: z.uuid().nullable(),
     finalSlotId: z.uuid().nullable(),
+    mode: z.enum(POLL_MODES),
+    window: PollWindow.nullable(),
+    trip: TripRules.nullable(),
+    day: DayHours.nullable(),
+    finalStart: z.iso.datetime().nullable(),
+    finalEnd: z.iso.datetime().nullable(),
     organizer: Person,
     slots: z.array(PollSlot),
     participants: z.array(PollParticipant),
     answers: z.array(PollAnswer),
     results: z.array(PollResult).openapi({ description: 'Best first' }),
+    marks: z.array(PollMarks),
+    candidates: z
+      .array(PollCandidate)
+      .openapi({ description: 'Trip and window polls: the best first; empty for slot polls' }),
     busy: z
       .array(z.object({ participantId: z.uuid(), slotIds: z.array(z.uuid()) }))
       .nullable()
@@ -94,6 +155,8 @@ export const PollSummary = z
     meResponded: z.boolean().openapi({ description: 'Whether you answered (false for the organizer who has not)' }),
     organizing: z.boolean(),
     finalStart: z.iso.datetime().nullable(),
+    finalEnd: z.iso.datetime().nullable(),
+    mode: z.enum(POLL_MODES),
   })
   .openapi('PollSummary');
 
@@ -134,6 +197,10 @@ const PollFields = z.object({
   quorum: z.int().min(1).nullable(),
   holds: z.boolean(),
   calendarId: z.uuid().nullable(),
+  mode: z.enum(POLL_MODES),
+  window: PollWindow.nullable(),
+  trip: TripRules.nullable(),
+  day: DayHours.nullable(),
 });
 
 export const PollInput = PollFields.omit({ removeGuests: true })
@@ -144,6 +211,10 @@ export const PollInput = PollFields.omit({ removeGuests: true })
     quorum: PollFields.shape.quorum.default(null),
     holds: PollFields.shape.holds.default(false),
     calendarId: PollFields.shape.calendarId.default(null),
+    mode: PollFields.shape.mode.default('slots'),
+    window: PollFields.shape.window.default(null),
+    trip: PollFields.shape.trip.default(null),
+    day: PollFields.shape.day.default(null),
   })
   .openapi('PollInput');
 export const PollPatch = PollFields.partial()
@@ -158,7 +229,15 @@ export const AnswerInput = z
   })
   .openapi('PollAnswerInput');
 
-export const FinalizeInput = z.object({ slotId: z.uuid(), calendarId: z.uuid() }).openapi('PollFinalizeInput');
+export const FinalizeInput = z
+  .object({
+    calendarId: z.uuid(),
+    slotId: z.uuid().optional().openapi({ description: 'Polls with set times' }),
+    start: When.optional().openapi({ description: 'Trip and window polls: a candidate’s start' }),
+    nights: z.int().min(1).optional().openapi({ description: 'Trip polls: the candidate’s nights' }),
+  })
+  .refine((v) => Boolean(v.slotId) !== Boolean(v.start), 'give slotId or start')
+  .openapi('PollFinalizeInput');
 export const ReopenInput = z.object({ deadline: When.nullable() }).openapi('PollReopenInput');
 
 export const SuggestInput = z
@@ -188,7 +267,7 @@ export const Suggestion = z
 
 export const GuestLink = z.object({ url: z.url() }).openapi('PollGuestLink');
 
-export const Prefill = z.object({ cannot: z.array(z.uuid()) }).openapi('PollPrefill');
+export const Prefill = z.object({ cannot: z.array(z.uuid()), cells: z.array(z.iso.datetime()) }).openapi('PollPrefill');
 
 export const HoldQuery = z.object({ from: When, to: When });
 export const Hold = z

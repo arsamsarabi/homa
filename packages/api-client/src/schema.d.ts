@@ -1181,6 +1181,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/polls/{id}/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Your marks on a trip or window poll: the days or half-hours you can make */
+        put: operations["markPoll"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/polls/{id}/prefill": {
         parameters: {
             query?: never;
@@ -1279,6 +1296,23 @@ export interface paths {
         get?: never;
         /** The guest’s name, as others see it */
         put: operations["setGuestName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guest/polls/{token}/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The guest’s marks on a trip or window poll, while it is open */
+        put: operations["markAsGuest"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2287,6 +2321,10 @@ export interface components {
             organizing: boolean;
             /** Format: date-time */
             finalStart: string | null;
+            /** Format: date-time */
+            finalEnd: string | null;
+            /** @enum {string} */
+            mode: "slots" | "trip" | "window";
         };
         Poll: {
             /** Format: uuid */
@@ -2306,6 +2344,15 @@ export interface components {
             calendarId: string | null;
             /** Format: uuid */
             finalSlotId: string | null;
+            /** @enum {string} */
+            mode: "slots" | "trip" | "window";
+            window: components["schemas"]["PollWindow"];
+            trip: components["schemas"]["PollTripRules"];
+            day: components["schemas"]["PollDayHours"];
+            /** Format: date-time */
+            finalStart: string | null;
+            /** Format: date-time */
+            finalEnd: string | null;
             organizer: {
                 id: string;
                 name: string;
@@ -2315,6 +2362,9 @@ export interface components {
             answers: components["schemas"]["PollAnswer"][];
             /** @description Best first */
             results: components["schemas"]["PollResult"][];
+            marks: components["schemas"]["PollMarks"][];
+            /** @description Trip and window polls: the best first; empty for slot polls */
+            candidates: components["schemas"]["PollCandidate"][];
             /** @description For the organizer: slots that clash with each person’s busy time, as far as the organizer can see */
             busy: {
                 /** Format: uuid */
@@ -2329,6 +2379,23 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        PollWindow: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        } | null;
+        PollTripRules: {
+            minNights: number;
+            maxNights: number;
+            /** @description Allowed start weekdays as bits, bit 0 = Sunday; null = any */
+            startDays: number | null;
+            weekend: boolean;
+        } | null;
+        PollDayHours: {
+            from: number;
+            to: number;
+        } | null;
         PollSlot: {
             /** Format: uuid */
             id: string;
@@ -2372,6 +2439,27 @@ export interface components {
             /** @description People needed (the quorum, or everyone) */
             needed: number;
         };
+        PollMarks: {
+            /** Format: uuid */
+            participantId: string;
+            /** @description One character per painted cell, in the order of the poll’s cells (trip: each day from the first; window: each half-hour inside the daily hours, day by day, skipping clock-change gaps): f free, m maybe, c cannot, - unknown. Empty for slot polls. */
+            levels: string;
+        };
+        PollCandidate: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            nights: number | null;
+            points: number;
+            free: string[];
+            maybe: string[];
+            cannot: string[];
+            unknown: string[];
+            eligible: boolean;
+            requiredCannot: string[];
+            needed: number;
+        };
         PollInput: {
             title: string;
             /** @default null */
@@ -2413,6 +2501,14 @@ export interface components {
              * @default null
              */
             calendarId: string | null;
+            /**
+             * @default slots
+             * @enum {string}
+             */
+            mode: "slots" | "trip" | "window";
+            window?: components["schemas"]["PollWindow"];
+            trip?: components["schemas"]["PollTripRules"];
+            day?: components["schemas"]["PollDayHours"];
         };
         PollSuggestion: {
             /** Format: date-time */
@@ -2479,6 +2575,11 @@ export interface components {
             holds?: boolean;
             /** Format: uuid */
             calendarId?: string | null;
+            /** @enum {string} */
+            mode?: "slots" | "trip" | "window";
+            window?: components["schemas"]["PollWindow"];
+            trip?: components["schemas"]["PollTripRules"];
+            day?: components["schemas"]["PollDayHours"];
         };
         PollReopenInput: {
             /** Format: date-time */
@@ -2486,9 +2587,19 @@ export interface components {
         };
         PollFinalizeInput: {
             /** Format: uuid */
-            slotId: string;
-            /** Format: uuid */
             calendarId: string;
+            /**
+             * Format: uuid
+             * @description Polls with set times
+             */
+            slotId?: string;
+            /**
+             * Format: date-time
+             * @description Trip and window polls: a candidate’s start
+             */
+            start?: string;
+            /** @description Trip polls: the candidate’s nights */
+            nights?: number;
         };
         PollAnswerInput: {
             ranked: string[];
@@ -2496,8 +2607,17 @@ export interface components {
             /** @default false */
             holds: boolean;
         };
+        PollMarksInput: {
+            marks: {
+                /** Format: date-time */
+                at: string;
+                /** @enum {string} */
+                level: "free" | "maybe" | "cannot";
+            }[];
+        };
         PollPrefill: {
             cannot: string[];
+            cells: string[];
         };
         PollGuestLink: {
             /** Format: uri */
@@ -6504,6 +6624,68 @@ export interface operations {
             };
         };
     };
+    markPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollMarksInput"];
+            };
+        };
+        responses: {
+            /** @description The poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getPollPrefill: {
         parameters: {
             query?: never;
@@ -6918,6 +7100,59 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GuestNameInput"];
+            };
+        };
+        responses: {
+            /** @description The poll as this guest sees it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestPoll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    markAsGuest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollMarksInput"];
             };
         };
         responses: {

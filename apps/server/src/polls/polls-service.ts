@@ -8,6 +8,8 @@ import {
   ForbiddenError,
   NotFoundError,
   POLL_LIMITS,
+  paintCandidates,
+  paintCells,
   rankSlots,
   suggestSlots,
   ValidationError,
@@ -20,12 +22,24 @@ import { createEvent } from '@/calendar/events-service';
 import type { EmailLanguage } from '@/email/layout';
 import { errorFields, log } from '@/log';
 import type { Mail } from '@/reminders';
-import { whenText } from '@/reminders/channels/message';
 import { type GuestMailKind, guestEmail } from './guest-email';
 import type { GuestLinks } from './guest-links';
-import { notifyPoll } from './notices';
+import { notifyPoll, pollWhen } from './notices';
+import {
+  busyCells,
+  candidatesFor,
+  cleanMarks,
+  type FinalPick,
+  type MarksByPerson,
+  type ModeInput,
+  marksByPerson,
+  modeColumns,
+  modeFields,
+  paintDef,
+  pickFor,
+} from './painted-service';
 import { pollIcs } from './poll-ics';
-import type { AnswerInput, PollInput, PollPatch, SuggestInput } from './schemas';
+import type { AnswerInput, MarksInput, PollInput, PollPatch, SuggestInput } from './schemas';
 
 const DAY_MS = 86_400_000;
 const MINUTE = 60_000;
@@ -86,6 +100,10 @@ export type PollView = {
   participants: repo.PollParticipantRow[];
   answers: { participantId: string; ranked: string[]; cannot: string[] }[];
   results: ReturnType<typeof rankSlots>;
+  marks: MarksByPerson;
+  /** The painted poll's cells, in order (empty for slot polls). */
+  cells: Date[];
+  candidates: ReturnType<typeof candidatesFor>;
   needed: number;
   busy: { participantId: string; slotIds: string[] }[] | null;
   me: { participantId: string | null; organizer: boolean };
@@ -204,23 +222,57 @@ export async function createPoll(db: Db, userId: string, f: Fields, now = new Da
     checkDeadline(f.deadline, now);
     const people = await checkPeople(tx, userId, null, f.people);
     checkQuorum(f.quorum, people.members.length + people.add.length);
+    const durationMinutes = f.mode === 'trip' ? 1440 : f.durationMinutes;
+    const mode = modeColumns({ ...f, durationMinutes });
     const poll = await repo.insertPoll(tx, {
+      ...mode,
       organizerUserId: userId,
       title: f.title,
       description: f.description,
       location: f.location,
-      durationMinutes: f.durationMinutes,
+      durationMinutes,
       tz: f.tz,
       deadline: f.deadline,
       quorum: f.quorum,
       holds: f.holds,
       calendarId: f.calendarId,
     });
-    await repo.setSlots(tx, poll.id, checkSlots(f.slots, f.durationMinutes));
+    if (f.mode === 'slots') await repo.setSlots(tx, poll.id, checkSlots(f.slots, f.durationMinutes));
     await setPeople(tx, poll.id, people);
     return poll.id;
   });
   return getPoll(db, userId, id);
+}
+
+/** Checks a patch that touches the poll's mode and returns the columns to store, or null if it doesn't. */
+function patchMode(p: repo.PollRow, f: Patch): Partial<repo.PollRow> | null {
+  // Painted marks are keyed by instant, so a new zone would orphan them all.
+  if (p.status !== 'draft' && p.mode !== 'slots' && f.tz !== undefined && f.tz !== p.tz)
+    throw new ValidationError('The days and rules can’t change once the poll is sent');
+  const touched = ['mode', 'window', 'trip', 'day', 'holds', 'durationMinutes', 'slots'] as const;
+  if (!touched.some((k) => f[k] !== undefined)) return null;
+  const mode = f.mode ?? p.mode;
+  if (p.status !== 'draft') {
+    if (mode !== p.mode) throw new ValidationError('The kind of poll can’t change once it’s sent');
+    const was = modeFields(p);
+    const moved = (['window', 'trip', 'day'] as const).some(
+      (k) => f[k] !== undefined && JSON.stringify(f[k]) !== JSON.stringify(was[k]),
+    );
+    if (moved) throw new ValidationError('The days and rules can’t change once the poll is sent');
+  }
+  const stored = modeFields(p);
+  // A trip's stored length is a day; leaving trip mode without a new one falls back to an hour.
+  const durationMinutes = mode === 'trip' ? 1440 : (f.durationMinutes ?? (p.mode === 'trip' ? 60 : p.durationMinutes));
+  const input: ModeInput = {
+    mode,
+    window: f.window === undefined ? stored.window : f.window,
+    trip: f.trip === undefined ? stored.trip : f.trip,
+    day: f.day === undefined ? stored.day : f.day,
+    durationMinutes,
+    slots: f.slots ?? [],
+    holds: f.holds ?? p.holds,
+  };
+  return { ...modeColumns(input), durationMinutes };
 }
 
 export async function updatePoll(
@@ -234,18 +286,25 @@ export async function updatePoll(
   const invite = await db.transaction(async (tx) => {
     const p = await organizedPoll(tx, userId, id);
     if (!editable(p)) throw new ValidationError('A finished poll can’t change');
-    if (f.durationMinutes !== undefined && f.durationMinutes !== p.durationMinutes && p.status !== 'draft')
+    if (
+      p.mode !== 'trip' &&
+      f.durationMinutes !== undefined &&
+      f.durationMinutes !== p.durationMinutes &&
+      p.status !== 'draft'
+    )
       throw new ValidationError('The length can’t change once the poll is sent');
     if (f.calendarId) await requireEditCalendar(tx, userId, f.calendarId);
     if (f.deadline !== undefined) checkDeadline(f.deadline, now);
-    const duration = f.durationMinutes ?? p.durationMinutes;
+    const mode = patchMode(p, f);
+    const duration = mode?.durationMinutes ?? f.durationMinutes ?? p.durationMinutes;
     const before = await repo.listParticipants(tx, [id]);
     if (f.removeGuests) await repo.removeGuests(tx, id, f.removeGuests);
     const people = f.people && (await checkPeople(tx, userId, id, f.people));
     const added = people ? await setPeople(tx, id, people) : [];
     checkQuorum(f.quorum === undefined ? p.quorum : f.quorum, await repo.countParticipants(tx, id));
-    if (f.slots) await repo.setSlots(tx, id, checkSlots(f.slots, duration));
-    else if (f.durationMinutes !== undefined) {
+    if (mode && mode.mode !== 'slots') await repo.setSlots(tx, id, []);
+    else if (f.slots) await repo.setSlots(tx, id, checkSlots(f.slots, duration));
+    else if (f.durationMinutes !== undefined && p.mode === 'slots') {
       const slots = await repo.listSlots(tx, [id]);
       await repo.setSlots(
         tx,
@@ -266,6 +325,7 @@ export async function updatePoll(
       ...(f.quorum !== undefined && { quorum: f.quorum }),
       ...(f.holds !== undefined && { holds: f.holds }),
       ...(f.calendarId !== undefined && { calendarId: f.calendarId }),
+      ...mode,
     });
     // People added to a poll that's already out hear about it; guests by email, once committed.
     if (p.status !== 'open' || !people) return null;
@@ -312,7 +372,12 @@ export async function openPoll(
     const p = await organizedPoll(tx, userId, id);
     if (p.status !== 'draft') throw new ValidationError('Only a draft can be sent');
     const [slots, people] = await Promise.all([repo.listSlots(tx, [id]), repo.listParticipants(tx, [id])]);
-    if (slots.length < 2) throw new ValidationError('Add at least 2 times');
+    if (p.mode === 'slots' && slots.length < 2) throw new ValidationError('Add at least 2 times');
+    const def = paintDef(p);
+    if (def && !paintCandidates(def).length)
+      throw new ValidationError(
+        def.mode === 'trip' ? 'No trip fits these days and rules' : 'No time fits these days and hours',
+      );
     const others = people.filter((x) => x.userId !== userId);
     if (!others.length) throw new ValidationError('Add at least one person');
     checkDeadline(p.deadline, now);
@@ -364,17 +429,66 @@ export async function answerPoll(
     const me = await repo.findParticipant(tx, id, userId);
     if (!me || p.status === 'draft') throw new NotFoundError();
     if (p.status !== 'open') throw new ValidationError('Answers are closed');
+    if (p.mode !== 'slots') throw new ValidationError('This poll is painted, not ranked');
     const slotIds = new Set((await repo.listSlots(tx, [id])).map((s) => s.id));
     await repo.replaceAnswers(tx, me.id, { ...cleanBallot(a.ranked, a.cannot, slotIds), holds: a.holds }, now);
   });
   return getPoll(db, userId, id);
 }
 
-/** Slots that clash with the caller's own busy time: where their ballot starts them. */
-export async function prefill(db: Db, userId: string, id: string): Promise<string[]> {
-  await visiblePoll(db, userId, id);
+/** Replaces the caller's marks on a trip or window poll while it is open. */
+export async function markPoll(
+  db: Db,
+  userId: string,
+  id: string,
+  marks: z.output<typeof MarksInput>['marks'],
+  now = new Date(),
+): Promise<PollView> {
+  await db.transaction(async (tx) => {
+    const p = await repo.lockPoll(tx, id);
+    if (!p) throw new NotFoundError();
+    const me = await repo.findParticipant(tx, id, userId);
+    if (!me || p.status === 'draft') throw new NotFoundError();
+    await storeMarks(tx, p, me.id, marks, now);
+  });
+  return getPoll(db, userId, id);
+}
+
+/** Stores a participant's marks on a locked poll: open, painted, and only the poll's own cells. */
+export async function storeMarks(
+  tx: Executor,
+  p: repo.PollRow,
+  participantId: string,
+  marks: z.output<typeof MarksInput>['marks'],
+  now: Date,
+): Promise<void> {
+  if (p.status !== 'open') throw new ValidationError('Answers are closed');
+  const def = paintDef(p);
+  if (!def) throw new ValidationError('This poll asks about set times');
+  await repo.replaceMarks(tx, participantId, cleanMarks(def, marks), now);
+}
+
+/**
+ * What starts the caller's answer from their calendars: slot ids that clash (slot polls) or the
+ * cells that are busy (trip and window polls).
+ */
+export async function prefill(db: Db, userId: string, id: string): Promise<{ cannot: string[]; cells: Date[] }> {
+  const poll = await visiblePoll(db, userId, id);
+  const def = paintDef(poll);
+  if (def) {
+    const all = paintCells(def);
+    const last = all.at(-1);
+    if (!all[0] || !last) return { cannot: [], cells: [] };
+    const a = await getAvailability(db, userId, {
+      from: all[0],
+      to: new Date(last.getTime() + 86_400_000),
+      userIds: [userId],
+      exceptPollId: id,
+    });
+    return { cannot: [], cells: busyCells(def, a.people[0]?.busy ?? []) };
+  }
   const slots = await repo.listSlots(db, [id]);
-  return clashes(db, userId, [userId], slots, id).then((m) => m.get(userId) ?? []);
+  return { cannot: (await clashes(db, userId, [userId], slots, id)).get(userId) ?? [], cells: [] };
 }
 
 /**
@@ -420,12 +534,15 @@ export async function buildView(
   viewer: { userId: string | null; participantId: string | null },
 ): Promise<PollView> {
   const id = poll.id;
-  const [slots, participants, answerRows, names] = await Promise.all([
+  const [slots, participants, answerRows, names, markRows] = await Promise.all([
     repo.listSlots(db, [id]),
     repo.listParticipants(db, [id]),
     repo.listAnswers(db, [id]),
     repo.userNames(db, [poll.organizerUserId]),
+    repo.listMarks(db, [id]),
   ]);
+  const def = paintDef(poll);
+  const marks = marksByPerson(markRows);
   const answers = participants.map((x) => {
     const mine = answerRows.filter((r) => r.participantId === x.id);
     return {
@@ -448,7 +565,7 @@ export async function buildView(
   );
   const organizer = viewer.userId !== null && poll.organizerUserId === viewer.userId;
   let busy: PollView['busy'] = null;
-  if (organizer && (poll.status === 'draft' || poll.status === 'open')) {
+  if (!def && organizer && (poll.status === 'draft' || poll.status === 'open')) {
     // Guests have no calendar to clash with.
     const waiting = participants.filter((x) => !x.respondedAt && x.userId);
     const byUser = await clashes(db, poll.organizerUserId, memberIds(waiting), slots, id);
@@ -461,6 +578,9 @@ export async function buildView(
     participants,
     answers,
     results,
+    marks,
+    cells: def ? paintCells(def) : [],
+    candidates: def ? candidatesFor(def, participants, marks, poll.quorum) : [],
     needed: poll.quorum ?? participants.length,
     busy,
     me: {
@@ -508,7 +628,7 @@ export async function listPolls(db: Db, userId: string, view: 'mine' | 'answer' 
       participants: people.length,
       responded: people.filter((x) => x.respondedAt).length,
       meResponded: Boolean(people.find((x) => x.userId === userId)?.respondedAt),
-      finalStart: slots.find((s) => s.id === p.finalSlotId)?.startAt ?? null,
+      finalStart: p.finalStart,
     };
   });
 }
@@ -543,94 +663,102 @@ async function copyCalendar(db: Executor, userId: string): Promise<repo.Calendar
   return (await repo.listCalendars(db, userId)).find((c) => !c.connectionId && !c.readOnly);
 }
 
-const eventFields = (poll: repo.PollRow, slot: repo.PollSlotRow): Omit<EventFields, 'calendarId'> => ({
+const eventFields = (poll: repo.PollRow, pick: FinalPick): Omit<EventFields, 'calendarId'> => ({
   summary: poll.title,
   description: poll.description,
   location: poll.location,
-  start: slot.startAt,
-  end: slot.endAt,
-  allDay: false,
-  tz: poll.tz,
+  start: pick.start,
+  end: pick.end,
+  allDay: pick.allDay,
+  tz: pick.allDay ? 'UTC' : poll.tz,
   rrule: null,
 });
 
 /** A participant's copy of a finalized poll's event, in their first writable Homa calendar (if any). */
-export async function copyForParticipant(
-  db: Db,
-  poll: repo.PollRow,
-  slot: repo.PollSlotRow,
-  userId: string,
-): Promise<void> {
+export async function copyForParticipant(db: Db, poll: repo.PollRow, pick: FinalPick, userId: string): Promise<void> {
   const calendar = await copyCalendar(db, userId);
   if (!calendar) return;
-  const copy = await createEvent(db, userId, { ...eventFields(poll, slot), calendarId: calendar.id });
+  const copy = await createEvent(db, userId, { ...eventFields(poll, pick), calendarId: calendar.id });
   await repo.insertPollEvents(db, [{ eventId: copy.id, userId, organizer: false, pollId: poll.id }]);
 }
 
 /**
  * Sets the poll's time: the organizer's event in `calendarId`, a copy for each other participant
- * who ranked the slot, and a notice to everyone.
+ * who is coming, and a notice to everyone.
  */
 export async function finalizePoll(
   db: Db,
   userId: string,
   id: string,
-  input: { slotId: string; calendarId: string },
+  input: { slotId?: string; start?: Date; nights?: number; calendarId: string },
   mail?: PollMail,
   now = new Date(),
 ): Promise<PollView> {
-  const { poll, slot } = await db.transaction(async (tx) => {
+  const { poll, pick } = await db.transaction(async (tx) => {
     const p = await organizedPoll(tx, userId, id);
     if (p.status !== 'open' && p.status !== 'closed')
       throw new ValidationError('Only an open or closed poll can be set');
-    const s = (await repo.listSlots(tx, [id])).find((x) => x.id === input.slotId);
-    if (!s) throw new ValidationError('Unknown time');
+    let chosen: FinalPick;
+    let slotId: string | null = null;
+    const participants = await repo.listParticipants(tx, [id]);
+    if (p.mode === 'slots') {
+      const s = (await repo.listSlots(tx, [id])).find((x) => x.id === input.slotId);
+      if (!s) throw new ValidationError('Unknown time');
+      slotId = s.id;
+      const answers = await repo.listAnswers(tx, [id]);
+      const coming = new Set(answers.filter((a) => a.slotId === s.id && a.rank !== null).map((a) => a.participantId));
+      chosen = { start: s.startAt, end: s.endAt, allDay: false, coming };
+    } else chosen = pickFor(p, participants, await repo.listMarks(tx, [id]), input);
     await requireEditCalendar(tx, userId, input.calendarId);
     // Marked first, under the lock, so two clicks can't make two sets of events.
     await repo.updatePoll(tx, id, {
       status: 'finalized',
-      finalSlotId: s.id,
+      finalSlotId: slotId,
+      finalStart: chosen.start,
+      finalEnd: chosen.end,
       calendarId: input.calendarId,
       finalizedAt: now,
     });
-    return { poll: p, slot: s };
+    return { poll: p, pick: chosen };
   });
 
   let own: { id: string };
   try {
-    own = await createEvent(db, userId, { ...eventFields(poll, slot), calendarId: input.calendarId });
+    own = await createEvent(db, userId, { ...eventFields(poll, pick), calendarId: input.calendarId });
   } catch (err) {
-    await repo.updatePoll(db, id, { status: poll.status, finalSlotId: null, finalizedAt: null });
+    await repo.updatePoll(db, id, {
+      status: poll.status,
+      finalSlotId: null,
+      finalStart: null,
+      finalEnd: null,
+      finalizedAt: null,
+    });
     throw err;
   }
   await repo.insertPollEvents(db, [{ eventId: own.id, userId, organizer: true, pollId: id }]);
 
-  const [participants, answers] = await Promise.all([repo.listParticipants(db, [id]), repo.listAnswers(db, [id])]);
-  const coming = new Set(answers.filter((a) => a.slotId === slot.id && a.rank !== null).map((a) => a.participantId));
+  const participants = await repo.listParticipants(db, [id]);
   for (const x of participants) {
-    if (!x.userId || x.userId === userId || !coming.has(x.id)) continue;
-    await copyForParticipant(db, poll, slot, x.userId);
+    if (!x.userId || x.userId === userId || !pick.coming.has(x.id)) continue;
+    await copyForParticipant(db, poll, pick, x.userId);
   }
   await notifyPoll(
     db,
     poll,
     'finalized',
     memberIds(participants).filter((u) => u !== userId),
-    { at: slot.startAt, key: 'final', now },
+    { at: pick.start, end: pick.end, allDay: pick.allDay, key: 'final', now },
   );
   if (mail) {
-    const when = whenText(
-      { occurrenceStart: slot.startAt, allDay: false },
-      { email: '', homeTz: poll.tz, language: mail.language },
-    );
-    const ics = pollIcs(poll, slot);
+    const when = pollWhen(pick, { email: '', homeTz: poll.tz, language: mail.language });
+    const ics = pollIcs(poll, pick);
     await mailGuests(
       mail,
       poll,
       'finalized',
       await organizerName(db, userId),
       participants.filter((x) => !x.userId),
-      (g) => ({ when, ...(coming.has(g.id) && { ics }) }),
+      (g) => ({ when, ...(pick.coming.has(g.id) && { ics }) }),
     );
   }
   return getPoll(db, userId, id);

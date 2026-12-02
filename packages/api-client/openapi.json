@@ -3088,6 +3088,21 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "finalEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "slots",
+              "trip",
+              "window"
+            ]
           }
         },
         "required": [
@@ -3101,7 +3116,9 @@
           "responded",
           "meResponded",
           "organizing",
-          "finalStart"
+          "finalStart",
+          "finalEnd",
+          "mode"
         ]
       },
       "Poll": {
@@ -3172,6 +3189,37 @@
             ],
             "format": "uuid"
           },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "slots",
+              "trip",
+              "window"
+            ]
+          },
+          "window": {
+            "$ref": "#/components/schemas/PollWindow"
+          },
+          "trip": {
+            "$ref": "#/components/schemas/PollTripRules"
+          },
+          "day": {
+            "$ref": "#/components/schemas/PollDayHours"
+          },
+          "finalStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finalEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "organizer": {
             "type": "object",
             "properties": {
@@ -3211,6 +3259,19 @@
               "$ref": "#/components/schemas/PollResult"
             },
             "description": "Best first"
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PollMarks"
+            }
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PollCandidate"
+            },
+            "description": "Trip and window polls: the best first; empty for slot polls"
           },
           "busy": {
             "type": [
@@ -3276,14 +3337,100 @@
           "holds",
           "calendarId",
           "finalSlotId",
+          "mode",
+          "window",
+          "trip",
+          "day",
+          "finalStart",
+          "finalEnd",
           "organizer",
           "slots",
           "participants",
           "answers",
           "results",
+          "marks",
+          "candidates",
           "busy",
           "me",
           "createdAt"
+        ]
+      },
+      "PollWindow": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "PollTripRules": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "minNights": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "maxNights": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "startDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 127,
+            "description": "Allowed start weekdays as bits, bit 0 = Sunday; null = any"
+          },
+          "weekend": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "minNights",
+          "maxNights",
+          "startDays",
+          "weekend"
+        ]
+      },
+      "PollDayHours": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "from": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1410
+          },
+          "to": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 1440
+          }
+        },
+        "required": [
+          "from",
+          "to"
         ]
       },
       "PollSlot": {
@@ -3443,6 +3590,99 @@
           "needed"
         ]
       },
+      "PollMarks": {
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "levels": {
+            "type": "string",
+            "description": "One character per painted cell, in the order of the poll’s cells (trip: each day from the first; window: each half-hour inside the daily hours, day by day, skipping clock-change gaps): f free, m maybe, c cannot, - unknown. Empty for slot polls."
+          }
+        },
+        "required": [
+          "participantId",
+          "levels"
+        ]
+      },
+      "PollCandidate": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nights": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "points": {
+            "type": "number"
+          },
+          "free": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "maybe": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "cannot": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "requiredCannot": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "needed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "nights",
+          "points",
+          "free",
+          "maybe",
+          "cannot",
+          "unknown",
+          "eligible",
+          "requiredCannot",
+          "needed"
+        ]
+      },
       "PollInput": {
         "type": "object",
         "properties": {
@@ -3570,6 +3810,24 @@
             ],
             "format": "uuid",
             "default": null
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "slots",
+              "trip",
+              "window"
+            ],
+            "default": "slots"
+          },
+          "window": {
+            "$ref": "#/components/schemas/PollWindow"
+          },
+          "trip": {
+            "$ref": "#/components/schemas/PollTripRules"
+          },
+          "day": {
+            "$ref": "#/components/schemas/PollDayHours"
           }
         },
         "required": [
@@ -3814,6 +4072,23 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "slots",
+              "trip",
+              "window"
+            ]
+          },
+          "window": {
+            "$ref": "#/components/schemas/PollWindow"
+          },
+          "trip": {
+            "$ref": "#/components/schemas/PollTripRules"
+          },
+          "day": {
+            "$ref": "#/components/schemas/PollDayHours"
           }
         }
       },
@@ -3835,17 +4110,27 @@
       "PollFinalizeInput": {
         "type": "object",
         "properties": {
-          "slotId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "calendarId": {
             "type": "string",
             "format": "uuid"
+          },
+          "slotId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Polls with set times"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Trip and window polls: a candidate’s start"
+          },
+          "nights": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Trip polls: the candidate’s nights"
           }
         },
         "required": [
-          "slotId",
           "calendarId"
         ]
       },
@@ -3878,6 +4163,39 @@
           "cannot"
         ]
       },
+      "PollMarksInput": {
+        "type": "object",
+        "properties": {
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "maybe",
+                    "cannot"
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "level"
+              ]
+            },
+            "maxItems": 1500
+          }
+        },
+        "required": [
+          "marks"
+        ]
+      },
       "PollPrefill": {
         "type": "object",
         "properties": {
@@ -3887,10 +4205,18 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
         },
         "required": [
-          "cannot"
+          "cannot",
+          "cells"
         ]
       },
       "PollGuestLink": {
@@ -9129,6 +9455,88 @@
         }
       }
     },
+    "/polls/{id}/marks": {
+      "put": {
+        "operationId": "markPoll",
+        "tags": [
+          "Polls"
+        ],
+        "summary": "Your marks on a trip or window poll: the days or half-hours you can make",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PollMarksInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The poll",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Poll"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (or a read-only calendar)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/polls/{id}/prefill": {
       "get": {
         "operationId": "getPollPrefill",
@@ -9678,6 +10086,79 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GuestNameInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The poll as this guest sees it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestPoll"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/guest/polls/{token}/marks": {
+      "put": {
+        "operationId": "markAsGuest",
+        "tags": [
+          "Poll guests"
+        ],
+        "summary": "The guest’s marks on a trip or window poll, while it is open",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PollMarksInput"
               }
             }
           }
