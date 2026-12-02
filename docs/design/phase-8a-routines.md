@@ -19,7 +19,7 @@ Arsam chose 1 to 3 on 2026-12-02. The rest are calls made without him; any can b
    - Runs have `source = 'routine'` and a `routine_id`, so they count as busy everywhere through the normal event path: free/busy, polls and suggestions.
 5. **Placing horizon: the current week and the next.**
    - A daily job and every routine edit fill those two weeks up to the target.
-   - Runs already placed are never moved by Homa, even if you add events that clash with them later. You moved them, or you can.
+   - Runs already placed are never moved by Homa, even if you add events that clash with them later. You moved them, or you can. A deleted run is replaced only when you ask (see Placing runs).
    - If there isn't room, Homa places fewer runs and the routine shows "Couldn't fit 1 run this week".
 6. **Participants are notes in 8a.** A routine can list people (from the directory) as metadata, and their names show on the routine. Inviting them, or checking their free time, waits for 8b. Shared placing needs the planning engine.
 7. **Weeks start on your week-start setting**, and "this week" is in your time zone.
@@ -50,7 +50,7 @@ Arsam chose 1 to 3 on 2026-12-02. The rest are calls made without him; any can b
   - Changing its duration, days or time of day leaves future open runs alone. A **Re-place upcoming runs** button deletes the open future runs and places them again.
   - Changing `per_week` adds runs up to the new target. It never deletes any.
   - Changing the calendar moves future open runs to the new calendar.
-- **Deleting a run's event** counts as Skipped for that week. Homa does not place it again; it doesn't refill a gap you made.
+- **Deleting a run in Homa asks** "Find another time this week?" with **Find another time** and **Just skip it** (Arsam, 2026-12-02). Find another time deletes the run and places a new one this week if there is room (saying so if not); Just skip it deletes the event and marks the run Skipped. Deleting the event elsewhere (in a synced calendar app) can't ask, so it counts as Skipped.
 
 ## Runs and done
 
@@ -90,6 +90,7 @@ Arsam chose 1 to 3 on 2026-12-02. The rest are calls made without him; any can b
 - `POST /api/routines/{id}/replace` re-places upcoming runs.
 - `GET /api/routines/{id}/runs?from&to`.
 - `PATCH /api/routine-runs/{id}` takes `{status}`.
+- `DELETE /api/routine-runs/{id}?refill=true|false` deletes the run's event. With `refill=true`, it also deletes the run and places a replacement this week, and returns `{placed: boolean}`. Otherwise the run is kept as Skipped.
 - `GET /r/{token}/{done|skip}` is the one-tap link from a nudge.
 - Events gain `routineRun: {id, routineId, status} | null` in occurrence responses, for the owner only.
   - At `read` level, others see a plain event.
@@ -124,5 +125,4 @@ One PR on `feat/routines`, containing migration `0029_routines`, a CHANGELOG ent
 
 ## Open questions
 
-1. If you delete one of the gym sessions Homa placed, should Homa place a replacement somewhere else that week? Decision 5 says no: a deleted session counts as skipped.
-2. When sessions go on a calendar that syncs to Google, iCloud or Outlook, should they show there as just "Busy" instead of "Gym"? For now they show with their title, as any event does.
+None. Arsam settled both on 2026-12-02: deleting asks whether to find another time, and sessions on synced calendars keep their title.
