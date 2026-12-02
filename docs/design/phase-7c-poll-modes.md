@@ -19,7 +19,7 @@ Arsam chose 1 to 4 on 2026-12-01. The rest are calls made without him; any can b
 4. **No holds for trips and windows.** Painted time is too broad to block out. Holds stay a slot-poll feature; finalizing still makes the event.
 5. **A trip covers nights + 1 days.** A 4-night trip starting Friday covers Friday to Tuesday; a person must be free or maybe on every one of those days.
 6. **"Must include a weekend" means the trip covers a Saturday night**, so it includes a Saturday and the Sunday after it.
-7. **The calendar pre-fills busy time as can't** for members, as 7a pre-fills clashes. Trip days count as busy when an all-day event or more than 4 hours of busy time falls on them. Guests start blank. Nothing is saved until **Save**.
+7. **The calendar pre-fills busy time as can't** for members, as 7a pre-fills clashes. Trip days count as busy when more than 4 hours of busy time fall on them. All-day events don't count, as everywhere in Homa's free/busy. Guests start blank. Nothing is saved until **Save**.
 8. **The organizer picks from Homa's list.** Poll events lock their time (7a decision 13), so there is no custom pick. Homa shows the top 10, with **Show more** up to 30.
 9. **The mode is fixed once sent.** A draft can switch between times, trip and window; an open poll can't.
 10. **Suggest times stays a slot-poll feature.**
@@ -75,11 +75,11 @@ The 7a lifecycle is unchanged. Differences:
 | `POST /api/polls/{id}/open` | Trip and window polls need a window and at least one other participant (not 2 slots) |
 | `PUT /api/polls/{id}/marks` | New. `{ marks: { at, level }[] }` replaces the caller's marks while the poll is open; members only |
 | `PUT /api/guest/polls/{token}/marks` | New. The same for guests |
-| `GET /api/polls/{id}/prefill` | For trip and window polls, returns `{ cannot: at[] }`: days or half-hours busy in the caller's calendar |
+| `GET /api/polls/{id}/prefill` | Adds `cells`: for trip and window polls, the days or half-hours busy in the caller's calendar (`cannot` stays slot ids) |
 | `GET /api/polls/{id}` | Adds `marks` per participant, and `candidates` (top 30, ranked) instead of `results` for trip and window polls |
 | `POST /api/polls/{id}/finalize` | `{ start, calendarId }` for trip and window polls; `start` must be one of the ranked candidates' starts (and, for trips, `nights`) |
 
-- Finalizing a trip makes an all-day event from the start day to start + nights + 1 days (end exclusive) in the poll's zone. A window makes a timed event of the poll's length.
+- Finalizing a trip makes an all-day event from the start day to start + nights + 1 days (end exclusive), stored as UTC midnights like every all-day event; `final_start`/`final_end` hold the same. A window makes a timed event of the poll's length.
 - Copies go to participants who were free or maybe for the whole pick. Guest emails and `.ics` follow 7b, with the same rule.
 - Notifications are as in 7a. "{title} is set: {when}" shows a date range for trips.
 
@@ -120,7 +120,7 @@ The 7a lifecycle is unchanged. Differences:
 - **Server:**
   - Mode validation and changing the mode only in a draft.
   - Marks saved, replaced and cleaned; only while open; guests too.
-  - Prefill for trips (all-day and over 4 hours) and windows.
+  - Prefill for trips (over 4 hours busy) and windows.
   - Finalize a trip into an all-day multi-day event and a window into a timed event, with copies only for free or maybe people.
   - The migration fills `final_start`/`final_end` for finalized slot polls.
 - **Web:** the paint grid (click, drag, keyboard, level picker, Mark the rest free), the editor's mode switch and fields, candidate results and picking.
