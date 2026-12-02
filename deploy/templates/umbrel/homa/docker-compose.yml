@@ -19,6 +19,8 @@ services:
       HOMA_ENCRYPTION_KEY: ${APP_HOMA_ENCRYPTION_KEY}
       # Sign-ins are only accepted from this address.
       HOMA_URL: http://${DEVICE_DOMAIN_NAME}:${APP_PROXY_PORT}
+      # Umbrel's app gateway sets X-Forwarded-For to the client's address, so poll guest rate limits count each client.
+      HOMA_TRUSTED_PROXY: "true"
 
   postgres:
     image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
