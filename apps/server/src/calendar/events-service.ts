@@ -77,6 +77,8 @@ export function createEvent(
   userId: string,
   input: EventFields,
   reminders: readonly number[] = [],
+  /** What made the event, for routine runs (8a). */
+  origin: Pick<repo.NewEventRow, 'source' | 'routineId'> = {},
 ): Promise<EventWithReminders> {
   return db.transaction(async (tx) => {
     const calendar = await requireEditCalendar(tx, userId, input.calendarId);
@@ -96,6 +98,7 @@ export function createEvent(
       tz: input.tz,
       rrule: input.rrule,
       travelMinutes: input.allDay ? null : (input.travelMinutes ?? null),
+      ...origin,
     });
     // Grantees can't set reminders (decision 14).
     await writeReminders(tx, row, isOwner ? reminders : []);
@@ -149,6 +152,8 @@ export async function updateEvent(
         });
         if (e.rrule) await repo.shiftOverrides(tx, id, plan.shiftMs, plan.durationMs);
         await reexpand(tx, id);
+        // A routine run follows its event (8a).
+        await repo.syncRunTimes(tx, calendarId, id);
         await enqueueOps(tx, ownerId, opsForChange(e, plan, { calendarId }));
         const row = await repo.findEvent(tx, id);
         if (!row) throw new NotFoundError();
@@ -216,6 +221,8 @@ export async function deleteEvent(
     switch (plan.kind) {
       case 'event':
         await repo.deleteEvent(tx, id);
+        // A routine run whose event is deleted counts as skipped (8a).
+        await repo.skipOrphanRuns(tx);
         return;
       case 'occurrence':
         await repo.updateEventColumns(tx, id, { exdates: plan.exdates });

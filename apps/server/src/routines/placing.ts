@@ -1,0 +1,80 @@
+// Placing a routine's runs (8a): fill this week and next up to the target, in the user's free
+// time, as ordinary events made through the event service (reminders, cache, sync-out).
+// See docs/design/phase-8a-routines.md ("Placing runs").
+import { type Interval, placeRuns, type Run, weekOf } from '@homa/core';
+import { type Db, type Executor, repo } from '@homa/db';
+import { getAvailability } from '@/calendar/availability-service';
+import { createEvent } from '@/calendar/events-service';
+
+/** The user's zone and week start. */
+export async function userWeek(db: Executor, userId: string): Promise<{ tz: string; weekStartDay: number }> {
+  const s = await repo.findSettings(db, userId);
+  // shortcut: a null home zone (the browser's, in the web app) reads as UTC and a null week start
+  // (the UI language's) as Monday, as other server paths do; store them on the user if that bites.
+  return { tz: s?.homeTz ?? 'UTC', weekStartDay: s?.weekStart ?? 1 };
+}
+
+const startOf = (d: Temporal.PlainDate, tz: string): Date =>
+  new Date(d.toZonedDateTime({ timeZone: tz }).epochMilliseconds);
+
+export const toRun = (r: repo.RunRow): Run => ({ start: r.startsAt, end: r.endsAt, status: r.status });
+
+/**
+ * Adds the runs this week and next still need. Idempotent: placed, done and skipped runs all count
+ * toward a week's target. Paused, archived and calendar-less routines place nothing. Returns how
+ * many runs it added. With `only`, it fills just that week (a refill after a deleted run).
+ *
+ * shortcut: two placements of one routine at the same moment could both add runs; a row lock
+ * needs the event write in the same transaction. Fine while placing runs from a request or the daily job.
+ */
+export async function placeRoutine(
+  db: Db,
+  userId: string,
+  routineId: string,
+  now: Date = new Date(),
+  only?: Temporal.PlainDate,
+): Promise<number> {
+  const r = await repo.findOwnedRoutine(db, userId, routineId);
+  if (!r || r.pausedAt || r.archivedAt || !r.calendarId) return 0;
+  await repo.skipOrphanRuns(db, now);
+  const { tz, weekStartDay } = await userWeek(db, userId);
+  const thisWeek = weekOf(now, weekStartDay, tz);
+  const weeks = only ? [only] : [thisWeek, thisWeek.add({ days: 7 })];
+  const from = startOf(weeks[0] ?? thisWeek, tz);
+  const to = startOf((weeks.at(-1) ?? thisWeek).add({ days: 7 }), tz);
+  if (to <= now) return 0;
+
+  const existing: Run[] = (await repo.listRuns(db, [r.id], { from, to })).map(toRun);
+  const [me] = (await getAvailability(db, userId, { from: now, to, userIds: [userId] })).people;
+  // The routine's own runs are busy too, also where their calendar isn't the user's own.
+  const busy: Interval[] = [...(me?.busy ?? []), ...existing];
+
+  let placed = 0;
+  for (const weekStart of weeks) {
+    for (const slot of placeRuns({ routine: r, busy, existing, weekStart, tz, now })) {
+      // Two writes: if the run fails to insert, the event stays as a plain event.
+      const event = await createEvent(
+        db,
+        userId,
+        {
+          calendarId: r.calendarId,
+          summary: r.title,
+          description: null,
+          location: null,
+          start: slot.start,
+          end: slot.end,
+          allDay: false,
+          tz,
+          rrule: null,
+        },
+        r.reminderMinutes === null ? [] : [r.reminderMinutes],
+        { source: 'routine', routineId: r.id },
+      );
+      await repo.insertRun(db, { routineId: r.id, eventId: event.id, startsAt: slot.start, endsAt: slot.end });
+      existing.push({ ...slot, status: 'open' });
+      busy.push(slot);
+      placed++;
+    }
+  }
+  return placed;
+}

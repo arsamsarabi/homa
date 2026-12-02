@@ -1,0 +1,213 @@
+// Routines for one user (8a): create, change, pause, archive, re-place and delete, with each
+// routine's stats; and ticking runs done or skipped. Runs are placed by ./placing.
+// See docs/design/phase-8a-routines.md ("The routine", "Placing runs", "API").
+import {
+  NotFoundError,
+  type RoutineStats,
+  type RunStatus,
+  routineStats,
+  TIME_OF_DAY_WINDOWS,
+  ValidationError,
+  weekOf,
+} from '@homa/core';
+import { type Db, type Executor, repo } from '@homa/db';
+import { requireEditCalendar } from '@/calendar/calendars-service';
+import { deleteEvent, updateEvent } from '@/calendar/events-service';
+import { placeRoutine, toRun, userWeek } from './placing';
+
+export type RoutineFields = Omit<repo.RoutineValues, 'pausedAt' | 'archivedAt'>;
+export type RoutineInput = Pick<RoutineFields, 'title' | 'durationMinutes' | 'perWeek'> & {
+  calendarId: string;
+} & Partial<RoutineFields>;
+export type RoutinePatch = Partial<RoutineFields> & { paused?: boolean; archived?: boolean };
+
+export type RoutineView = repo.RoutineRow & {
+  stats: RoutineStats;
+  /** The next open run that hasn't ended. */
+  nextRun: repo.RunRow | null;
+  /** Runs this week is short of its target: "Couldn't fit 1 run this week". */
+  unplacedThisWeek: number;
+};
+
+/** Windows are only kept for a custom time of day. */
+const normalized = <T extends Partial<RoutineFields>>(f: T): T =>
+  f.timeOfDay && f.timeOfDay !== 'custom' ? { ...f, windowFrom: null, windowTo: null } : f;
+
+/** Checks the rules a routine must meet; `calendar` also checks its calendar (on create, or when it changes). */
+async function check(db: Executor, userId: string, r: RoutineFields, calendar: boolean): Promise<void> {
+  const from = r.windowFrom ?? -1;
+  const to = r.windowTo ?? -1;
+  const window: readonly [number, number] | null =
+    r.timeOfDay !== 'custom'
+      ? TIME_OF_DAY_WINDOWS[r.timeOfDay ?? 'any']
+      : from >= 0 && to <= 1440 && from < to
+        ? [from, to]
+        : null;
+  if (!window) throw new ValidationError('A custom time needs a start before its end');
+  if (window[1] - window[0] < r.durationMinutes) throw new ValidationError('A session is longer than its time of day');
+  if (calendar) {
+    if (!r.calendarId) throw new ValidationError('Unknown calendar');
+    await requireEditCalendar(db, userId, r.calendarId);
+  }
+  const people = [...new Set(r.participants ?? [])];
+  const found = await repo.existingUserIds(db, people);
+  if (people.some((id) => !found.has(id))) throw new ValidationError('Unknown person');
+}
+
+/** Routines with their stats, next run and gap this week, from one runs query. */
+async function views(
+  db: Executor,
+  userId: string,
+  rows: readonly repo.RoutineRow[],
+  now: Date,
+): Promise<RoutineView[]> {
+  // shortcut: reads every run of these routines for the all-time best streak; page by date if lists grow large.
+  const runs = await repo.listRuns(
+    db,
+    rows.map((r) => r.id),
+  );
+  const { tz, weekStartDay } = await userWeek(db, userId);
+  const thisWeek = weekOf(now, weekStartDay, tz);
+  return rows.map((r) => {
+    const own = runs.filter((x) => x.routineId === r.id);
+    const inThisWeek = own.filter((x) => weekOf(x.startsAt, weekStartDay, tz).equals(thisWeek)).length;
+    return {
+      ...r,
+      stats: routineStats(own.map(toRun), r.perWeek, weekStartDay, tz, now),
+      nextRun: own.find((x) => x.status === 'open' && x.endsAt > now) ?? null,
+      unplacedThisWeek: r.pausedAt || r.archivedAt ? 0 : Math.max(0, r.perWeek - inThisWeek),
+    };
+  });
+}
+
+async function owned(db: Executor, userId: string, id: string): Promise<repo.RoutineRow> {
+  const r = await repo.findOwnedRoutine(db, userId, id);
+  if (!r) throw new NotFoundError();
+  return r;
+}
+
+export async function listRoutines(db: Db, userId: string, now: Date = new Date()): Promise<RoutineView[]> {
+  return views(db, userId, await repo.listRoutines(db, userId), now);
+}
+
+export async function getRoutine(db: Db, userId: string, id: string, now: Date = new Date()): Promise<RoutineView> {
+  const [view] = await views(db, userId, [await owned(db, userId, id)], now);
+  if (!view) throw new NotFoundError();
+  return view;
+}
+
+/** Creates the routine and places its runs for this week and next. */
+export async function createRoutine(
+  db: Db,
+  userId: string,
+  input: RoutineInput,
+  now: Date = new Date(),
+): Promise<RoutineView> {
+  const f = normalized(input);
+  await check(db, userId, f, true);
+  const row = await repo.insertRoutine(db, userId, f);
+  await placeRoutine(db, userId, row.id, now);
+  return getRoutine(db, userId, row.id, now);
+}
+
+/**
+ * Changes the routine, then tops up its runs (a no-op while paused or archived). Runs already
+ * placed keep their times; a new calendar takes the open future runs' events with it.
+ */
+export async function updateRoutine(
+  db: Db,
+  userId: string,
+  id: string,
+  patch: RoutinePatch,
+  now: Date = new Date(),
+): Promise<RoutineView> {
+  const current = await owned(db, userId, id);
+  const { paused, archived, ...fields } = patch;
+  const changes = normalized(fields);
+  const calendarChanged = changes.calendarId !== undefined && changes.calendarId !== current.calendarId;
+  await check(db, userId, { ...current, ...changes }, calendarChanged);
+  if (calendarChanged && changes.calendarId)
+    for (const run of await repo.listOpenFutureRuns(db, id, now))
+      if (run.eventId) await updateEvent(db, userId, run.eventId, { calendarId: changes.calendarId });
+  await repo.updateOwnedRoutine(db, userId, id, {
+    ...changes,
+    ...(paused !== undefined && { pausedAt: paused ? (current.pausedAt ?? now) : null }),
+    ...(archived !== undefined && { archivedAt: archived ? (current.archivedAt ?? now) : null }),
+  });
+  await placeRoutine(db, userId, id, now);
+  return getRoutine(db, userId, id, now);
+}
+
+/** Deletes the open future runs and their events, then places them again. */
+export async function replaceRuns(db: Db, userId: string, id: string, now: Date = new Date()): Promise<RoutineView> {
+  await owned(db, userId, id);
+  const open = await repo.listOpenFutureRuns(db, id, now);
+  // Runs go first, so deleting their events doesn't count them as skipped.
+  await repo.deleteRuns(
+    db,
+    open.map((r) => r.id),
+  );
+  for (const run of open) if (run.eventId) await deleteEvent(db, userId, run.eventId);
+  await placeRoutine(db, userId, id, now);
+  return getRoutine(db, userId, id, now);
+}
+
+/** Deletes the routine, its runs and its open future runs' events; past events stay as plain events. */
+export async function deleteRoutine(db: Db, userId: string, id: string, now: Date = new Date()): Promise<void> {
+  await owned(db, userId, id);
+  for (const run of await repo.listOpenFutureRuns(db, id, now))
+    if (run.eventId) await deleteEvent(db, userId, run.eventId);
+  await repo.deleteOwnedRoutine(db, userId, id);
+}
+
+export async function listRuns(
+  db: Db,
+  userId: string,
+  routineId: string,
+  range: { from?: Date; to?: Date },
+): Promise<repo.RunRow[]> {
+  await owned(db, userId, routineId);
+  return repo.listRuns(db, [routineId], range);
+}
+
+/**
+ * Deletes a run's event. Without `refill` the run stays as skipped (as when its event is deleted);
+ * with it the run goes too and its week (this week or next) is topped up again if there's room.
+ */
+export async function deleteRun(
+  db: Db,
+  userId: string,
+  id: string,
+  refill: boolean,
+  now: Date = new Date(),
+): Promise<{ placed: boolean }> {
+  const run = await repo.findOwnedRun(db, userId, id);
+  if (!run) throw new NotFoundError();
+  if (refill) await repo.deleteRuns(db, [run.id]);
+  if (run.eventId) await deleteEvent(db, userId, run.eventId);
+  if (!refill) {
+    // Skipped even if it was done: the user took the session off the calendar.
+    await repo.setRunStatus(db, run.id, 'skipped', now);
+    return { placed: false };
+  }
+  const { tz, weekStartDay } = await userWeek(db, userId);
+  const week = weekOf(run.startsAt, weekStartDay, tz);
+  return { placed: (await placeRoutine(db, userId, run.routineId, now, week)) > 0 };
+}
+
+/** Ticks a run done or skipped, or opens it again. */
+export async function setRunStatus(
+  db: Db,
+  userId: string,
+  id: string,
+  status: RunStatus,
+  now: Date = new Date(),
+): Promise<repo.RunRow> {
+  const run = await repo.findOwnedRun(db, userId, id);
+  if (!run) throw new NotFoundError();
+  // An open run without its event would count as skipped again at once.
+  if (status === 'open' && !run.eventId) throw new ValidationError("This session's event was deleted");
+  const row = await repo.setRunStatus(db, id, status, status === 'open' ? null : now);
+  if (!row) throw new NotFoundError();
+  return row;
+}

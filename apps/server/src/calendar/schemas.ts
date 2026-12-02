@@ -166,6 +166,10 @@ export const Occurrence = z
       .uuid()
       .nullable()
       .openapi({ description: 'The poll that set this event; its time and place can’t change' }),
+    routineRun: z
+      .object({ id: z.uuid(), routineId: z.uuid(), status: z.enum(['open', 'done', 'skipped']) })
+      .nullable()
+      .openapi({ description: 'The routine run (session) this event holds; only for the routine’s owner' }),
     createdBy: CalendarOwner.nullable().openapi({
       description: 'Who added the event in Homa; null when unknown (synced, imported or older events, or free/busy)',
     }),

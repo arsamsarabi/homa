@@ -224,6 +224,26 @@ export {
   setNextFire,
   updateStandalone,
 } from './reminders';
+export {
+  deleteOwnedRoutine,
+  deleteRuns,
+  findOwnedRoutine,
+  findOwnedRun,
+  insertRoutine,
+  insertRun,
+  listOpenFutureRuns,
+  listRoutines,
+  listRuns,
+  type RoutineRow,
+  type RoutineValues,
+  type RunRow,
+  type RunStatus,
+  runsByEvent,
+  setRunStatus,
+  skipOrphanRuns,
+  syncRunTimes,
+  updateOwnedRoutine,
+} from './routines';
 export { findSettings, type SettingsRow, updateSettings } from './settings';
 export {
   completeSubtasks,

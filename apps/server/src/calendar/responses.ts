@@ -62,6 +62,7 @@ export const occurrenceOut = (o: OccurrenceView): z.infer<typeof Occurrence> => 
   createdBy: o.createdBy ?? null,
   travelMinutes: o.event.travelMinutes,
   pollId: o.pollId ?? null,
+  routineRun: o.routineRun ?? null,
 });
 
 /** Free/busy: times only; empty title; no description, location, recurrence flags or task (decision 13). */
@@ -76,6 +77,7 @@ export const freebusyOccurrenceOut = (o: OccurrenceView): z.infer<typeof Occurre
   taskDone: false,
   createdBy: null,
   pollId: null,
+  routineRun: null,
 });
 
 export const grantsOut = (
