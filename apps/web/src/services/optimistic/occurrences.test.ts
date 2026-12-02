@@ -18,6 +18,7 @@ const occ = (over: Partial<Occurrence> & Pick<Occurrence, 'eventId' | 'recurrenc
   createdBy: null,
   travelMinutes: null,
   pollId: null,
+  routineRun: null,
   ...over,
 });
 

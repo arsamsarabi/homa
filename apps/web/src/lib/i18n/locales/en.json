@@ -1393,6 +1393,16 @@
       "placed": "Found another time this week.",
       "notPlaced": "There's no room left this week, so the session was removed.",
       "skipped": "Session skipped."
+    },
+    "calendar": {
+      "sessionOf": "Session of {{name}}",
+      "done": "done",
+      "skipped": "skipped",
+      "status": {
+        "open": "Not done yet",
+        "done": "Done",
+        "skipped": "Skipped"
+      }
     }
   }
 }

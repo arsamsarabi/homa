@@ -22,6 +22,7 @@ import type { Draft } from '@/services/event-form';
 import classes from './EventEditor.module.css';
 import { FreeBusyDetails } from './FreeBusyDetails';
 import { ReadOnlyDetails } from './ReadOnlyDetails';
+import { SessionCard } from './SessionCard';
 import { TravelPicker } from './TravelPicker';
 import { useEventForm } from './useEventForm';
 
@@ -83,6 +84,7 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
             {t('editor.addedBy', { name: addedBy })}
           </Text>
         )}
+        {f.occurrence?.routineRun && <SessionCard run={f.occurrence.routineRun} summary={f.occurrence.summary} />}
         <TextInput
           name="summary"
           aria-label={t('editor.title')}

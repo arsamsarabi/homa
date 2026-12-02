@@ -2,6 +2,7 @@
 import { Stack, Text, Title, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import type { CSSProperties, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SessionTitle } from '@/components';
 import { HoldChip } from '@/pages/calendar/hold-chip';
 import { useCalendarPageModel, useTravelLabel } from '@/pages/calendar/model';
 import { occurrenceTitle } from '@/services/calendar-sharing';
@@ -53,7 +54,9 @@ export function AgendaView(): JSX.Element {
                     {travel && <span className={classes.travel}>{travel}</span>}
                   </span>
                   <span className={classes.title}>
-                    {o.taskDone ? (
+                    {o.routineRun ? (
+                      <SessionTitle title={occurrenceTitle(o.summary, access, labels)} status={o.routineRun.status} />
+                    ) : o.taskDone ? (
                       <s>{occurrenceTitle(o.summary, access, labels)}</s>
                     ) : (
                       occurrenceTitle(o.summary, access, labels)

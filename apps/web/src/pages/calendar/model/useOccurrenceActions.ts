@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { EventPatch } from '@/api';
 import { useEventMutations } from '@/hooks/calendar';
 import { useSetEventReminders } from '@/hooks/reminders';
+import { useRoutineMutations } from '@/hooks/routines';
 import type { HomaEvent, Occurrence, Scope } from '@/schemas';
 import type { EditorResult } from '@/services/event-form';
 import { allowedScopes, seriesPatch, shiftsSeries } from '@/services/series-change';
@@ -23,10 +24,15 @@ export type OccurrenceActions = {
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-export function useOccurrenceActions(ask: ScopePrompt['ask'], closeEditor: () => void): OccurrenceActions {
+export function useOccurrenceActions(
+  ask: ScopePrompt['ask'],
+  askRun: ScopePrompt['askRun'],
+  closeEditor: () => void,
+): OccurrenceActions {
   const { t } = useTranslation();
   const { create, update, remove: removeEvent, fetchSeries } = useEventMutations();
   const setReminders = useSetEventReminders();
+  const { removeRun } = useRoutineMutations();
   const announce = useAnnouncer((s) => s.announce);
   const rememberCalendar = useLastCalendar((s) => s.remember);
   const [error, setError] = useState<string>();
@@ -69,7 +75,30 @@ export function useOccurrenceActions(ask: ScopePrompt['ask'], closeEditor: () =>
     }
   }
 
+  /** A routine session: ask whether to find another time, then delete it through its run. */
+  async function removeSession(runId: string): Promise<void> {
+    const choice = await askRun();
+    if (!choice) return;
+    closeEditor();
+    try {
+      const placed = await removeRun.mutateAsync({ id: runId, refill: choice === 'refill' });
+      announce(
+        t(
+          choice === 'skip'
+            ? 'routines.sessions.skipped'
+            : placed
+              ? 'routines.sessions.placed'
+              : 'routines.sessions.notPlaced',
+        ),
+      );
+    } catch (err: unknown) {
+      announce(t('calendar.deleteFailed', { message: messageOf(err) }), { kind: 'error' });
+      throw err;
+    }
+  }
+
   async function remove(o: Occurrence): Promise<void> {
+    if (o.routineRun) return removeSession(o.routineRun.id);
     let scope: Scope = 'all';
     if (o.recurring) {
       const picked = await ask('delete', allowedScopes(false));
