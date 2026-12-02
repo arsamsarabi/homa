@@ -18,3 +18,9 @@ export const FollowerSchema = z.object({
 });
 export type Follower = z.infer<typeof FollowerSchema>;
 export const FollowerListSchema = z.array(FollowerSchema);
+
+export const FollowSchema = z.object({ person: NamedPerson, hasFeed: z.boolean(), createdAt: z.string() });
+export type Follow = z.infer<typeof FollowSchema>;
+export const FollowListSchema = z.array(FollowSchema);
+
+export const FeedLinkSchema = z.object({ url: z.string() });

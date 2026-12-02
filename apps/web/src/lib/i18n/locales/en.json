@@ -1228,5 +1228,39 @@
     "emailed": "We emailed you this link too.",
     "tooMany": "Too many tries. Wait a little and try again.",
     "finalized": "This poll is already set."
+  },
+  "follow": {
+    "people": "People",
+    "showCalendars": "Show {{name}}'s calendars",
+    "nothingShared": "Nothing shared",
+    "actions": "Actions for {{name}}",
+    "getFeed": "Get feed link",
+    "getFeedFor": "Get feed link for {{name}}",
+    "unfollow": "Unfollow",
+    "unfollowLabel": "Unfollow {{name}}",
+    "unfollowed": "You no longer follow {{name}}",
+    "follow": "Follow",
+    "following": "Following",
+    "followLabel": "Follow {{name}}",
+    "notShared": "{{name}} doesn't share anything with you.",
+    "failed": "Couldn't save: {{message}}",
+    "panelTitle": "Follow someone",
+    "panelHint": "A person you follow shows in your calendar as one row, with all the calendars they share with you. You can follow anyone who shares at least one calendar with you.",
+    "panelEmpty": "Nobody else is on this Homa yet.",
+    "feed": {
+      "title": "Feed link for {{name}}",
+      "hint": "Add this link to Apple Calendar, Google Calendar or another app to see {{name}}'s calendars there. Anyone with this link sees what you can see of {{name}}, so keep it private.",
+      "get": "Get link",
+      "label": "Feed link",
+      "copy": "Copy",
+      "copied": "Link copied",
+      "copyByHand": "Select the link and copy it.",
+      "exists": "A link exists. Make a new one to see it again.",
+      "renew": "Make a new link",
+      "renewWarning": "The old link stops working. Apps that use it stop updating until you give them the new one.",
+      "renewConfirm": "Replace link",
+      "turnOff": "Turn off link",
+      "failed": "Couldn't change the link: {{message}}"
+    }
   }
 }

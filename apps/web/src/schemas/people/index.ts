@@ -16,8 +16,11 @@ export {
   SignUpSearchSchema,
 } from './people';
 export {
+  FeedLinkSchema,
+  type Follow,
   type Follower,
   FollowerListSchema,
+  FollowListSchema,
   PERSON_LEVELS,
   type PersonGrant,
   PersonGrantListSchema,

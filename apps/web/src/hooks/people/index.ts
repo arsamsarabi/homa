@@ -1,3 +1,4 @@
+export { type FollowMutations, followKeys, useFollowMutations, useFollows } from './useFollows';
 export {
   type CircleDraftInput,
   type CircleMutations,
