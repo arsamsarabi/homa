@@ -20,6 +20,8 @@ const Reminders = z
 const When = z.iso.datetime({ offset: true }).transform((v) => new Date(v));
 const TagName = z.string().trim().min(1).max(TASK_LIMITS.tagName);
 
+const Estimate = z.int().min(15).max(240).nullable();
+
 export const Task = z
   .object({
     id: z.uuid(),
@@ -32,6 +34,7 @@ export const Task = z
     priority: z.int().min(0).max(3).openapi({ description: '0 none, 1 low, 2 medium, 3 high' }),
     dueDate: z.string().nullable().openapi({ description: 'YYYY-MM-DD, in the task’s zone' }),
     dueTime: z.string().nullable().openapi({ description: 'HH:MM, or null for a date-only due' }),
+    estimateMinutes: Estimate.openapi({ description: 'Minutes of work, 15–240; null when unknown' }),
     tz: z.string(),
     rrule: z.string().nullable().openapi({ description: 'Repeats from the due date; completing moves it on' }),
     reminders: z.array(z.int()).openapi({ description: 'Minutes before the due' }),
@@ -54,6 +57,7 @@ const TaskFields = z.object({
   priority: z.int().min(0).max(3),
   dueDate: DueDate.nullable(),
   dueTime: DueTime.nullable(),
+  estimateMinutes: Estimate,
   tz: Tz,
   rrule: Repeat.nullable(),
   reminders: Reminders,

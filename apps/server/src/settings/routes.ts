@@ -1,4 +1,5 @@
 // REST routes for the signed-in user's settings.
+import { DEFAULT_PLANNING_HOURS } from '@homa/core';
 import type { Db, repo } from '@homa/db';
 import { createRoute, type OpenAPIHono, type z } from '@hono/zod-openapi';
 import { type Auth, requireUser, type UserVars } from '@/auth';
@@ -27,7 +28,8 @@ const r = {
   }),
 };
 
-const out = (row: repo.SettingsRow): z.infer<typeof Settings> => Settings.parse(row);
+const out = (row: repo.SettingsRow): z.infer<typeof Settings> =>
+  Settings.parse({ ...row, planningHours: row.planningHours ?? DEFAULT_PLANNING_HOURS });
 
 /** Settings routes. Without `deps` (the OpenAPI dump) they're described but answer 401. */
 export function settingsApi(deps?: { db: Db; auth: Auth }): OpenAPIHono<UserVars> {

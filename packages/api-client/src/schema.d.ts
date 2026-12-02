@@ -1872,6 +1872,22 @@ export interface components {
             sharingPreset: "private" | "freebusy" | "read";
             /** @description Show keyboard shortcut hints beside buttons */
             showShortcutHints: boolean;
+            planningHours: components["schemas"]["PlanningHours"];
+            /** @description Offer tasks without a due date when planning */
+            planSuggestUndated: boolean;
+        };
+        /**
+         * @description The default hours when you have not set your own
+         * @example {
+         *       "from": 540,
+         *       "to": 1080,
+         *       "days": 62
+         *     }
+         */
+        PlanningHours: {
+            from: number;
+            to: number;
+            days: number;
         };
         SettingsPatch: {
             /**
@@ -1912,6 +1928,9 @@ export interface components {
             sharingPreset?: "private" | "freebusy" | "read";
             /** @description Show keyboard shortcut hints beside buttons */
             showShortcutHints?: boolean;
+            planningHours?: components["schemas"]["PlanningHours"] & (Record<string, never> | null);
+            /** @description Offer tasks without a due date when planning */
+            planSuggestUndated?: boolean;
         };
         PublicInstance: {
             /**
@@ -2112,6 +2131,8 @@ export interface components {
             dueDate: string | null;
             /** @description HH:MM, or null for a date-only due */
             dueTime: string | null;
+            /** @description Minutes of work, 15–240; null when unknown */
+            estimateMinutes: number | null;
             tz: string;
             /** @description Repeats from the due date; completing moves it on */
             rrule: string | null;
@@ -2392,6 +2413,7 @@ export interface components {
             dueDate?: string | null;
             /** @example 17:30 */
             dueTime?: string | null;
+            estimateMinutes?: number | null;
             /** @example Europe/London */
             tz: string;
             /** @example FREQ=WEEKLY;BYDAY=MO */
@@ -2421,6 +2443,7 @@ export interface components {
             dueDate?: string | null;
             /** @example 17:30 */
             dueTime?: string | null;
+            estimateMinutes?: number | null;
             /** @example Europe/London */
             tz?: string;
             /** @example FREQ=WEEKLY;BYDAY=MO */

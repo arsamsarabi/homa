@@ -16,6 +16,7 @@ export type TaskFields = {
   priority: number;
   dueDate: string | null;
   dueTime: string | null;
+  estimateMinutes: number | null;
   tz: string;
   rrule: string | null;
   reminders: number[];
@@ -29,6 +30,7 @@ const EMPTY: Omit<TaskFields, 'title' | 'tz'> = {
   priority: 0,
   dueDate: null,
   dueTime: null,
+  estimateMinutes: null,
   rrule: null,
   reminders: [],
 };

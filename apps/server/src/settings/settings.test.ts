@@ -36,6 +36,8 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       defaultReminderMinutes: 10,
       sharingPreset: 'private',
       showShortcutHints: true,
+      planningHours: { from: 540, to: 1080, days: 62 },
+      planSuggestUndated: true,
     });
   });
 
@@ -51,6 +53,8 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       defaultReminderMinutes: 10,
       sharingPreset: 'private',
       showShortcutHints: true,
+      planningHours: { from: 540, to: 1080, days: 62 },
+      planSuggestUndated: true,
     });
     expect(await (await get(a)).json()).toEqual({
       homeTz: 'Asia/Tehran',
@@ -60,6 +64,8 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       defaultReminderMinutes: 10,
       sharingPreset: 'private',
       showShortcutHints: true,
+      planningHours: { from: 540, to: 1080, days: 62 },
+      planSuggestUndated: true,
     });
     expect(await (await get(b)).json()).toEqual({
       homeTz: null,
@@ -69,6 +75,8 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       defaultReminderMinutes: 10,
       sharingPreset: 'private',
       showShortcutHints: true,
+      planningHours: { from: 540, to: 1080, days: 62 },
+      planSuggestUndated: true,
     });
 
     // A partial change keeps the rest; null goes back to the browser's zone.
@@ -80,6 +88,8 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       defaultReminderMinutes: 10,
       sharingPreset: 'private',
       showShortcutHints: true,
+      planningHours: { from: 540, to: 1080, days: 62 },
+      planSuggestUndated: true,
     });
   });
 
@@ -94,6 +104,8 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       defaultReminderMinutes: 10,
       sharingPreset: 'private',
       showShortcutHints: true,
+      planningHours: { from: 540, to: 1080, days: 62 },
+      planSuggestUndated: true,
     });
   });
 
@@ -138,5 +150,31 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       defaultReminderMinutes: null,
     });
     expect((await patch(a, { defaultReminderMinutes: -5 })).status).toBe(400);
+  });
+
+  test('planning hours and suggestions: saved, validated, null resets', async () => {
+    const a = await signUp('plan@example.com');
+    const hours = { from: 480, to: 1200, days: 127 };
+    expect(await (await patch(a, { planningHours: hours, planSuggestUndated: false })).json()).toMatchObject({
+      planningHours: hours,
+      planSuggestUndated: false,
+    });
+    // Omitting them leaves them alone.
+    expect(await (await patch(a, { weekStart: 1 })).json()).toMatchObject({
+      planningHours: hours,
+      planSuggestUndated: false,
+    });
+    for (const bad of [
+      { from: 600, to: 600, days: 1 },
+      { from: -1, to: 600, days: 1 },
+      { from: 0, to: 1441, days: 1 },
+      { from: 0, to: 600, days: 0 },
+      { from: 0, to: 600, days: 128 },
+    ])
+      expect((await patch(a, { planningHours: bad })).status).toBe(400);
+    expect((await patch(a, { planningHours: { from: 0, to: 1440, days: 1 } })).status).toBe(200);
+    expect(await (await patch(a, { planningHours: null })).json()).toMatchObject({
+      planningHours: { from: 540, to: 1080, days: 62 },
+    });
   });
 });

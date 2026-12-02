@@ -13,6 +13,9 @@ export type SettingsRow = {
   /** Sharing preset for calendars with null default_access: private | freebusy | read. */
   sharingPreset: 'private' | 'freebusy' | 'read';
   showShortcutHints: boolean;
+  /** null means the default planning hours. */
+  planningHours: { from: number; to: number; days: number } | null;
+  planSuggestUndated: boolean;
 };
 
 // biome-ignore lint/nursery/useExplicitType: Drizzle infers the selected row type from these columns.
@@ -24,6 +27,8 @@ const columns = {
   defaultReminderMinutes: users.defaultReminderMinutes,
   sharingPreset: users.sharingPreset,
   showShortcutHints: users.showShortcutHints,
+  planningHours: users.planningHours,
+  planSuggestUndated: users.planSuggestUndated,
 };
 
 /** The user's settings, or undefined if there is no such user. */

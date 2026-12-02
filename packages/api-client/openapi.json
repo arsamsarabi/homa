@@ -881,6 +881,13 @@
           "showShortcutHints": {
             "type": "boolean",
             "description": "Show keyboard shortcut hints beside buttons"
+          },
+          "planningHours": {
+            "$ref": "#/components/schemas/PlanningHours"
+          },
+          "planSuggestUndated": {
+            "type": "boolean",
+            "description": "Offer tasks without a due date when planning"
           }
         },
         "required": [
@@ -890,8 +897,41 @@
           "workWeekDays",
           "defaultReminderMinutes",
           "sharingPreset",
-          "showShortcutHints"
+          "showShortcutHints",
+          "planningHours",
+          "planSuggestUndated"
         ]
+      },
+      "PlanningHours": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1439
+          },
+          "to": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 127
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "days"
+        ],
+        "example": {
+          "from": 540,
+          "to": 1080,
+          "days": 62
+        },
+        "description": "The default hours when you have not set your own"
       },
       "SettingsPatch": {
         "type": "object",
@@ -965,6 +1005,24 @@
           "showShortcutHints": {
             "type": "boolean",
             "description": "Show keyboard shortcut hints beside buttons"
+          },
+          "planningHours": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanningHours"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null resets to the default hours"
+              }
+            ]
+          },
+          "planSuggestUndated": {
+            "type": "boolean",
+            "description": "Offer tasks without a due date when planning"
           }
         }
       },
@@ -1534,6 +1592,15 @@
             ],
             "description": "HH:MM, or null for a date-only due"
           },
+          "estimateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 15,
+            "maximum": 240,
+            "description": "Minutes of work, 15–240; null when unknown"
+          },
           "tz": {
             "type": "string"
           },
@@ -1609,6 +1676,7 @@
           "priority",
           "dueDate",
           "dueTime",
+          "estimateMinutes",
           "tz",
           "rrule",
           "reminders",
@@ -2593,6 +2661,14 @@
             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
             "example": "17:30"
           },
+          "estimateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 15,
+            "maximum": 240
+          },
           "tz": {
             "type": "string",
             "example": "Europe/London"
@@ -2684,6 +2760,14 @@
             ],
             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
             "example": "17:30"
+          },
+          "estimateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 15,
+            "maximum": 240
           },
           "tz": {
             "type": "string",
