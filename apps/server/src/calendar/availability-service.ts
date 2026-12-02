@@ -2,7 +2,7 @@
 // availability matches the views; all-day events never count (decision 16). Tentative poll holds
 // count as busy (phase 7).
 import { type Interval, MAX_TRAVEL_MINUTES, mergeBusy, ValidationError } from '@homa/core';
-import { type Db, repo } from '@homa/db';
+import { type Executor, repo } from '@homa/db';
 import { accessibleCalendars } from './access';
 import { listOccurrences } from './occurrences-service';
 
@@ -28,7 +28,7 @@ function uniqueIds(ids: readonly string[]): string[] {
  * else only calendars at freebusy+ count, and `shared: false` when none do.
  */
 export async function getAvailability(
-  db: Db,
+  db: Executor,
   callerId: string,
   input: { from: Date; to: Date; userIds: readonly string[]; exceptPollId?: string },
 ): Promise<AvailabilityOut> {

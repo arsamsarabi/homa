@@ -2,6 +2,7 @@
 // see docs/product/architecture.md ("Domain model" and "Recurrence and the expansion cache").
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   customType,
@@ -16,6 +17,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { users } from './auth';
 import { connections } from './connections';
+import { routines } from './routines';
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -90,6 +92,8 @@ export const events = pgTable(
     /** Extra occurrence starts (RDATE) beside the RRULE's. */
     rdates: timestamp('rdates', { withTimezone: true }).array().notNull().default(sql`'{}'`),
     source: text('source').notNull().default('native'),
+    /** The routine this event is a run of (8a); null for other events, and once the routine is deleted. */
+    routineId: uuid('routine_id').references((): AnyPgColumn => routines.id, { onDelete: 'set null' }),
     /** Who added the event in Homa (the owner, or a grantee with edit); null for synced, imported or older events. */
     createdByUserId: text('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
     /** CalDAV: the URL of the remote resource holding this event, and its ETag when last seen. */
@@ -105,6 +109,7 @@ export const events = pgTable(
     // Unique per calendar, as in CalDAV: importing a file twice into one calendar updates its events.
     unique('events_calendar_uid_key').on(t.calendarId, t.uid),
     index('events_calendar_idx').on(t.calendarId),
+    index('events_routine_idx').on(t.routineId),
     index('events_remote_href_idx').on(t.calendarId, t.remoteHref).where(sql`${t.remoteHref} is not null`),
     index('events_recurring_idx').on(t.expandedUntil).where(sql`${t.rrule} is not null`),
     check(

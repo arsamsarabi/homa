@@ -5,6 +5,8 @@ export {
   type EventInput,
   type EventPatch,
   homaClient,
+  type RoutineInput,
+  type RoutinePatch,
   type TaskInput,
   type TaskPatch,
   unwrap,

@@ -19,6 +19,7 @@
     "./availability": "./src/availability/index.ts",
     "./polls": "./src/polls/index.ts",
     "./quick-add": "./src/quick-add/index.ts",
+    "./routines": "./src/routines/index.ts",
     "./time": "./src/time/index.ts"
   }
 }

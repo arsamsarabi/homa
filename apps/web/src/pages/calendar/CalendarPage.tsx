@@ -4,7 +4,7 @@ import { CalendarContent } from '@/pages/calendar/content';
 import { EventEditor } from '@/pages/calendar/event-editor';
 import { CalendarPageProvider, useCalendarPageModel } from '@/pages/calendar/model';
 import { QuickAdd } from '@/pages/calendar/quick-add';
-import { ScopeModal } from '@/pages/calendar/scope-modal';
+import { RunDeleteModal, ScopeModal } from '@/pages/calendar/scope-modal';
 import { CalendarToolbar } from '@/pages/calendar/toolbar';
 import classes from './CalendarPage.module.css';
 
@@ -15,6 +15,7 @@ export function CalendarPage(): JSX.Element {
       <CalendarPageBody />
       <EventEditor />
       <ScopeModal />
+      <RunDeleteModal />
     </CalendarPageProvider>
   );
 }

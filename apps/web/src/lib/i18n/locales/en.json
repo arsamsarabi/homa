@@ -19,7 +19,8 @@
     "darkTheme": "Dark theme",
     "theme": "Switch light or dark theme",
     "tasks": "Tasks",
-    "polls": "Polls"
+    "polls": "Polls",
+    "routines": "Routines"
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -1262,6 +1263,146 @@
       "renewConfirm": "Replace link",
       "turnOff": "Turn off link",
       "failed": "Couldn't change the link: {{message}}"
+    }
+  },
+  "routines": {
+    "title": "Routines",
+    "new": "New routine",
+    "newTitle": "New routine",
+    "editTitle": "Edit routine",
+    "show": "Show",
+    "filters": {
+      "active": "Active",
+      "paused": "Paused",
+      "archived": "Archived"
+    },
+    "empty": {
+      "active": "No routines yet. A routine is something you do a few times a week, like the gym, and Homa finds time for each session.",
+      "paused": "No paused routines.",
+      "archived": "No archived routines."
+    },
+    "loadFailed": "Couldn't load routines",
+    "thisWeek_one": "{{done}} of {{count}} session this week",
+    "thisWeek_other": "{{done}} of {{count}} sessions this week",
+    "streak_one": "{{count}}-week streak",
+    "streak_other": "{{count}}-week streak",
+    "next": "Next session: {{when}}",
+    "unplaced_one": "Couldn't fit {{count}} session this week",
+    "unplaced_other": "Couldn't fit {{count}} sessions this week",
+    "paused": "Paused",
+    "archived": "Archived",
+    "fields": {
+      "title": "Title",
+      "color": "Color",
+      "duration": "Length of a session",
+      "durationSet": "Set length",
+      "durationMax": "A session can be 5 minutes to 12 hours.",
+      "perWeek": "Sessions a week",
+      "days": "Days",
+      "timeOfDay": "Time of day",
+      "from": "From",
+      "to": "To",
+      "calendar": "Calendar",
+      "calendarHint": "Sessions go on this calendar as events.",
+      "nudge": "Ask me after each session",
+      "nudgeHint": "When a session ends, Homa asks whether you did it.",
+      "people": "People",
+      "peopleHint": "A note for you. They aren't invited.",
+      "notes": "Notes",
+      "tz": "Time zone",
+      "tzHint": "Days and times of day are in this zone."
+    },
+    "times": {
+      "any": "Any time (07:00–22:00)",
+      "morning": "Morning (06:00–12:00)",
+      "afternoon": "Afternoon (12:00–17:00)",
+      "evening": "Evening (17:00–22:00)",
+      "custom": "Custom"
+    },
+    "errors": {
+      "titleRequired": "Enter a title.",
+      "perWeekRange": "Enter 1 to 14 sessions a week.",
+      "daysRequired": "Pick at least one day.",
+      "windowOrder": "The start time must be before the end time.",
+      "windowShort": "A session doesn't fit in this time of day. Shorten the session or widen the time.",
+      "calendarRequired": "Pick a calendar."
+    },
+    "save": "Save routine",
+    "saved": "Routine saved",
+    "saveFailed": "Couldn't save the routine: {{message}}",
+    "notFound": "This routine doesn't exist anymore.",
+    "edit": "Edit",
+    "pause": "Pause",
+    "resume": "Resume",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "pausedNow": "{{title}} paused",
+    "resumed": "{{title}} resumed",
+    "archivedNow": "{{title}} archived",
+    "unarchived": "{{title}} unarchived",
+    "replace": "Re-place upcoming sessions",
+    "replaceTitle": "Re-place upcoming sessions?",
+    "replaceBody": "Open upcoming sessions get new times. Sessions you've marked done or skipped stay as they are.",
+    "replaceConfirm": "Re-place",
+    "replaced": "Upcoming sessions have new times",
+    "delete": "Delete routine",
+    "deleteTitle": "Delete {{title}}?",
+    "deleteBody": "Its upcoming sessions are removed. Past sessions stay in your calendar as plain events.",
+    "deleteConfirm": "Delete",
+    "deleted": "{{title}} deleted",
+    "actionFailed": "Couldn't do that: {{message}}",
+    "stats": {
+      "label": "Progress",
+      "thisWeek": "This week",
+      "thisWeekValue": "{{done}} of {{target}}",
+      "currentStreak": "Current streak",
+      "bestStreak": "Best streak",
+      "weeks_one": "{{count}} week",
+      "weeks_other": "{{count}} weeks"
+    },
+    "chart": {
+      "title": "Last 12 weeks",
+      "caption_one": "Sessions done each week, against a target of {{count}} a week",
+      "caption_other": "Sessions done each week, against a target of {{count}} a week",
+      "week": "Week of",
+      "done": "Done",
+      "skipped": "Skipped",
+      "missed": "Missed"
+    },
+    "sessions": {
+      "upcoming": "Upcoming sessions",
+      "past": "Past sessions",
+      "noUpcoming": "No upcoming sessions.",
+      "noPast": "No past sessions in the last 4 weeks.",
+      "loadFailed": "Couldn't load sessions",
+      "done": "Done",
+      "skip": "Skip",
+      "doneFor": "Done, {{when}}",
+      "skipFor": "Skip, {{when}}",
+      "deleteFor": "Delete session, {{when}}",
+      "statusDone": "✓ Done",
+      "statusSkipped": "Skipped",
+      "statusMissed": "Missed",
+      "markedDone": "Session marked done",
+      "markedSkipped": "Session skipped",
+      "markedOpen": "Session marked not done",
+      "askTitle": "Find another time this week?",
+      "askBody": "This session is removed from your calendar.",
+      "refill": "Find another time",
+      "justSkip": "Just skip it",
+      "placed": "Found another time this week.",
+      "notPlaced": "There's no room left this week, so the session was removed.",
+      "skipped": "Session skipped."
+    },
+    "calendar": {
+      "sessionOf": "Session of {{name}}",
+      "done": "done",
+      "skipped": "skipped",
+      "status": {
+        "open": "Not done yet",
+        "done": "Done",
+        "skipped": "Skipped"
+      }
     }
   }
 }

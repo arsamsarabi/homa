@@ -54,7 +54,11 @@ export async function deleteCalendar(db: Db, userId: string, id: string): Promis
   if (!calendar) throw new NotFoundError();
   if (calendar.connectionId && !calendar.remoteMissing)
     throw new ValidationError('This calendar is a subscription: remove it under Connected calendars in Settings');
-  await repo.deleteCalendar(db, userId, id);
+  await db.transaction(async (tx) => {
+    await repo.deleteCalendar(tx, userId, id);
+    // Routine runs whose events went with it count as skipped (8a).
+    await repo.skipOrphanRuns(tx, userId);
+  });
 }
 
 /**

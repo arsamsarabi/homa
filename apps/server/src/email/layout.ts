@@ -13,6 +13,8 @@ export type EmailLayout = {
   paragraphs: string[];
   /** `fallback` adds a "if the button doesn't work" line with the bare link under it. */
   button?: { label: string; url: string; fallback?: string };
+  /** Answer buttons shown above `button`, side by side (a routine nudge's Done and Skip). */
+  actions?: { label: string; url: string }[];
   note?: string;
 };
 
@@ -34,10 +36,17 @@ export function emailHtml(e: EmailLayout): string {
   const paragraphs = e.paragraphs
     .map((p, i) => `<p style="margin:0 0 ${i === e.paragraphs.length - 1 ? 24 : 16}px">${escapeHtml(p)}</p>\n`)
     .join('');
-  let button = '';
+  let button = e.actions?.length
+    ? `<p style="margin:0 0 24px">${e.actions
+        .map(
+          (a) =>
+            `<a class="homa-button" href="${escapeHtml(a.url)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;background-color:#4a4e69;color:#f2e9e4;border-radius:12px;text-decoration:none;font-weight:600">${escapeHtml(a.label)}</a>`,
+        )
+        .join('')}</p>\n`
+    : '';
   if (e.button) {
     const href = escapeHtml(e.button.url);
-    button = `<p style="margin:0 0 24px"><a class="homa-button" href="${href}" style="display:inline-block;padding:12px 20px;background-color:#4a4e69;color:#f2e9e4;border-radius:12px;text-decoration:none;font-weight:600">${escapeHtml(e.button.label)}</a></p>\n`;
+    button += `<p style="margin:0 0 24px"><a class="homa-button" href="${href}" style="display:inline-block;padding:12px 20px;background-color:#4a4e69;color:#f2e9e4;border-radius:12px;text-decoration:none;font-weight:600">${escapeHtml(e.button.label)}</a></p>\n`;
     if (e.button.fallback)
       button += `<p class="homa-muted" style="margin:0 0 8px;font-size:14px;color:#4a4e69">${escapeHtml(e.button.fallback)}</p>
 <p style="margin:0 0 24px;font-size:14px;word-break:break-all" dir="ltr"><a class="homa-link" href="${href}" style="color:#4a4e69">${href}</a></p>\n`;

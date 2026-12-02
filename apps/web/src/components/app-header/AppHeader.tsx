@@ -10,6 +10,7 @@ import {
   IconSettings,
   IconShieldCog,
   IconSun,
+  IconTargetArrow,
 } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import type { JSX, ReactNode } from 'react';
@@ -42,7 +43,7 @@ const initials = (name: string): string =>
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
 
-/** The app's top bar: the logo (home), tasks, polls, the bell, and one menu with search, settings, language, theme and sign out. */
+/** The app's top bar: the logo (home), tasks, routines, polls, the bell, and one menu with search, settings, language, theme and sign out. */
 export function AppHeader(props: AppHeaderProps): JSX.Element {
   const { t } = useTranslation();
   return (
@@ -56,6 +57,9 @@ export function AppHeader(props: AppHeaderProps): JSX.Element {
       <Group gap="xs" wrap="nowrap">
         <ActionIcon component={Link} to="/tasks" variant="subtle" size="lg" aria-label={t('nav.tasks')}>
           <IconChecklist size={20} aria-hidden />
+        </ActionIcon>
+        <ActionIcon component={Link} to="/routines" variant="subtle" size="lg" aria-label={t('nav.routines')}>
+          <IconTargetArrow size={20} aria-hidden />
         </ActionIcon>
         <ActionIcon component={Link} to="/polls" variant="subtle" size="lg" aria-label={t('nav.polls')}>
           <IconCalendarQuestion size={20} aria-hidden />

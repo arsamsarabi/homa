@@ -1391,6 +1391,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/routines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your routines (paused and archived too), with stats and the next session */
+        get: operations["listRoutines"];
+        put?: never;
+        /** Create a routine; its sessions for this week and next are placed in free time */
+        post: operations["createRoutine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A routine with its stats and next session */
+        get: operations["getRoutine"];
+        put?: never;
+        post?: never;
+        /** Delete a routine and its upcoming open sessions; past events stay as plain events */
+        delete: operations["deleteRoutine"];
+        options?: never;
+        head?: never;
+        /**
+         * Change, pause or archive a routine, then top up its sessions
+         * @description Placed sessions keep their times; a higher target adds sessions; a new calendar takes upcoming open sessions with it.
+         */
+        patch: operations["updateRoutine"];
+        trace?: never;
+    };
+    "/routines/{id}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-place upcoming sessions: delete the open future ones and place them again */
+        post: operations["replaceRoutineRuns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routines/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A routine's sessions starting in [from, to), oldest first */
+        get: operations["listRoutineRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a session's event: it counts as skipped, or with refill=true another is placed in its week */
+        delete: operations["deleteRoutineRun"];
+        options?: never;
+        head?: never;
+        /** Mark a session done or skipped, or open it again */
+        patch: operations["updateRoutineRun"];
+        trace?: never;
+    };
     "/guest/polls/{token}": {
         parameters: {
             query?: never;
@@ -1699,6 +1791,15 @@ export interface components {
              * @description The poll that set this event; its time and place can’t change
              */
             pollId: string | null;
+            /** @description The routine run (session) this event holds; only for the routine’s owner */
+            routineRun: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                routineId: string;
+                /** @enum {string} */
+                status: "open" | "done" | "skipped";
+            } | null;
             createdBy: components["schemas"]["CalendarOwner"] & (Record<string, never> | null);
         };
         Availability: {
@@ -2806,6 +2907,143 @@ export interface components {
             start: string;
             /** Format: date-time */
             end: string;
+        };
+        Routine: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            color: string;
+            notes: string | null;
+            durationMinutes: number;
+            perWeek: number;
+            /** @description Allowed weekdays as bits, bit 0 = Sunday */
+            days: number;
+            /**
+             * @description any 07:00–22:00, morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–22:00, or custom
+             * @enum {string}
+             */
+            timeOfDay: "any" | "morning" | "afternoon" | "evening" | "custom";
+            /** @description Custom window start, minutes after midnight */
+            windowFrom: number | null;
+            windowTo: number | null;
+            /**
+             * Format: uuid
+             * @description Null once its calendar is deleted
+             */
+            calendarId: string | null;
+            reminderMinutes: number | null;
+            /** @description User ids, as notes only */
+            participants: string[];
+            /** @description Ask "Did you do it?" after each session */
+            nudge: boolean;
+            /** @description The IANA zone its weeks and time of day are in */
+            tz: string;
+            /** Format: date-time */
+            pausedAt: string | null;
+            /** Format: date-time */
+            archivedAt: string | null;
+            stats: components["schemas"]["RoutineStats"];
+            nextRun: components["schemas"]["RoutineRun"];
+            /** @description Sessions this week is short of the target (no room) */
+            unplacedThisWeek: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        RoutineStats: {
+            thisWeek: {
+                done: number;
+                target: number;
+            };
+            /** @description Weeks in a row that met the target */
+            currentStreak: number;
+            bestStreak: number;
+            /** @description The last 12 weeks, oldest first, ending with this week */
+            weeks: {
+                /** Format: date */
+                start: string;
+                done: number;
+                skipped: number;
+                missed: number;
+            }[];
+        };
+        /** @description The next open session that hasn't ended */
+        RoutineRun: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            routineId: string;
+            /**
+             * Format: uuid
+             * @description Null once its event is deleted
+             */
+            eventId: string | null;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @enum {string} */
+            status: "open" | "done" | "skipped";
+            /** @description Open, and ended more than 24 hours ago */
+            missed: boolean;
+            /** Format: date-time */
+            checkedAt: string | null;
+        } | null;
+        /** @description Omitted fields: every day, any time, no reminder, nudges on, and your home time zone (a 400 if you haven't set one) */
+        RoutineInput: {
+            title: string;
+            color?: string;
+            notes?: string | null;
+            durationMinutes: number;
+            perWeek: number;
+            days?: number;
+            /**
+             * @description any 07:00–22:00, morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–22:00, or custom
+             * @enum {string}
+             */
+            timeOfDay?: "any" | "morning" | "afternoon" | "evening" | "custom";
+            windowFrom?: number | null;
+            windowTo?: number | null;
+            /** Format: uuid */
+            calendarId: string;
+            reminderMinutes?: number | null;
+            participants?: string[];
+            nudge?: boolean;
+            /** @example Europe/London */
+            tz?: string;
+        };
+        RoutinePatch: {
+            title?: string;
+            color?: string;
+            notes?: string | null;
+            durationMinutes?: number;
+            perWeek?: number;
+            days?: number;
+            /**
+             * @description any 07:00–22:00, morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–22:00, or custom
+             * @enum {string}
+             */
+            timeOfDay?: "any" | "morning" | "afternoon" | "evening" | "custom";
+            windowFrom?: number | null;
+            windowTo?: number | null;
+            /** Format: uuid */
+            calendarId?: string;
+            reminderMinutes?: number | null;
+            participants?: string[];
+            nudge?: boolean;
+            /** @example Europe/London */
+            tz?: string;
+            paused?: boolean;
+            archived?: boolean;
+        };
+        RoutineRunPatch: {
+            /** @enum {string} */
+            status: "open" | "done" | "skipped";
+        };
+        RoutineRunRefill: {
+            /** @description A replacement session was placed */
+            placed: boolean;
         };
         GuestPoll: components["schemas"]["Poll"] & {
             organizer?: {
@@ -7586,6 +7824,405 @@ export interface operations {
             };
             /** @description Not signed in */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listRoutines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Routines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Routine"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Routine"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The routine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Routine"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutinePatch"];
+            };
+        };
+        responses: {
+            /** @description The routine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Routine"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    replaceRoutineRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The routine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Routine"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listRoutineRuns: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sessions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": (components["schemas"]["RoutineRun"] & unknown)[];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteRoutineRun: {
+        parameters: {
+            query?: {
+                /** @description true: drop the session and place another in its week if there's room */
+                refill?: "true" | "false";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineRunRefill"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateRoutineRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineRunPatch"];
+            };
+        };
+        responses: {
+            /** @description The session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineRun"] & unknown;
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

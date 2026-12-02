@@ -7,5 +7,6 @@ export * from './polls';
 export * from './quick-add';
 export * from './recurrence';
 export * from './reminders';
+export * from './routines';
 export * from './tasks';
 export * from './time';

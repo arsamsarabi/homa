@@ -86,6 +86,7 @@ export function MonthView(): JSX.Element {
                   color={colors[o.calendarId]}
                   freeBusy={access === 'freebusy'}
                   time={o.allDay ? undefined : formats.time.format(m.span(o).start)}
+                  session={o.routineRun?.status}
                   done={o.taskDone ? t('calendar.taskDone') : undefined}
                   onPointerDown={(e: PointerEvent<HTMLButtonElement>): void => m.beginDrag(e, o, d)}
                   onClick={(e: MouseEvent<HTMLButtonElement>): void => {

@@ -7,6 +7,7 @@ export * from './onboarding';
 export * from './polls';
 export * from './reminders';
 export * from './root';
+export * from './routines';
 export * from './settings';
 export * from './setup';
 export * from './tasks';

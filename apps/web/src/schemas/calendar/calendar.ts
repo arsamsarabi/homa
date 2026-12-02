@@ -74,6 +74,11 @@ export const OccurrenceSchema = z.object({
   travelMinutes: z.number().int().nullable().default(null),
   /** The poll that set this event: its time and place can't change. */
   pollId: z.string().nullable().default(null),
+  /** The routine session this event is, for the routine's owner. */
+  routineRun: z
+    .object({ id: z.string(), routineId: z.string(), status: z.enum(['open', 'done', 'skipped']) })
+    .nullable()
+    .default(null),
 });
 export type Occurrence = z.infer<typeof OccurrenceSchema>;
 export const OccurrenceListSchema = z.array(OccurrenceSchema);

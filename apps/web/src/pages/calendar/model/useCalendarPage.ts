@@ -71,7 +71,7 @@ export function useCalendarPage(): CalendarPageModel {
   const occurrences = useOccurrences(instantOf(range.from, url.tz), instantOf(range.to, url.tz), hiddenIds);
   const editor = useEventEditor();
   const scope = useScopePrompt();
-  const actions = useOccurrenceActions(scope.ask, editor.close);
+  const actions = useOccurrenceActions(scope.ask, scope.askRun, editor.close);
 
   const calendars = useMemo((): Calendar[] => calendarsQuery.data ?? [], [calendarsQuery.data]);
   const calendarById = useMemo(

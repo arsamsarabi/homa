@@ -27,7 +27,7 @@ export default defineConfig({
         ],
       },
       // The API is never cached by the service worker. push-sw.js adds web push (reminders).
-      workbox: { navigateFallbackDenylist: [/^\/api\//, /^\/feeds\//], importScripts: ['/push-sw.js'] },
+      workbox: { navigateFallbackDenylist: [/^\/api\//, /^\/feeds\//, /^\/r\//], importScripts: ['/push-sw.js'] },
     }),
   ],
   server: {
@@ -38,6 +38,7 @@ export default defineConfig({
     proxy: {
       '/api': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
       '/feeds': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
+      '/r/': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
     },
     ...(process.env.CHOKIDAR_USEPOLLING === 'true' && { watch: { usePolling: true } }),
   },

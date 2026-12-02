@@ -3,6 +3,7 @@ import { IconCar } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import { type CSSProperties, Fragment, type JSX, type MouseEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SessionTitle } from '@/components';
 import { addedByName, useCalendarPageModel, useMyId, useTravelLabel } from '@/pages/calendar/model';
 import type { Placed, TimedItem } from '@/services/calendar-layout';
 import { occurrenceTitle } from '@/services/calendar-sharing';
@@ -112,7 +113,9 @@ export function DayColumn({ grid, day, index, items, ghost, draft, draftTitle, c
               }}
             >
               <b>
-                {p.o.taskDone ? (
+                {p.o.routineRun ? (
+                  <SessionTitle title={occurrenceTitle(p.o.summary, access, labels)} status={p.o.routineRun.status} />
+                ) : p.o.taskDone ? (
                   <s>{occurrenceTitle(p.o.summary, access, labels)}</s>
                 ) : (
                   occurrenceTitle(p.o.summary, access, labels)

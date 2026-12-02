@@ -5,6 +5,7 @@ import { boolean, check, index, integer, pgTable, text, timestamp, unique, uuid 
 import { users } from './auth';
 import { events } from './calendar';
 import { POLL_NOTICES, polls } from './polls';
+import { routineRuns } from './routines';
 import { tasks } from './tasks';
 
 export const REMINDER_ACTIONS = ['display', 'email'] as const;
@@ -64,6 +65,8 @@ export const notifications = pgTable(
     eventId: uuid('event_id').references(() => events.id, { onDelete: 'cascade' }),
     taskId: uuid('task_id').references(() => tasks.id, { onDelete: 'cascade' }),
     pollId: uuid('poll_id').references(() => polls.id, { onDelete: 'cascade' }),
+    /** A routine run's "Did you do it?" nudge (8a): its messages carry Done and Skip links. */
+    routineRunId: uuid('routine_run_id').references(() => routineRuns.id, { onDelete: 'cascade' }),
     /** What happened to the poll: the panel and channels word it in the reader's language. */
     pollEvent: text('poll_event', { enum: POLL_NOTICES }),
     recurrenceId: timestamp('recurrence_id', { withTimezone: true }),

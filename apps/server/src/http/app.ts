@@ -14,6 +14,7 @@ import { instanceApi } from '@/instance';
 import { peopleApi } from '@/people';
 import { guestPollsApi, pollsApi } from '@/polls';
 import { channelsApi, type NotifySettings, type PushSettings, remindersApi } from '@/reminders';
+import { routineLinksApi, routinesApi } from '@/routines';
 import { settingsApi } from '@/settings';
 import { tasksApi } from '@/tasks';
 import { handleError, notFound } from './errors';
@@ -34,7 +35,7 @@ export type AppDeps = {
   notify?: NotifySettings;
   demo?: boolean;
   oidc?: OidcSettings | null;
-  /** BETTER_AUTH_SECRET, which also signs poll guest links. */
+  /** BETTER_AUTH_SECRET, which also signs poll guest links and nudge links. */
   secret?: string;
   /** HOMA_TRUSTED_PROXY: take the client address from X-Forwarded-For (see clientIp). */
   trustedProxy?: boolean;
@@ -56,6 +57,7 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   api.route('/', peopleApi(deps));
   api.route('/', followsApi(deps));
   api.route('/', pollsApi(deps));
+  api.route('/', routinesApi(deps));
   api.route('/', guestPollsApi(deps));
   api.doc31('/openapi.json', openApiConfig);
   api.onError(handleError);
@@ -81,6 +83,8 @@ export function createApp(deps?: AppDeps, webDir?: string): OpenAPIHono {
   app.all('/api/*', notFound);
   // Private follow feeds (7g): outside /api and its session middleware, the token is the credential.
   if (deps) app.route('/', feedsApi(deps));
+  // A nudge's one-tap Done and Skip links (8a), likewise.
+  if (deps?.secret) app.route('/', routineLinksApi({ db: deps.db, secret: deps.secret }));
   app.onError(handleError);
   if (webDir) {
     app.use(

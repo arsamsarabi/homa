@@ -9,4 +9,5 @@ export * from './outbox';
 export * from './people';
 export * from './polls';
 export * from './reminders';
+export * from './routines';
 export * from './tasks';

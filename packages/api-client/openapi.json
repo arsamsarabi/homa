@@ -647,6 +647,36 @@
             "format": "uuid",
             "description": "The poll that set this event; its time and place can’t change"
           },
+          "routineRun": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "routineId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "done",
+                  "skipped"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "routineId",
+              "status"
+            ],
+            "description": "The routine run (session) this event holds; only for the routine’s owner"
+          },
           "createdBy": {
             "allOf": [
               {
@@ -679,6 +709,7 @@
           "taskDone",
           "travelMinutes",
           "pollId",
+          "routineRun",
           "createdBy"
         ]
       },
@@ -4412,6 +4443,492 @@
           "title",
           "start",
           "end"
+        ]
+      },
+      "Routine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationMinutes": {
+            "type": "integer"
+          },
+          "perWeek": {
+            "type": "integer"
+          },
+          "days": {
+            "type": "integer",
+            "description": "Allowed weekdays as bits, bit 0 = Sunday"
+          },
+          "timeOfDay": {
+            "type": "string",
+            "enum": [
+              "any",
+              "morning",
+              "afternoon",
+              "evening",
+              "custom"
+            ],
+            "description": "any 07:00–22:00, morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–22:00, or custom"
+          },
+          "windowFrom": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Custom window start, minutes after midnight"
+          },
+          "windowTo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "calendarId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Null once its calendar is deleted"
+          },
+          "reminderMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "User ids, as notes only"
+          },
+          "nudge": {
+            "type": "boolean",
+            "description": "Ask \"Did you do it?\" after each session"
+          },
+          "tz": {
+            "type": "string",
+            "description": "The IANA zone its weeks and time of day are in"
+          },
+          "pausedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "archivedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/RoutineStats"
+          },
+          "nextRun": {
+            "$ref": "#/components/schemas/RoutineRun"
+          },
+          "unplacedThisWeek": {
+            "type": "integer",
+            "description": "Sessions this week is short of the target (no room)"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "color",
+          "notes",
+          "durationMinutes",
+          "perWeek",
+          "days",
+          "timeOfDay",
+          "windowFrom",
+          "windowTo",
+          "calendarId",
+          "reminderMinutes",
+          "participants",
+          "nudge",
+          "tz",
+          "pausedAt",
+          "archivedAt",
+          "stats",
+          "nextRun",
+          "unplacedThisWeek",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "RoutineStats": {
+        "type": "object",
+        "properties": {
+          "thisWeek": {
+            "type": "object",
+            "properties": {
+              "done": {
+                "type": "integer"
+              },
+              "target": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "done",
+              "target"
+            ]
+          },
+          "currentStreak": {
+            "type": "integer",
+            "description": "Weeks in a row that met the target"
+          },
+          "bestStreak": {
+            "type": "integer"
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "done": {
+                  "type": "integer"
+                },
+                "skipped": {
+                  "type": "integer"
+                },
+                "missed": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "start",
+                "done",
+                "skipped",
+                "missed"
+              ]
+            },
+            "description": "The last 12 weeks, oldest first, ending with this week"
+          }
+        },
+        "required": [
+          "thisWeek",
+          "currentStreak",
+          "bestStreak",
+          "weeks"
+        ]
+      },
+      "RoutineRun": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "routineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Null once its event is deleted"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "done",
+              "skipped"
+            ]
+          },
+          "missed": {
+            "type": "boolean",
+            "description": "Open, and ended more than 24 hours ago"
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "routineId",
+          "eventId",
+          "start",
+          "end",
+          "status",
+          "missed",
+          "checkedAt"
+        ],
+        "description": "The next open session that hasn't ended"
+      },
+      "RoutineInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$/i"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 5000
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 720
+          },
+          "perWeek": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 14
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 127
+          },
+          "timeOfDay": {
+            "type": "string",
+            "enum": [
+              "any",
+              "morning",
+              "afternoon",
+              "evening",
+              "custom"
+            ],
+            "description": "any 07:00–22:00, morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–22:00, or custom"
+          },
+          "windowFrom": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "windowTo": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "calendarId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reminderMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 40320
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "maxItems": 50
+          },
+          "nudge": {
+            "type": "boolean"
+          },
+          "tz": {
+            "type": "string",
+            "example": "Europe/London"
+          }
+        },
+        "required": [
+          "title",
+          "durationMinutes",
+          "perWeek",
+          "calendarId"
+        ],
+        "description": "Omitted fields: every day, any time, no reminder, nudges on, and your home time zone (a 400 if you haven't set one)"
+      },
+      "RoutinePatch": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$/i"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 5000
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 720
+          },
+          "perWeek": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 14
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 127
+          },
+          "timeOfDay": {
+            "type": "string",
+            "enum": [
+              "any",
+              "morning",
+              "afternoon",
+              "evening",
+              "custom"
+            ],
+            "description": "any 07:00–22:00, morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–22:00, or custom"
+          },
+          "windowFrom": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "windowTo": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "calendarId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reminderMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 40320
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "maxItems": 50
+          },
+          "nudge": {
+            "type": "boolean"
+          },
+          "tz": {
+            "type": "string",
+            "example": "Europe/London"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RoutineRunPatch": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "done",
+              "skipped"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "RoutineRunRefill": {
+        "type": "object",
+        "properties": {
+          "placed": {
+            "type": "boolean",
+            "description": "A replacement session was placed"
+          }
+        },
+        "required": [
+          "placed"
         ]
       },
       "GuestPoll": {
@@ -10613,6 +11130,550 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/routines": {
+      "get": {
+        "operationId": "listRoutines",
+        "tags": [
+          "Routines"
+        ],
+        "summary": "Your routines (paused and archived too), with stats and the next session",
+        "responses": {
+          "200": {
+            "description": "Routines",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Routine"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRoutine",
+        "tags": [
+          "Routines"
+        ],
+        "summary": "Create a routine; its sessions for this week and next are placed in free time",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutineInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Routine"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/routines/{id}": {
+      "get": {
+        "operationId": "getRoutine",
+        "tags": [
+          "Routines"
+        ],
+        "summary": "A routine with its stats and next session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The routine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Routine"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateRoutine",
+        "tags": [
+          "Routines"
+        ],
+        "summary": "Change, pause or archive a routine, then top up its sessions",
+        "description": "Placed sessions keep their times; a higher target adds sessions; a new calendar takes upcoming open sessions with it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutinePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The routine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Routine"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRoutine",
+        "tags": [
+          "Routines"
+        ],
+        "summary": "Delete a routine and its upcoming open sessions; past events stay as plain events",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/routines/{id}/replace": {
+      "post": {
+        "operationId": "replaceRoutineRuns",
+        "tags": [
+          "Routines"
+        ],
+        "summary": "Re-place upcoming sessions: delete the open future ones and place them again",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The routine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Routine"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/routines/{id}/runs": {
+      "get": {
+        "operationId": "listRoutineRuns",
+        "tags": [
+          "Routines"
+        ],
+        "summary": "A routine's sessions starting in [from, to), oldest first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RoutineRun"
+                      },
+                      {
+                        "description": "One time you do a routine (a session)"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/routine-runs/{id}": {
+      "patch": {
+        "operationId": "updateRoutineRun",
+        "tags": [
+          "Routines"
+        ],
+        "summary": "Mark a session done or skipped, or open it again",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutineRunPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RoutineRun"
+                    },
+                    {
+                      "description": "One time you do a routine (a session)"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRoutineRun",
+        "tags": [
+          "Routines"
+        ],
+        "summary": "Delete a session's event: it counts as skipped, or with refill=true another is placed in its week",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "description": "true: drop the session and place another in its week if there's room"
+            },
+            "required": false,
+            "description": "true: drop the session and place another in its week if there's room",
+            "name": "refill",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineRunRefill"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
             "content": {
               "application/json": {
                 "schema": {

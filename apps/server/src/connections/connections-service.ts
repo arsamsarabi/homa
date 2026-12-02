@@ -99,7 +99,11 @@ export async function syncNow(db: Db, settings: SyncSettings, userId: string, id
 
 /** Removes the connection with its calendars and their events. */
 export async function deleteConnection(db: Db, userId: string, id: string): Promise<void> {
-  if (!(await repo.deleteConnection(db, userId, id))) throw new NotFoundError();
+  await db.transaction(async (tx) => {
+    if (!(await repo.deleteConnection(tx, userId, id))) throw new NotFoundError();
+    // Routine runs whose events went with its calendars count as skipped (8a).
+    await repo.skipOrphanRuns(tx, userId);
+  });
 }
 
 export async function dismissNotice(db: Db, userId: string, id: string): Promise<void> {
