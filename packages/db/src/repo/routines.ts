@@ -1,5 +1,5 @@
 // Routines and their runs (8a), always filtered by the routine's owner where a user asks.
-import { and, asc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Executor } from '../client';
 import { events, routineRuns, routines } from '../schema';
 
@@ -159,4 +159,105 @@ export async function skipOrphanRuns(db: Executor, now: Date = new Date()): Prom
     .update(routineRuns)
     .set({ status: 'skipped', checkedAt: now })
     .where(and(isNull(routineRuns.eventId), eq(routineRuns.status, 'open')));
+}
+
+/**
+ * Active routines (not paused or archived, with a calendar) the daily job hasn't placed on their
+ * zone's current date, once it is past 03:00 there.
+ */
+export const listRoutinesToPlace = (
+  db: Executor,
+  now: Date,
+): Promise<{ id: string; userId: string; today: string }[]> => {
+  const local = sql`(${now.toISOString()}::timestamptz at time zone ${routines.tz})`;
+  return db
+    .select({ id: routines.id, userId: routines.userId, today: sql<string>`(${local})::date::text` })
+    .from(routines)
+    .where(
+      and(
+        isNull(routines.pausedAt),
+        isNull(routines.archivedAt),
+        isNotNull(routines.calendarId),
+        sql`(${local})::time >= '03:00'`,
+        sql`(${routines.lastPlacedOn} is null or ${routines.lastPlacedOn} < (${local})::date)`,
+      ),
+    );
+};
+
+export async function setLastPlaced(db: Executor, id: string, on: string): Promise<void> {
+  await db.update(routines).set({ lastPlacedOn: on }).where(eq(routines.id, id));
+}
+
+export type RunToNudge = {
+  id: string;
+  eventId: string;
+  startsAt: Date;
+  endsAt: Date;
+  userId: string;
+  title: string;
+};
+
+/**
+ * Locks open runs that ended in (since, now], weren't nudged yet and whose routine asks for nudges
+ * and isn't paused or archived. Others running the same sweep skip them.
+ */
+export async function claimRunsToNudge(db: Executor, now: Date, since: Date, limit: number): Promise<RunToNudge[]> {
+  const rows = await db
+    .select({
+      id: routineRuns.id,
+      eventId: routineRuns.eventId,
+      startsAt: routineRuns.startsAt,
+      endsAt: routineRuns.endsAt,
+      userId: routines.userId,
+      title: routines.title,
+    })
+    .from(routineRuns)
+    .innerJoin(routines, eq(routines.id, routineRuns.routineId))
+    .where(
+      and(
+        eq(routineRuns.status, 'open'),
+        isNull(routineRuns.nudgedAt),
+        isNotNull(routineRuns.eventId),
+        lte(routineRuns.endsAt, now),
+        gt(routineRuns.endsAt, since),
+        eq(routines.nudge, true),
+        isNull(routines.pausedAt),
+        isNull(routines.archivedAt),
+      ),
+    )
+    .orderBy(asc(routineRuns.endsAt))
+    .limit(limit)
+    .for('update', { of: routineRuns, skipLocked: true });
+  return rows.flatMap((r) => (r.eventId ? [{ ...r, eventId: r.eventId }] : []));
+}
+
+export async function setNudged(db: Executor, ids: readonly string[], now: Date): Promise<void> {
+  if (ids.length)
+    await db
+      .update(routineRuns)
+      .set({ nudgedAt: now })
+      .where(inArray(routineRuns.id, [...ids]));
+}
+
+/** The run with its routine's owner and title: what a one-tap link answers. */
+export async function findRunWithRoutine(
+  db: Executor,
+  id: string,
+): Promise<(RunRow & { userId: string; title: string }) | undefined> {
+  const [row] = await db
+    .select({ run: routineRuns, userId: routines.userId, title: routines.title })
+    .from(routineRuns)
+    .innerJoin(routines, eq(routines.id, routineRuns.routineId))
+    .where(eq(routineRuns.id, id));
+  return row && { ...row.run, userId: row.userId, title: row.title };
+}
+
+/** Sets the status only while the run is still open (a one-tap link answers once). */
+export async function answerOpenRun(db: Executor, id: string, status: 'done' | 'skipped', now: Date): Promise<boolean> {
+  const rows = await db
+    .update(routineRuns)
+    .set({ status, checkedAt: now })
+    .where(and(eq(routineRuns.id, id), eq(routineRuns.status, 'open')))
+    .returning({ id: routineRuns.id });
+  return rows.length > 0;
 }

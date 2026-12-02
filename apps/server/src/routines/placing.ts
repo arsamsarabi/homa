@@ -5,13 +5,13 @@ import { type Interval, placeRuns, type Run, weekOf } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import { getAvailability } from '@/calendar/availability-service';
 import { createEvent } from '@/calendar/events-service';
+import { errorFields, log } from '@/log';
 
-/** The user's zone and week start. */
-export async function userWeek(db: Executor, userId: string): Promise<{ tz: string; weekStartDay: number }> {
-  const s = await repo.findSettings(db, userId);
-  // shortcut: a null home zone (the browser's, in the web app) reads as UTC and a null week start
-  // (the UI language's) as Monday, as other server paths do; store them on the user if that bites.
-  return { tz: s?.homeTz ?? 'UTC', weekStartDay: s?.weekStart ?? 1 };
+/** The user's week start; a routine's weeks are in its own zone. */
+export async function weekStartOf(db: Executor, userId: string): Promise<number> {
+  // shortcut: a null week start (the UI language's, in the web app) reads as Monday, as other server
+  // paths do; store it on the user if that bites.
+  return (await repo.findSettings(db, userId))?.weekStart ?? 1;
 }
 
 const startOf = (d: Temporal.PlainDate, tz: string): Date =>
@@ -37,7 +37,8 @@ export async function placeRoutine(
   const r = await repo.findOwnedRoutine(db, userId, routineId);
   if (!r || r.pausedAt || r.archivedAt || !r.calendarId) return 0;
   await repo.skipOrphanRuns(db, now);
-  const { tz, weekStartDay } = await userWeek(db, userId);
+  const tz = r.tz;
+  const weekStartDay = await weekStartOf(db, userId);
   const thisWeek = weekOf(now, weekStartDay, tz);
   const weeks = only ? [only] : [thisWeek, thisWeek.add({ days: 7 })];
   const from = startOf(weeks[0] ?? thisWeek, tz);
@@ -77,4 +78,22 @@ export async function placeRoutine(
     }
   }
   return placed;
+}
+
+/**
+ * The daily job: places each active routine once per local day, from 03:00 in its zone (an hourly
+ * sweep, so it catches up after downtime). One routine failing is logged and the rest go on.
+ */
+export async function placeDueRoutines(db: Db, now: Date = new Date()): Promise<{ routines: number; runs: number }> {
+  let runs = 0;
+  const due = await repo.listRoutinesToPlace(db, now);
+  for (const r of due) {
+    try {
+      runs += await placeRoutine(db, r.userId, r.id, now);
+      await repo.setLastPlaced(db, r.id, r.today);
+    } catch (err) {
+      log.warn('placing a routine failed', { routineId: r.id, ...errorFields(err) });
+    }
+  }
+  return { routines: due.length, runs };
 }

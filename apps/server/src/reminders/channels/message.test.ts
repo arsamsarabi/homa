@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { repo } from '@homa/db';
-import { reminderMail, reminderMessage, testMessage } from './message';
+import { nudgeActions, reminderMail, reminderMessage, testMessage } from './message';
 
 const row = (o: Partial<repo.NotificationRow>): repo.NotificationRow =>
   ({
@@ -61,4 +61,19 @@ test('the title is escaped in the HTML', () => {
   expect(mail.html).not.toContain('<script>');
   expect(mail.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; co');
   expect(mail.text).toContain('<script>alert(1)</script> & co');
+});
+
+test('a routine nudge carries signed Done and Skip links in its message and email', () => {
+  const n = row({ eventId: 'e1', routineRunId: '0b9c4f1e-8f7a-4c1d-9a51-2f3e4d5c6b7a', title: 'Did you do Gym?' });
+  expect(nudgeActions(n, { appUrl: 'https://app.homa.day' })).toBeUndefined();
+  expect(nudgeActions(row({}), { appUrl: 'https://app.homa.day', linkSecret: 's'.repeat(32) })).toBeUndefined();
+  const links = nudgeActions(n, { appUrl: 'https://app.homa.day/', linkSecret: 's'.repeat(32) });
+  expect(links?.done).toMatch(/^https:\/\/app\.homa\.day\/r\/0b9c4f1e-[^/]+\/done$/);
+  expect(links?.skip).toBe(links?.done.replace(/done$/, 'skip'));
+  const m = reminderMessage(n, fa, links);
+  expect(m.subject).toBe('Did you do Gym?');
+  expect(m.actions?.map((a) => a.label)).toEqual(['انجام شد', 'رد کردن']);
+  const mail = reminderMail(reminderMessage(n, en, links), 'https://app.homa.day', en);
+  expect(mail.text).toContain(`Done: ${links?.done}\nSkip: ${links?.skip}\n`);
+  expect(mail.html).toContain('>Skip</a>');
 });

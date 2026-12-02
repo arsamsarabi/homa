@@ -12,10 +12,11 @@ import {
 } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import { requireEditCalendar } from '@/calendar/calendars-service';
-import { deleteEvent, updateEvent } from '@/calendar/events-service';
-import { placeRoutine, toRun, userWeek } from './placing';
+import { deleteEvent, setEventReminders, updateEvent } from '@/calendar/events-service';
+import { placeRoutine, toRun, weekStartOf } from './placing';
 
 export type RoutineFields = Omit<repo.RoutineValues, 'pausedAt' | 'archivedAt'>;
+/** Without `tz` the user's home zone is used. */
 export type RoutineInput = Pick<RoutineFields, 'title' | 'durationMinutes' | 'perWeek'> & {
   calendarId: string;
 } & Partial<RoutineFields>;
@@ -66,14 +67,14 @@ async function views(
     db,
     rows.map((r) => r.id),
   );
-  const { tz, weekStartDay } = await userWeek(db, userId);
-  const thisWeek = weekOf(now, weekStartDay, tz);
+  const weekStartDay = await weekStartOf(db, userId);
   return rows.map((r) => {
     const own = runs.filter((x) => x.routineId === r.id);
-    const inThisWeek = own.filter((x) => weekOf(x.startsAt, weekStartDay, tz).equals(thisWeek)).length;
+    const thisWeek = weekOf(now, weekStartDay, r.tz);
+    const inThisWeek = own.filter((x) => weekOf(x.startsAt, weekStartDay, r.tz).equals(thisWeek)).length;
     return {
       ...r,
-      stats: routineStats(own.map(toRun), r.perWeek, weekStartDay, tz, now),
+      stats: routineStats(own.map(toRun), r.perWeek, weekStartDay, r.tz, now),
       nextRun: own.find((x) => x.status === 'open' && x.endsAt > now) ?? null,
       unplacedThisWeek: r.pausedAt || r.archivedAt ? 0 : Math.max(0, r.perWeek - inThisWeek),
     };
@@ -103,7 +104,9 @@ export async function createRoutine(
   input: RoutineInput,
   now: Date = new Date(),
 ): Promise<RoutineView> {
-  const f = normalized(input);
+  const tz = input.tz ?? (await repo.findSettings(db, userId))?.homeTz;
+  if (!tz) throw new ValidationError('Pick a time zone for this routine');
+  const f = normalized({ ...input, tz });
   await check(db, userId, f, true);
   const row = await repo.insertRoutine(db, userId, f);
   await placeRoutine(db, userId, row.id, now);
@@ -126,9 +129,25 @@ export async function updateRoutine(
   const changes = normalized(fields);
   const calendarChanged = changes.calendarId !== undefined && changes.calendarId !== current.calendarId;
   await check(db, userId, { ...current, ...changes }, calendarChanged);
-  if (calendarChanged && changes.calendarId)
-    for (const run of await repo.listOpenFutureRuns(db, id, now))
-      if (run.eventId) await updateEvent(db, userId, run.eventId, { calendarId: changes.calendarId });
+  // Open future runs follow a new calendar, title or reminder; their times stay.
+  const titleChanged = changes.title !== undefined && changes.title !== current.title;
+  const reminderChanged = changes.reminderMinutes !== undefined && changes.reminderMinutes !== current.reminderMinutes;
+  if (calendarChanged || titleChanged || reminderChanged)
+    for (const run of await repo.listOpenFutureRuns(db, id, now)) {
+      if (!run.eventId) continue;
+      if (calendarChanged || titleChanged)
+        await updateEvent(db, userId, run.eventId, {
+          ...(calendarChanged && changes.calendarId && { calendarId: changes.calendarId }),
+          ...(titleChanged && changes.title && { summary: changes.title }),
+        });
+      if (reminderChanged)
+        await setEventReminders(
+          db,
+          userId,
+          run.eventId,
+          changes.reminderMinutes == null ? [] : [changes.reminderMinutes],
+        );
+    }
   await repo.updateOwnedRoutine(db, userId, id, {
     ...changes,
     ...(paused !== undefined && { pausedAt: paused ? (current.pausedAt ?? now) : null }),
@@ -190,8 +209,8 @@ export async function deleteRun(
     await repo.setRunStatus(db, run.id, 'skipped', now);
     return { placed: false };
   }
-  const { tz, weekStartDay } = await userWeek(db, userId);
-  const week = weekOf(run.startsAt, weekStartDay, tz);
+  const routine = await owned(db, userId, run.routineId);
+  const week = weekOf(run.startsAt, await weekStartOf(db, userId), routine.tz);
   return { placed: (await placeRoutine(db, userId, run.routineId, now, week)) > 0 };
 }
 

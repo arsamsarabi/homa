@@ -1,5 +1,5 @@
 {
-  "id": "86c83d1f-e18d-47a2-a2a9-1a7a43ae102e",
+  "id": "533f7bed-5587-4935-9051-187960f87644",
   "prevId": "bfec3832-7ff0-4707-b6bd-d49b66471326",
   "version": "7",
   "dialect": "postgresql",
@@ -3122,6 +3122,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "routine_run_id": {
+          "name": "routine_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "poll_event": {
           "name": "poll_event",
           "type": "text",
@@ -3272,6 +3278,15 @@
           "tableFrom": "notifications",
           "tableTo": "polls",
           "columnsFrom": ["poll_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "notifications_routine_run_id_routine_runs_id_fk": {
+          "name": "notifications_routine_run_id_routine_runs_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "routine_runs",
+          "columnsFrom": ["routine_run_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -3651,6 +3666,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "routine_runs_nudge_idx": {
+          "name": "routine_runs_nudge_idx",
+          "columns": [
+            {
+              "expression": "ends_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"routine_runs\".\"status\" = 'open' and \"routine_runs\".\"nudged_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -3789,6 +3820,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "tz": {
+          "name": "tz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_placed_on": {
+          "name": "last_placed_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
         },
         "paused_at": {
           "name": "paused_at",

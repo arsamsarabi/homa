@@ -28,6 +28,8 @@ CREATE TABLE "routines" (
 	"reminder_minutes" integer,
 	"participants" text[] DEFAULT '{}' NOT NULL,
 	"nudge" boolean DEFAULT true NOT NULL,
+	"tz" text NOT NULL,
+	"last_placed_on" date,
 	"paused_at" timestamp with time zone,
 	"archived_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -41,11 +43,14 @@ CREATE TABLE "routines" (
 );
 --> statement-breakpoint
 ALTER TABLE "events" ADD COLUMN "routine_id" uuid;--> statement-breakpoint
+ALTER TABLE "notifications" ADD COLUMN "routine_run_id" uuid;--> statement-breakpoint
 ALTER TABLE "routine_runs" ADD CONSTRAINT "routine_runs_routine_id_routines_id_fk" FOREIGN KEY ("routine_id") REFERENCES "public"."routines"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "routine_runs" ADD CONSTRAINT "routine_runs_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "routines" ADD CONSTRAINT "routines_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "routines" ADD CONSTRAINT "routines_calendar_id_calendars_id_fk" FOREIGN KEY ("calendar_id") REFERENCES "public"."calendars"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "routine_runs_routine_idx" ON "routine_runs" USING btree ("routine_id","starts_at");--> statement-breakpoint
+CREATE INDEX "routine_runs_nudge_idx" ON "routine_runs" USING btree ("ends_at") WHERE "routine_runs"."status" = 'open' and "routine_runs"."nudged_at" is null;--> statement-breakpoint
 CREATE INDEX "routines_user_idx" ON "routines" USING btree ("user_id");--> statement-breakpoint
 ALTER TABLE "events" ADD CONSTRAINT "events_routine_id_routines_id_fk" FOREIGN KEY ("routine_id") REFERENCES "public"."routines"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "notifications" ADD CONSTRAINT "notifications_routine_run_id_routine_runs_id_fk" FOREIGN KEY ("routine_run_id") REFERENCES "public"."routine_runs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "events_routine_idx" ON "events" USING btree ("routine_id");

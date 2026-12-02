@@ -2936,6 +2936,8 @@ export interface components {
             participants: string[];
             /** @description Ask "Did you do it?" after each session */
             nudge: boolean;
+            /** @description The IANA zone its weeks and time of day are in */
+            tz: string;
             /** Format: date-time */
             pausedAt: string | null;
             /** Format: date-time */
@@ -2988,7 +2990,7 @@ export interface components {
             /** Format: date-time */
             checkedAt: string | null;
         } | null;
-        /** @description Omitted fields: every day, any time, no reminder, nudges on */
+        /** @description Omitted fields: every day, any time, no reminder, nudges on, and your home time zone (a 400 if you haven't set one) */
         RoutineInput: {
             title: string;
             color?: string;
@@ -3008,6 +3010,8 @@ export interface components {
             reminderMinutes?: number | null;
             participants?: string[];
             nudge?: boolean;
+            /** @example Europe/London */
+            tz?: string;
         };
         RoutinePatch: {
             title?: string;
@@ -3028,6 +3032,8 @@ export interface components {
             reminderMinutes?: number | null;
             participants?: string[];
             nudge?: boolean;
+            /** @example Europe/London */
+            tz?: string;
             paused?: boolean;
             archived?: boolean;
         };

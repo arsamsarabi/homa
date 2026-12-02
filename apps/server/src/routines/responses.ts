@@ -31,6 +31,7 @@ export const routineOut = (r: RoutineView, now: Date = new Date()): z.infer<type
   reminderMinutes: r.reminderMinutes,
   participants: r.participants,
   nudge: r.nudge,
+  tz: r.tz,
   pausedAt: r.pausedAt?.toISOString() ?? null,
   archivedAt: r.archivedAt?.toISOString() ?? null,
   stats: r.stats,

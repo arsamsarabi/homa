@@ -1,6 +1,7 @@
 // Request and response schemas for routines and their runs (8a).
 import { REMINDER_LIMITS } from '@homa/core';
 import { z } from '@hono/zod-openapi';
+import { Tz } from '@/reminders';
 
 const Color = z.string().regex(/^#[0-9a-f]{6}$/i, 'a hex color like #7d7fa3');
 const When = z.iso.datetime({ offset: true }).transform((v) => new Date(v));
@@ -50,6 +51,7 @@ export const Routine = z
     reminderMinutes: z.int().nullable(),
     participants: z.array(z.string()).openapi({ description: 'User ids, as notes only' }),
     nudge: z.boolean().openapi({ description: 'Ask "Did you do it?" after each session' }),
+    tz: z.string().openapi({ description: 'The IANA zone its weeks and time of day are in' }),
     pausedAt: z.iso.datetime().nullable(),
     archivedAt: z.iso.datetime().nullable(),
     stats: RoutineStats,
@@ -74,11 +76,15 @@ const RoutineFields = z.object({
   reminderMinutes: z.int().min(0).max(REMINDER_LIMITS.maxMinutes).nullable(),
   participants: z.array(z.string().min(1).max(200)).max(50),
   nudge: z.boolean(),
+  tz: Tz,
 });
 
 export const RoutineInput = RoutineFields.partial()
   .required({ title: true, durationMinutes: true, perWeek: true, calendarId: true })
-  .openapi('RoutineInput', { description: 'Omitted fields: every day, any time, no reminder, nudges on' });
+  .openapi('RoutineInput', {
+    description:
+      "Omitted fields: every day, any time, no reminder, nudges on, and your home time zone (a 400 if you haven't set one)",
+  });
 export const RoutinePatch = RoutineFields.partial()
   .extend({ paused: z.boolean(), archived: z.boolean() })
   .partial()

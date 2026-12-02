@@ -5,7 +5,7 @@ import { type Db, type Executor, repo } from '@homa/db';
 import { DeliveryError, type NotificationKind, notificationKind, type Sender } from '@/reminders/channels';
 import { type ChannelConfig, type GotifyConfig, type NtfyConfig, openConfig, type WebhookConfig } from './config';
 import { postJson } from './http';
-import { type Message, reminderMail, reminderMessage } from './message';
+import { type Message, nudgeActions, reminderMail, reminderMessage } from './message';
 import type { NotifySettings } from './settings';
 
 /** What a webhook receives. */
@@ -18,6 +18,8 @@ export type WebhookPayload = {
   kind: NotificationKind;
   fireAt: string;
   url: string;
+  /** A routine nudge's one-tap links; POST (or open) one to answer. */
+  actions?: { done: string; skip: string };
 };
 
 export type Outgoing = { message: Message; payload: WebhookPayload };
@@ -62,7 +64,16 @@ export async function sendOn(
   }
   if (ch.kind === 'ntfy') {
     const c = config(s, ch) as NtfyConfig;
-    const body = { topic: c.topic, title: m.title, message: m.body, click: s.appUrl, tags: ['bell'] };
+    const body = {
+      topic: c.topic,
+      title: m.title,
+      message: m.body,
+      click: s.appUrl,
+      tags: ['bell'],
+      ...(m.actions && {
+        actions: m.actions.map((a) => ({ action: 'http', label: a.label, url: a.url, method: 'POST', clear: true })),
+      }),
+    };
     await postJson(
       new URL(c.server),
       JSON.stringify(body),
@@ -75,7 +86,7 @@ export async function sendOn(
     const c = config(s, ch) as GotifyConfig;
     const body = {
       title: m.title,
-      message: m.body,
+      message: [m.body, ...(m.actions ?? []).map((a) => `${a.label}: ${a.url}`)].join('\n'),
       priority: 5,
       extras: { 'client::notification': { click: { url: s.appUrl } } },
     };
@@ -112,7 +123,11 @@ export async function sendAndRecord(
   await repo.recordChannelResult(db, ch.id, null, now);
 }
 
-export const payloadOf = (n: repo.NotificationRow, appUrl: string): WebhookPayload => ({
+export const payloadOf = (
+  n: repo.NotificationRow,
+  appUrl: string,
+  actions?: { done: string; skip: string },
+): WebhookPayload => ({
   type: 'reminder',
   id: n.id,
   title: n.title,
@@ -121,6 +136,7 @@ export const payloadOf = (n: repo.NotificationRow, appUrl: string): WebhookPaylo
   kind: notificationKind(n),
   fireAt: n.fireAt.toISOString(),
   url: appUrl,
+  ...(actions && { actions }),
 });
 
 /** The job's sender for `channel:{id}` deliveries. */
@@ -131,6 +147,10 @@ export function channelSender(s: NotifySettings): Sender {
       throw new DeliveryError('the channel was removed or turned off', false);
     const to = await repo.findRecipient(db, n.ownerUserId);
     if (!to) throw new DeliveryError('the account is gone', false);
-    await sendAndRecord(db, s, ch, to, { message: reminderMessage(n, to), payload: payloadOf(n, s.appUrl) });
+    const links = nudgeActions(n, s);
+    await sendAndRecord(db, s, ch, to, {
+      message: reminderMessage(n, to, links),
+      payload: payloadOf(n, s.appUrl, links),
+    });
   };
 }

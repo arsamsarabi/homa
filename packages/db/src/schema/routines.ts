@@ -1,6 +1,6 @@
 // Routines and their runs (phase 8a). See docs/design/phase-8a-routines.md ("The routine", "Data").
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, integer, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, date, index, integer, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { users } from './auth';
 import { calendars, events } from './calendar';
 
@@ -33,6 +33,10 @@ export const routines = pgTable(
     participants: text('participants').array().notNull().default(sql`'{}'`),
     /** Ask "Did you do it?" after each run. */
     nudge: boolean('nudge').notNull().default(true),
+    /** The IANA zone its weeks, time of day and daily placing are in. */
+    tz: text('tz').notNull(),
+    /** The local date (in `tz`) the daily job last placed it. */
+    lastPlacedOn: date('last_placed_on'),
     pausedAt: timestamp('paused_at', { withTimezone: true }),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -79,6 +83,8 @@ export const routineRuns = pgTable(
   },
   (t) => [
     index('routine_runs_routine_idx').on(t.routineId, t.startsAt),
+    // The nudge job's sweep: open runs not nudged yet, by end.
+    index('routine_runs_nudge_idx').on(t.endsAt).where(sql`${t.status} = 'open' and ${t.nudgedAt} is null`),
     check('routine_runs_status', sql`${t.status} in ('open', 'done', 'skipped')`),
   ],
 );

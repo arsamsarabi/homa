@@ -4523,6 +4523,10 @@
             "type": "boolean",
             "description": "Ask \"Did you do it?\" after each session"
           },
+          "tz": {
+            "type": "string",
+            "description": "The IANA zone its weeks and time of day are in"
+          },
           "pausedAt": {
             "type": [
               "string",
@@ -4571,6 +4575,7 @@
           "reminderMinutes",
           "participants",
           "nudge",
+          "tz",
           "pausedAt",
           "archivedAt",
           "stats",
@@ -4787,6 +4792,10 @@
           },
           "nudge": {
             "type": "boolean"
+          },
+          "tz": {
+            "type": "string",
+            "example": "Europe/London"
           }
         },
         "required": [
@@ -4795,7 +4804,7 @@
           "perWeek",
           "calendarId"
         ],
-        "description": "Omitted fields: every day, any time, no reminder, nudges on"
+        "description": "Omitted fields: every day, any time, no reminder, nudges on, and your home time zone (a 400 if you haven't set one)"
       },
       "RoutinePatch": {
         "type": "object",
@@ -4881,6 +4890,10 @@
           },
           "nudge": {
             "type": "boolean"
+          },
+          "tz": {
+            "type": "string",
+            "example": "Europe/London"
           },
           "paused": {
             "type": "boolean"
