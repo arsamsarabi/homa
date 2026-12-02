@@ -1,8 +1,10 @@
 # Phase 8a: routines
 
-Status: design, 2026-12-02. Phase 8 is split into 8a, routines (this doc), and 8b, the Plan my day / week / month / year wizard, which builds on 8a and the 6c availability engine.
+Status: approved, 2026-12-02. Phase 8 is split into 8a, routines (this doc), and 8b, the Plan my day / week / month / year wizard, which builds on 8a and the 6c availability engine.
 
 A **routine** is a habit-like activity, such as "Gym, 3 times a week, 1 hour, mornings". It is its own thing, separate from events (product definition, principle 3). Homa places its runs in your free time as linked events that you can move or skip. You tick each run done, and Homa tracks planned against done, with streaks.
+
+**Words.** One time you do a routine (one gym visit) is a **run** in this doc and the code, and a **session** everywhere users see it: "Gym: 2 of 3 sessions this week".
 
 ## Decisions
 
@@ -122,5 +124,5 @@ One PR on `feat/routines`, containing migration `0029_routines`, a CHANGELOG ent
 
 ## Open questions
 
-1. Should Homa refill when you delete a run (decision 5 says no)?
-2. Should runs placed on a synced calendar be private (busy only) in the external calendar by default?
+1. If you delete one of the gym sessions Homa placed, should Homa place a replacement somewhere else that week? Decision 5 says no: a deleted session counts as skipped.
+2. When sessions go on a calendar that syncs to Google, iCloud or Outlook, should they show there as just "Busy" instead of "Gym"? For now they show with their title, as any event does.
