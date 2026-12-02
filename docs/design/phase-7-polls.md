@@ -13,7 +13,7 @@ An organizer asks a group "when can we all do this?". Homa already knows much of
 | 7c | More modes: date ranges (trips: minimum and maximum nights, start weekdays, must include a weekend) and an open window people paint. Designed in [phase-7c-poll-modes.md](./phase-7c-poll-modes.md). **Built.** | 7a |
 | 7d | Auto-suggest: rank slots from free/busy before anyone answers. **Built in 7a.** | 6c |
 | 7e | Tentative holds while a poll is open. **Built in 7a.** | 7a |
-| 7f | Poll views: a full calendar view and a Gantt-style view, one row per person | 7a, 7c |
+| 7f | Poll views: a full calendar view and a Gantt-style view, one row per person. Designed in [phase-7f-poll-views.md](./phase-7f-poll-views.md). | 7a, 7c |
 | 7g | Follow a person's availability, as an overlay or an ICS feed | 6c |
 
 The data model below is shaped for all of them, so 7b, 7c and 7f add tables and columns without reworking 7a's.
