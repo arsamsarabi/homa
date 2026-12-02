@@ -1483,6 +1483,40 @@ export interface paths {
         patch: operations["updateRoutineRun"];
         trace?: never;
     };
+    "/plan/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose blocks for your tasks in your free time; nothing is written */
+        post: operations["previewPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plan/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the planned blocks to the calendar, all or nothing; a retry with the same key replays */
+        post: operations["confirmPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/guest/polls/{token}": {
         parameters: {
             query?: never;
@@ -3067,6 +3101,132 @@ export interface components {
         RoutineRunRefill: {
             /** @description A replacement session was placed */
             placed: boolean;
+        };
+        PlanPreview: {
+            /** @description Every task that can be planned, in the list's order (the index is planTasks' order) */
+            tasks: components["schemas"]["PlanCandidate"][];
+            /** @description Your busy time in the range, merged */
+            busy: {
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+            }[];
+            proposal: {
+                /** Format: uuid */
+                taskId: string;
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+                late: boolean;
+            }[];
+            unplaced: {
+                /** Format: uuid */
+                taskId: string;
+                /** @enum {string} */
+                reason: "no-time-before-due" | "no-time-in-range";
+            }[];
+            /** @description Free minutes in the planning hours, before the proposal */
+            freeMinutes: number;
+            /** @description Undated tasks that would fit; empty when the setting is off */
+            suggestions: {
+                /**
+                 * Format: date
+                 * @example 2026-12-07
+                 */
+                day: string;
+                freeMinutes: number;
+                taskIds: string[];
+            }[];
+        };
+        PlanCandidate: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /**
+             * Format: date-time
+             * @description The due instant; a date-only due is the end of that day
+             */
+            due: string | null;
+            estimateMinutes: number | null;
+            priority: number;
+            /** Format: uuid */
+            projectId: string | null;
+            /** @description The block it has now */
+            blocked: {
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+            } | null;
+            overdue: boolean;
+            /** @description In this plan */
+            ticked: boolean;
+        };
+        PlanPreviewInput: {
+            /** @description Inclusive days in tz, at most 31 */
+            range: {
+                /**
+                 * Format: date
+                 * @example 2026-12-07
+                 */
+                from: string;
+                /**
+                 * Format: date
+                 * @example 2026-12-07
+                 */
+                to: string;
+            };
+            hours?: components["schemas"]["PlanningHours"] & unknown;
+            /**
+             * @description The browser's zone; the range and hours are in it
+             * @example Europe/London
+             */
+            tz: string;
+            /** @description The tasks to plan. Default: overdue ones and those due by the end of the range */
+            taskIds?: string[];
+            /** @description Include tasks that already have a block, to move it */
+            replanBlocked: boolean;
+        };
+        PlanConfirmed: {
+            blocks: {
+                /** Format: uuid */
+                taskId: string;
+                /** Format: uuid */
+                eventId: string;
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+            }[];
+        };
+        PlanClash: {
+            error: string;
+            /** @description Tasks whose block now overlaps busy time or another block */
+            clashes: string[];
+        };
+        PlanConfirmInput: {
+            /** Format: uuid */
+            calendarId: string;
+            blocks: {
+                /** Format: uuid */
+                taskId: string;
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+            }[];
+            /** @description Estimates to save on the tasks (minutes, or null) */
+            estimates?: {
+                [key: string]: number | null;
+            };
+            hours?: components["schemas"]["PlanningHours"] & unknown;
+            /**
+             * Format: uuid
+             * @description A retry with the same key returns the first result
+             */
+            idempotencyKey: string;
         };
         GuestPoll: components["schemas"]["Poll"] & {
             organizer?: {
@@ -8251,6 +8411,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    previewPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description The candidates, busy time and the proposal */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanPreview"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    confirmPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanConfirmInput"];
+            };
+        };
+        responses: {
+            /** @description The blocks made or moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanConfirmed"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Some blocks now overlap busy time or each other; nothing was written */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanClash"];
                 };
             };
         };

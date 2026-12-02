@@ -30,7 +30,14 @@ function uniqueIds(ids: readonly string[]): string[] {
 export async function getAvailability(
   db: Executor,
   callerId: string,
-  input: { from: Date; to: Date; userIds: readonly string[]; exceptPollId?: string },
+  input: {
+    from: Date;
+    to: Date;
+    userIds: readonly string[];
+    exceptPollId?: string;
+    /** Events that don't count, such as task blocks being re-planned (8b). */
+    exceptEventIds?: ReadonlySet<string>;
+  },
 ): Promise<AvailabilityOut> {
   const userIds = uniqueIds(input.userIds);
   const found = await repo.existingUserIds(db, userIds);
@@ -65,7 +72,7 @@ export async function getAvailability(
   const rawBusy = new Map<string, Interval[]>();
   for (const id of userIds) rawBusy.set(id, []);
   for (const o of occs) {
-    if (o.event.allDay) continue;
+    if (o.event.allDay || input.exceptEventIds?.has(o.event.id)) continue;
     const owner = ownerByCalendar.get(o.event.calendarId);
     if (!owner) continue;
     const bucket = rawBusy.get(owner);

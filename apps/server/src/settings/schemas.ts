@@ -43,7 +43,7 @@ export const SharingPreset = z.enum(['private', 'freebusy', 'read']).openapi({
   description: 'Default for calendars with no per-calendar default: private shares nothing',
 });
 
-const PlanningHours = z
+export const PlanningHours = z
   .object({
     from: z.number().int().min(0).max(1439),
     to: z.number().int().min(1).max(1440),

@@ -184,6 +184,7 @@ export {
   setInviteUsedByToken,
   updateOwnedCircle,
 } from './people';
+export { deletePlanConfirmations, findPlanConfirmation, insertPlanConfirmation, lockUserPlan } from './plan';
 export * from './polls';
 export {
   countProjects,

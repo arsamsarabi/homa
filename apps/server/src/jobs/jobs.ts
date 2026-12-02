@@ -5,6 +5,7 @@ import { purgeExpiredAuth } from '@/auth';
 import { extendHorizon } from '@/calendar';
 import { pushDueOutboxes, type SyncSettings, syncDueConnections } from '@/connections';
 import { errorFields, log } from '@/log';
+import { purgePlanConfirmations } from '@/plan';
 import { closeDuePolls } from '@/polls';
 import { deliverReminders, type NotifySettings, type PushSettings, reminderSenders } from '@/reminders';
 import { nudgeEndedRuns, placeDueRoutines } from '@/routines';
@@ -17,11 +18,13 @@ export const DELIVER_REMINDERS = 'reminders.deliver';
 export const CLOSE_POLLS = 'polls.close-due';
 export const PLACE_ROUTINES = 'routines.place-daily';
 export const NUDGE_ROUTINES = 'routines.nudge';
+export const PURGE_PLAN_CONFIRMATIONS = 'plan.purge-confirmations';
 
 type Schedule = { name: string; cron: string; run: (db: Db) => Promise<unknown> };
 
 const schedules = (sync: SyncSettings, push: PushSettings, notify: NotifySettings): Schedule[] => [
   { name: PURGE_AUTH, cron: '17 3 * * *', run: purgeExpiredAuth }, // daily, 03:17 UTC
+  { name: PURGE_PLAN_CONFIRMATIONS, cron: '29 3 * * *', run: (db: Db): Promise<unknown> => purgePlanConfirmations(db) }, // daily, 03:29 UTC
   {
     name: EXTEND_HORIZON,
     cron: '41 2 * * *',
