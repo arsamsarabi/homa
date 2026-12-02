@@ -23,7 +23,7 @@
 - Web tests: from `apps/web`, run `bun test src/pages/polls src/pages/guest-poll`.
 - After route or schema changes, run `bun run openapi` from the repo root and commit `packages/api-client`.
 - All-day events are stored as UTC midnights, with the end exclusive (`docs/product/architecture.md`).
-- The CHANGELOG entry goes in the same commit as the user-visible change (Task 10).
+- The CHANGELOG entry goes in the same commit as the user-visible change (Task 8).
 - Never use `--no-verify`. Run `graphify update .` after code changes (it isn't committed).
 
 ---
@@ -52,7 +52,7 @@
 
 **Docs / e2e**
 - Create `e2e/poll-modes.spec.ts` and `docs/qa/phase-7c-poll-modes.md`.
-- Modify `docs/CHANGELOG.md`, `docs/design/phase-7-polls.md` (7c status) and `docs/product/implementation-plan.md`.
+- Modify `docs/CHANGELOG.md` (Task 8), `docs/design/phase-7-polls.md` (7c status) and `docs/product/implementation-plan.md`.
 
 ---
 
@@ -932,7 +932,11 @@ export type PaintGridProps = {
 
 - [ ] **Step 5: Run the tests.** Run `bun test src/pages/polls src/pages/guest-poll`, `bunx tsc --noEmit -p .` and biome. Expected: PASS.
 
-- [ ] **Step 6: Commit.** Run `git commit -m "Paint, rank and pick in trip and window polls"`.
+- [ ] **Step 6: CHANGELOG.** Add one line under `## [Unreleased]` → `### Added`. Read the file first:
+
+  > Polls can ask about a trip ("any 4 nights in August") or a window ("2 hours sometime in March"): people paint the days or half-hours they're free, maybe or can't, and Homa ranks the trips or times that fit (migration `0027_poll_modes`).
+
+- [ ] **Step 7: Commit**, with `docs/CHANGELOG.md` in it. Run `git commit -m "Paint, rank and pick in trip and window polls"`.
 
 ---
 
@@ -955,19 +959,15 @@ export type PaintGridProps = {
 
 ---
 
-### Task 10: Docs, changelog and QA
+### Task 10: Docs and QA
 
 **Files:**
-- Modify `docs/CHANGELOG.md`, `docs/design/phase-7c-poll-modes.md` (status), `docs/design/phase-7-polls.md` and `docs/product/implementation-plan.md`.
+- Modify `docs/design/phase-7c-poll-modes.md` (status), `docs/design/phase-7-polls.md` and `docs/product/implementation-plan.md`.
 - Create `docs/qa/phase-7c-poll-modes.md`.
 
-- [ ] **Step 1: CHANGELOG.** Add one line under `## [Unreleased]` → `### Added`. Read the file first:
+- [ ] **Step 1: Status.** In the 7c spec, change "designed" to "built, 2026-12-xx" (today's date). Mark 7c done in `phase-7-polls.md` and in `implementation-plan.md`, as 7a and 7b are marked.
 
-  > Polls can ask about a trip ("any 4 nights in August") or a window ("2 hours sometime in March"): people paint the days or half-hours they're free, maybe or can't, and Homa ranks the trips or times that fit (migration `0027_poll_modes`).
-
-- [ ] **Step 2: Status.** In the 7c spec, change "designed" to "built, 2026-12-xx" (today's date). Mark 7c done in `phase-7-polls.md` and in `implementation-plan.md`, as 7a and 7b are marked.
-
-- [ ] **Step 3: QA doc.** Follow `docs/qa/phase-7b-poll-guests.md`. Cover:
+- [ ] **Step 2: QA doc.** Follow `docs/qa/phase-7b-poll-guests.md`. Cover:
   - making trip and window polls and the editor rules;
   - painting with mouse, drag, touch and keyboard;
   - Mark the rest free and prefill;
@@ -976,7 +976,7 @@ export type PaintGridProps = {
   - picking, the all-day event, the copies and the guest `.ics`;
   - RTL in Farsi and dark mode.
 
-- [ ] **Step 4: Run every suite.**
+- [ ] **Step 3: Run every suite.**
   - core: `bun test`;
   - server: `bun test` with `TEST_DATABASE_URL`;
   - web: `bun test`;
@@ -985,4 +985,4 @@ export type PaintGridProps = {
 
   Paste the pass counts in the PR body.
 
-- [ ] **Step 5: Commit.** Run `git commit -m "Docs and QA for trip and window polls"`. Then run `graphify update .`.
+- [ ] **Step 4: Commit.** Run `git commit -m "Docs and QA for trip and window polls"`. Then run `graphify update .`.
