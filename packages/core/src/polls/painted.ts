@@ -107,13 +107,16 @@ export function paintCandidates(def: PaintDef): Candidate[] {
     return out;
   }
   const length = def.durationMinutes * 60_000;
+  const paintable = new Set(paintCells(def).map((c) => c.getTime()));
   for (const d of all)
     for (let m = def.dayFrom; m + def.durationMinutes <= def.dayTo; m += 30) {
       const start = wallAt(d, m, def.tz);
       if (!start) continue;
       const cells: Date[] = [];
       for (let t = start.getTime(); t < start.getTime() + length; t += HALF_HOUR) cells.push(new Date(t));
-      out.push({ start, end: new Date(start.getTime() + length), nights: null, cells });
+      // A span over the repeated autumn hour has cells nobody can paint; leave it out.
+      if (cells.every((c) => paintable.has(c.getTime())))
+        out.push({ start, end: new Date(start.getTime() + length), nights: null, cells });
     }
   return out;
 }
@@ -145,9 +148,8 @@ export function rankCandidates(
   const results = candidates.map((c): CandidateResult => {
     const by: Record<PersonLevel, string[]> = { free: [], maybe: [], cannot: [], unknown: [] };
     for (const p of people) by[personOn(c.cells, p.marks)].push(p.participantId);
-    const requiredCannot = people
-      .filter((p) => p.required && by.cannot.includes(p.participantId))
-      .map((p) => p.participantId);
+    const cannot = new Set(by.cannot);
+    const requiredCannot = people.filter((p) => p.required && cannot.has(p.participantId)).map((p) => p.participantId);
     const have = by.free.length + by.maybe.length;
     const reason = requiredCannot.length ? { requiredCannot } : have < needed ? { needed, have } : null;
     return {

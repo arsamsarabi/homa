@@ -49,6 +49,16 @@ describe('paintCells', () => {
   });
 });
 
+describe('paintCandidates over the repeated autumn hour', () => {
+  test('every window candidate covers only paintable cells', () => {
+    const def = win({ from: '2031-10-26', to: '2031-10-26', dayFrom: 0, dayTo: 240, durationMinutes: 120 });
+    const cells = new Set(paintCells(def).map((c) => c.getTime()));
+    const found = paintCandidates(def);
+    expect(found.length).toBeGreaterThan(0);
+    for (const c of found) for (const cell of c.cells) expect(cells.has(cell.getTime())).toBe(true);
+  });
+});
+
 describe('paintCandidates', () => {
   test('a trip covers nights + 1 days and stays inside the window', () => {
     const c = paintCandidates(trip());

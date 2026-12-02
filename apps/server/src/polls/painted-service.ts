@@ -100,17 +100,30 @@ export function cleanMarks(def: PaintDef, marks: readonly { at: Date; level: Lev
   return [...out.values()];
 }
 
+/** Each participant's marks by cell time, grouped once. */
+export type MarksByPerson = ReadonlyMap<string, ReadonlyMap<number, Level>>;
+
+export function marksByPerson(marks: readonly repo.PollMarkRow[]): MarksByPerson {
+  const out = new Map<string, Map<number, Level>>();
+  for (const m of marks) {
+    const mine = out.get(m.participantId) ?? new Map<number, Level>();
+    mine.set(m.at.getTime(), m.level);
+    out.set(m.participantId, mine);
+  }
+  return out;
+}
+
 /** Ranked candidates for a painted poll's participants and marks. */
 export function candidatesFor(
   def: PaintDef,
   participants: readonly Pick<repo.PollParticipantRow, 'id' | 'required'>[],
-  marks: readonly repo.PollMarkRow[],
+  marks: MarksByPerson,
   quorum: number | null,
 ): CandidateResult[] {
   const people: Person[] = participants.map((x) => ({
     participantId: x.id,
     required: x.required,
-    marks: new Map(marks.filter((m) => m.participantId === x.id).map((m) => [m.at.getTime(), m.level])),
+    marks: marks.get(x.id) ?? new Map(),
   }));
   return rankCandidates(paintCandidates(def), people, quorum);
 }
@@ -150,7 +163,7 @@ export function pickFor(
   const c =
     def &&
     input.start &&
-    candidatesFor(def, participants, marks, poll.quorum).find(
+    candidatesFor(def, participants, marksByPerson(marks), poll.quorum).find(
       (x) =>
         x.start.getTime() === input.start?.getTime() && (def.mode === 'window' || x.nights === (input.nights ?? null)),
     );
@@ -173,7 +186,6 @@ export function comingFor(poll: repo.PollRow, participantId: string, marks: read
   const c = paintCandidates(def).find(
     (x) => x.start.getTime() === start && (def.mode === 'window' || x.nights === days - 1),
   );
-  const mine = new Map(marks.filter((m) => m.participantId === participantId).map((m) => [m.at.getTime(), m.level]));
-  const level = c && personOn(c.cells, mine);
+  const level = c && personOn(c.cells, marksByPerson(marks).get(participantId) ?? new Map());
   return level === 'free' || level === 'maybe';
 }

@@ -6,6 +6,8 @@ import { modeFields } from './painted-service';
 import type { PollSummaryView, PollView } from './polls-service';
 import type { GuestPoll, Hold, Poll, PollSummary } from './schemas';
 
+const LETTER = { free: 'f', maybe: 'm', cannot: 'c', unknown: '-' } as const;
+
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
 
 const modeOut = (p: repo.PollRow): { mode: repo.PollRow['mode'] } & ReturnType<typeof modeFields> => ({
@@ -52,10 +54,10 @@ export const pollOut = (v: PollView): z.infer<typeof Poll> => ({
     requiredCannot: r.reason && 'requiredCannot' in r.reason ? r.reason.requiredCannot : [],
     needed: v.needed,
   })),
-  marks: v.participants.map((x) => ({
-    participantId: x.id,
-    marks: v.marks.filter((m) => m.participantId === x.id).map((m) => ({ at: m.at.toISOString(), level: m.level })),
-  })),
+  marks: v.participants.map((x) => {
+    const mine = v.marks.get(x.id);
+    return { participantId: x.id, levels: v.cells.map((c) => LETTER[mine?.get(c.getTime()) ?? 'unknown']).join('') };
+  }),
   candidates: v.candidates.map((c) => ({
     start: c.start.toISOString(),
     end: c.end.toISOString(),
@@ -86,6 +88,8 @@ export const pollSummaryOut = (v: PollSummaryView, userId: string): z.infer<type
   meResponded: v.meResponded,
   organizing: v.poll.organizerUserId === userId,
   finalStart: iso(v.finalStart),
+  finalEnd: iso(v.poll.finalEnd),
+  mode: v.poll.mode,
 });
 
 export const holdOut = (h: repo.HoldRow): z.infer<typeof Hold> => ({

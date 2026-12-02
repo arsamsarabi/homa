@@ -2321,6 +2321,10 @@ export interface components {
             organizing: boolean;
             /** Format: date-time */
             finalStart: string | null;
+            /** Format: date-time */
+            finalEnd: string | null;
+            /** @enum {string} */
+            mode: "slots" | "trip" | "window";
         };
         Poll: {
             /** Format: uuid */
@@ -2438,12 +2442,8 @@ export interface components {
         PollMarks: {
             /** Format: uuid */
             participantId: string;
-            marks: {
-                /** Format: date-time */
-                at: string;
-                /** @enum {string} */
-                level: "free" | "maybe" | "cannot";
-            }[];
+            /** @description One character per painted cell, in the order of the poll’s cells (trip: each day from the first; window: each half-hour inside the daily hours, day by day, skipping clock-change gaps): f free, m maybe, c cannot, - unknown. Empty for slot polls. */
+            levels: string;
         };
         PollCandidate: {
             /** Format: date-time */

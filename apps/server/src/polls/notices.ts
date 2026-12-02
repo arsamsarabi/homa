@@ -4,6 +4,8 @@ import { type Executor, repo } from '@homa/db';
 import { notify } from '@/reminders';
 import { whenText } from '@/reminders/channels/message';
 
+const DAY_MS = 86_400_000;
+
 export type PollNotice = 'opened' | 'closing' | 'closed' | 'finalized' | 'cancelled' | 'renamed';
 
 type Vars = { title: string; organizer: string; when: string; old: string };
@@ -28,6 +30,25 @@ const TEXT: Record<'en' | 'fa', Record<PollNotice, (v: Vars) => string>> = {
 };
 
 /**
+ * When a poll's time is, for a reader: a trip (all-day, UTC midnights, exclusive `end`) as its days
+ * ("Fri 8 Aug – Tue 12 Aug"), anything else as the start in the reader's home zone.
+ */
+export function pollWhen(
+  when: { start: Date; end?: Date; allDay?: boolean },
+  to: Parameters<typeof whenText>[1],
+): string {
+  if (!when.allDay) return whenText({ occurrenceStart: when.start, allDay: false }, to);
+  const fmt = new Intl.DateTimeFormat(to.language === 'fa' ? 'fa-IR' : 'en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  const last = when.end && new Date(when.end.getTime() - DAY_MS);
+  return last && last > when.start ? `${fmt.format(when.start)} – ${fmt.format(last)}` : fmt.format(when.start);
+}
+
+/**
  * Notifies `userIds` about the poll. `at` is the time the notice is about (the deadline, the chosen
  * start, or now); `key` makes it once per person (a repeat with the same key is dropped).
  */
@@ -36,7 +57,7 @@ export async function notifyPoll(
   poll: Pick<repo.PollRow, 'id' | 'title'>,
   notice: PollNotice,
   userIds: readonly string[],
-  o: { at: Date; key: string; organizer?: string; old?: string; now?: Date },
+  o: { at: Date; end?: Date; allDay?: boolean; key: string; organizer?: string; old?: string; now?: Date },
 ): Promise<void> {
   const now = o.now ?? new Date();
   const rows: repo.NewNotification[] = [];
@@ -44,13 +65,14 @@ export async function notifyPoll(
     const to = await repo.findRecipient(db, userId);
     if (!to) continue;
     const words = TEXT[to.language === 'fa' ? 'fa' : 'en'][notice];
-    const when = whenText({ occurrenceStart: o.at, allDay: false }, to);
+    const when = pollWhen({ start: o.at, end: o.end, allDay: o.allDay }, to);
     rows.push({
       ownerUserId: userId,
       pollId: poll.id,
       pollEvent: notice,
       title: words({ title: poll.title, organizer: o.organizer ?? '', when, old: o.old ?? '' }),
       occurrenceStart: o.at,
+      allDay: o.allDay ?? false,
       fireAt: now,
       dedupeKey: `poll:${poll.id}:${notice}:${o.key}:${userId}`,
     });

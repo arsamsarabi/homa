@@ -75,7 +75,13 @@ export const MarksInput = z
   .object({ marks: z.array(z.object({ at: When, level: MarkLevel })).max(POLL_LIMITS.marks) })
   .openapi('PollMarksInput');
 export const PollMarks = z
-  .object({ participantId: z.uuid(), marks: z.array(z.object({ at: z.iso.datetime(), level: MarkLevel })) })
+  .object({
+    participantId: z.uuid(),
+    levels: z.string().openapi({
+      description:
+        'One character per painted cell, in the order of the poll’s cells (trip: each day from the first; window: each half-hour inside the daily hours, day by day, skipping clock-change gaps): f free, m maybe, c cannot, - unknown. Empty for slot polls.',
+    }),
+  })
   .openapi('PollMarks');
 export const PollCandidate = z
   .object({
@@ -149,6 +155,8 @@ export const PollSummary = z
     meResponded: z.boolean().openapi({ description: 'Whether you answered (false for the organizer who has not)' }),
     organizing: z.boolean(),
     finalStart: z.iso.datetime().nullable(),
+    finalEnd: z.iso.datetime().nullable(),
+    mode: z.enum(POLL_MODES),
   })
   .openapi('PollSummary');
 

@@ -162,22 +162,22 @@ describe.skipIf(!testDatabaseUrl)('trip and window polls', () => {
   const aug = ['2031-07-31T23:00:00Z', '2031-08-01T23:00:00Z', '2031-08-02T23:00:00Z'];
   const free = (at: string[]) => ({ marks: at.map((a) => ({ at: a, level: 'free' })) });
   const marksOf = (p: Json, id: string) =>
-    (p.marks as { participantId: string; marks: Json[] }[]).find((m) => m.participantId === id)?.marks ?? [];
+    (p.marks as { participantId: string; levels: string }[]).find((m) => m.participantId === id)?.levels ?? '';
 
   test('marks are saved and a second save replaces them', async () => {
     const p = await opened(trip());
     const first = await call('PUT', `/polls/${p.id}/marks`, free(aug), bob);
     expect(first.status).toBe(200);
     const me = (first.body.me as { participantId: string }).participantId;
-    expect(marksOf(first.body, me)).toHaveLength(3);
+    expect(marksOf(first.body, me)).toBe(`fff${'-'.repeat(7)}`);
     const second = await call('PUT', `/polls/${p.id}/marks`, { marks: [{ at: aug[0], level: 'maybe' }] }, bob);
-    expect(marksOf(second.body, me)).toEqual([{ at: '2031-07-31T23:00:00.000Z', level: 'maybe' }]);
+    expect(marksOf(second.body, me)).toBe(`m${'-'.repeat(9)}`);
   });
 
   test('marks off the poll’s cells are dropped', async () => {
     const t1 = await opened(trip());
     const out = await call('PUT', `/polls/${t1.id}/marks`, free([aug[0] as string, '2031-09-01T23:00:00Z']), bob);
-    expect(marksOf(out.body, (out.body.me as { participantId: string }).participantId)).toHaveLength(1);
+    expect(marksOf(out.body, (out.body.me as { participantId: string }).participantId)).toBe(`f${'-'.repeat(9)}`);
     const w = await opened(win());
     // 18:00 London is a cell; 18:15 and 05:00 (before the daily hours) are not.
     const ok = '2031-08-02T17:00:00Z';
@@ -187,9 +187,16 @@ describe.skipIf(!testDatabaseUrl)('trip and window polls', () => {
       free([ok, '2031-08-02T17:15:00Z', '2031-08-02T04:00:00Z']),
       bob,
     );
-    expect(marksOf(res.body, (res.body.me as { participantId: string }).participantId)).toEqual([
-      { at: '2031-08-02T17:00:00.000Z', level: 'free' },
-    ]);
+    const levels = marksOf(res.body, (res.body.me as { participantId: string }).participantId);
+    expect([levels.length, levels.replaceAll('-', '')]).toEqual([320, 'f']);
+    const slotPoll = await call('POST', '/polls', {
+      ...trip(),
+      mode: 'slots',
+      trip: null,
+      window: null,
+      slots: ['2031-08-02T10:00:00Z', '2031-08-03T10:00:00Z'],
+    });
+    expect((slotPoll.body.marks as { levels: string }[]).every((m) => m.levels === '')).toBe(true);
   });
 
   test('too many marks is a validation error', async () => {
@@ -382,5 +389,69 @@ describe.skipIf(!testDatabaseUrl)('trip and window polls', () => {
     await call('POST', `/polls/${p.id}/finalize`, finalizeBody({ start: aug1, nights: 2 }));
     const list = (await call('GET', '/polls?view=past')).body as unknown as Json[];
     expect(list[0]).toMatchObject({ finalStart: '2031-08-01T00:00:00.000Z' });
+  });
+
+  test('a trip poll can’t be sent when no trip fits', async () => {
+    const p = await call('POST', '/polls', trip({ window: { from: '2031-08-01', to: '2031-08-02' } }));
+    const sent = await call('POST', `/polls/${p.body.id}/open`);
+    expect([sent.status, JSON.stringify(sent.body)]).toEqual([
+      400,
+      expect.stringContaining('No trip fits these days and rules'),
+    ]);
+  });
+
+  test('the time zone of a sent painted poll can’t change, but the same one is fine', async () => {
+    const p = await opened(trip());
+    const moved = await call('PATCH', `/polls/${p.id}`, { tz: 'America/Los_Angeles' });
+    expect([moved.status, JSON.stringify(moved.body)]).toEqual([
+      400,
+      expect.stringContaining('The days and rules can’t change once the poll is sent'),
+    ]);
+    expect((await call('PATCH', `/polls/${p.id}`, { tz: 'Europe/London' })).status).toBe(200);
+    const draft = await call('POST', '/polls', trip());
+    expect((await call('PATCH', `/polls/${draft.body.id}`, { tz: 'America/Los_Angeles' })).status).toBe(200);
+  });
+
+  test('a draft leaving trip mode without a length gets 60 minutes', async () => {
+    const p = await call('POST', '/polls', trip());
+    const res = await call('PATCH', `/polls/${p.body.id}`, {
+      mode: 'slots',
+      trip: null,
+      window: null,
+      slots: ['2031-08-02T10:00:00Z', '2031-08-03T10:00:00Z'],
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ mode: 'slots', durationMinutes: 60 });
+  });
+
+  test('a sent trip poll takes an edit that carries a length', async () => {
+    const p = await opened(trip());
+    const res = await call('PATCH', `/polls/${p.id}`, { title: 'Renamed', durationMinutes: 60 });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ title: 'Renamed', durationMinutes: 1440 });
+  });
+
+  test('the finalized notice and guest email show the trip’s days, not a time', async () => {
+    const p = await opened(trip({ people: [{ userId: bobId, required: false }, { email: 'sam@example.com' }] }));
+    const token = guestOf('sam@example.com')?.text.match(/\/p\/(\S+)/)?.[1] ?? '';
+    await asGuest(token, '/marks', free(aug));
+    await call('PUT', `/polls/${p.id}/marks`, free(aug), ada);
+    mails.length = 0;
+    expect((await call('POST', `/polls/${p.id}/finalize`, finalizeBody({ start: aug1, nights: 2 }))).status).toBe(200);
+    const range = /Fri,? 1 Aug – Sun,? 3 Aug/;
+    const notice = (await t.db.select().from(schema.notifications).where(eq(schema.notifications.ownerUserId, bobId)))
+      .map((n) => n.title)
+      .find((x) => x.includes('is set'));
+    expect(notice).toMatch(range);
+    expect(notice).not.toMatch(/\d\d:\d\d/);
+    expect(guestOf('sam@example.com')?.text).toMatch(range);
+  });
+
+  test('the past list shows the mode and final end', async () => {
+    const p = await opened(trip());
+    await call('PUT', `/polls/${p.id}/marks`, free(aug), ada);
+    await call('POST', `/polls/${p.id}/finalize`, finalizeBody({ start: aug1, nights: 2 }));
+    const list = (await call('GET', '/polls?view=past')).body as unknown as Json[];
+    expect(list[0]).toMatchObject({ mode: 'trip', finalEnd: '2031-08-04T00:00:00.000Z' });
   });
 });

@@ -3088,6 +3088,21 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "finalEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "slots",
+              "trip",
+              "window"
+            ]
           }
         },
         "required": [
@@ -3101,7 +3116,9 @@
           "responded",
           "meResponded",
           "organizing",
-          "finalStart"
+          "finalStart",
+          "finalEnd",
+          "mode"
         ]
       },
       "Poll": {
@@ -3580,34 +3597,14 @@
             "type": "string",
             "format": "uuid"
           },
-          "marks": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "at": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "level": {
-                  "type": "string",
-                  "enum": [
-                    "free",
-                    "maybe",
-                    "cannot"
-                  ]
-                }
-              },
-              "required": [
-                "at",
-                "level"
-              ]
-            }
+          "levels": {
+            "type": "string",
+            "description": "One character per painted cell, in the order of the poll’s cells (trip: each day from the first; window: each half-hour inside the daily hours, day by day, skipping clock-change gaps): f free, m maybe, c cannot, - unknown. Empty for slot polls."
           }
         },
         "required": [
           "participantId",
-          "marks"
+          "levels"
         ]
       },
       "PollCandidate": {

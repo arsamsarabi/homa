@@ -8,6 +8,7 @@ import {
   ForbiddenError,
   NotFoundError,
   POLL_LIMITS,
+  paintCandidates,
   paintCells,
   rankSlots,
   suggestSlots,
@@ -21,16 +22,17 @@ import { createEvent } from '@/calendar/events-service';
 import type { EmailLanguage } from '@/email/layout';
 import { errorFields, log } from '@/log';
 import type { Mail } from '@/reminders';
-import { whenText } from '@/reminders/channels/message';
 import { type GuestMailKind, guestEmail } from './guest-email';
 import type { GuestLinks } from './guest-links';
-import { notifyPoll } from './notices';
+import { notifyPoll, pollWhen } from './notices';
 import {
   busyCells,
   candidatesFor,
   cleanMarks,
   type FinalPick,
+  type MarksByPerson,
   type ModeInput,
+  marksByPerson,
   modeColumns,
   modeFields,
   paintDef,
@@ -98,7 +100,9 @@ export type PollView = {
   participants: repo.PollParticipantRow[];
   answers: { participantId: string; ranked: string[]; cannot: string[] }[];
   results: ReturnType<typeof rankSlots>;
-  marks: repo.PollMarkRow[];
+  marks: MarksByPerson;
+  /** The painted poll's cells, in order (empty for slot polls). */
+  cells: Date[];
   candidates: ReturnType<typeof candidatesFor>;
   needed: number;
   busy: { participantId: string; slotIds: string[] }[] | null;
@@ -242,6 +246,9 @@ export async function createPoll(db: Db, userId: string, f: Fields, now = new Da
 
 /** Checks a patch that touches the poll's mode and returns the columns to store, or null if it doesn't. */
 function patchMode(p: repo.PollRow, f: Patch): Partial<repo.PollRow> | null {
+  // Painted marks are keyed by instant, so a new zone would orphan them all.
+  if (p.status !== 'draft' && p.mode !== 'slots' && f.tz !== undefined && f.tz !== p.tz)
+    throw new ValidationError('The days and rules can’t change once the poll is sent');
   const touched = ['mode', 'window', 'trip', 'day', 'holds', 'durationMinutes', 'slots'] as const;
   if (!touched.some((k) => f[k] !== undefined)) return null;
   const mode = f.mode ?? p.mode;
@@ -254,17 +261,18 @@ function patchMode(p: repo.PollRow, f: Patch): Partial<repo.PollRow> | null {
     if (moved) throw new ValidationError('The days and rules can’t change once the poll is sent');
   }
   const stored = modeFields(p);
+  // A trip's stored length is a day; leaving trip mode without a new one falls back to an hour.
+  const durationMinutes = mode === 'trip' ? 1440 : (f.durationMinutes ?? (p.mode === 'trip' ? 60 : p.durationMinutes));
   const input: ModeInput = {
     mode,
     window: f.window === undefined ? stored.window : f.window,
     trip: f.trip === undefined ? stored.trip : f.trip,
     day: f.day === undefined ? stored.day : f.day,
-    durationMinutes: mode === 'trip' ? 1440 : (f.durationMinutes ?? p.durationMinutes),
+    durationMinutes,
     slots: f.slots ?? [],
     holds: f.holds ?? p.holds,
   };
-  const cols = modeColumns(input);
-  return mode === 'trip' ? { ...cols, durationMinutes: 1440 } : cols;
+  return { ...modeColumns(input), durationMinutes };
 }
 
 export async function updatePoll(
@@ -278,12 +286,17 @@ export async function updatePoll(
   const invite = await db.transaction(async (tx) => {
     const p = await organizedPoll(tx, userId, id);
     if (!editable(p)) throw new ValidationError('A finished poll can’t change');
-    if (f.durationMinutes !== undefined && f.durationMinutes !== p.durationMinutes && p.status !== 'draft')
+    if (
+      p.mode !== 'trip' &&
+      f.durationMinutes !== undefined &&
+      f.durationMinutes !== p.durationMinutes &&
+      p.status !== 'draft'
+    )
       throw new ValidationError('The length can’t change once the poll is sent');
     if (f.calendarId) await requireEditCalendar(tx, userId, f.calendarId);
     if (f.deadline !== undefined) checkDeadline(f.deadline, now);
-    const duration = f.durationMinutes ?? p.durationMinutes;
     const mode = patchMode(p, f);
+    const duration = mode?.durationMinutes ?? f.durationMinutes ?? p.durationMinutes;
     const before = await repo.listParticipants(tx, [id]);
     if (f.removeGuests) await repo.removeGuests(tx, id, f.removeGuests);
     const people = f.people && (await checkPeople(tx, userId, id, f.people));
@@ -360,6 +373,11 @@ export async function openPoll(
     if (p.status !== 'draft') throw new ValidationError('Only a draft can be sent');
     const [slots, people] = await Promise.all([repo.listSlots(tx, [id]), repo.listParticipants(tx, [id])]);
     if (p.mode === 'slots' && slots.length < 2) throw new ValidationError('Add at least 2 times');
+    const def = paintDef(p);
+    if (def && !paintCandidates(def).length)
+      throw new ValidationError(
+        def.mode === 'trip' ? 'No trip fits these days and rules' : 'No time fits these days and hours',
+      );
     const others = people.filter((x) => x.userId !== userId);
     if (!others.length) throw new ValidationError('Add at least one person');
     checkDeadline(p.deadline, now);
@@ -524,6 +542,7 @@ export async function buildView(
     repo.listMarks(db, [id]),
   ]);
   const def = paintDef(poll);
+  const marks = marksByPerson(markRows);
   const answers = participants.map((x) => {
     const mine = answerRows.filter((r) => r.participantId === x.id);
     return {
@@ -559,8 +578,9 @@ export async function buildView(
     participants,
     answers,
     results,
-    marks: markRows,
-    candidates: def ? candidatesFor(def, participants, markRows, poll.quorum) : [],
+    marks,
+    cells: def ? paintCells(def) : [],
+    candidates: def ? candidatesFor(def, participants, marks, poll.quorum) : [],
     needed: poll.quorum ?? participants.length,
     busy,
     me: {
@@ -727,13 +747,10 @@ export async function finalizePoll(
     poll,
     'finalized',
     memberIds(participants).filter((u) => u !== userId),
-    { at: pick.start, key: 'final', now },
+    { at: pick.start, end: pick.end, allDay: pick.allDay, key: 'final', now },
   );
   if (mail) {
-    const when = whenText(
-      { occurrenceStart: pick.start, allDay: pick.allDay },
-      { email: '', homeTz: poll.tz, language: mail.language },
-    );
+    const when = pollWhen(pick, { email: '', homeTz: poll.tz, language: mail.language });
     const ics = pollIcs(poll, pick);
     await mailGuests(
       mail,
