@@ -205,6 +205,7 @@
       "calendars": "Calendars",
       "notifications": "Notifications",
       "people": "People",
+      "sharing": "Sharing",
       "security": "Security",
       "data": "Import and export"
     }
@@ -863,7 +864,30 @@
     "addGrant": "Add person or circle",
     "removeGrant": "Remove grant",
     "save": "Save sharing",
-    "saveFailed": "Couldn't save sharing: {{message}}"
+    "saveFailed": "Couldn't save sharing: {{message}}",
+    "tabHint": "Choose how much each person sees across your calendars, and see who follows you.",
+    "overrides": "Overrides {{name}}'s level for all your calendars ({{level}})",
+    "people": {
+      "title": "People",
+      "hint": "A person's level covers all your calendars, including new ones. A grant on one calendar overrides it.",
+      "empty": "No people yet. Add someone to set their level.",
+      "loadFailed": "Couldn't load people levels",
+      "levelFor": "Level for {{name}}",
+      "removeLabel": "Remove {{name}}",
+      "remove": "Remove",
+      "add": "Add a person",
+      "levelForNew": "Level for new person",
+      "addButton": "Add"
+    },
+    "followers": {
+      "title": "Who follows you",
+      "empty": "Nobody follows you yet.",
+      "loadFailed": "Couldn't load followers",
+      "since": "Since {{date}}",
+      "removeLabel": "Remove {{name}}",
+      "confirmTitle": "Remove {{name}} as a follower?",
+      "confirmBody": "They stop following you, and their feed link stops working. They can follow you again unless you set their level to None."
+    }
   },
   "security": {
     "title": "Security",

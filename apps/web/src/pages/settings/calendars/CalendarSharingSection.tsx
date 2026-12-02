@@ -5,7 +5,7 @@ import { type ChangeEvent, type JSX, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '@/components';
 import { useCalendarGrants, usePutCalendarGrants } from '@/hooks/calendar';
-import { useCircles, usePeople } from '@/hooks/people';
+import { useCircles, usePeople, usePersonGrants } from '@/hooks/people';
 import type { CalendarDefaultAccess, CalendarGrants, GrantLevel, GrantTarget } from '@/schemas';
 
 export type CalendarSharingSectionProps = { calendarId: string };
@@ -44,6 +44,7 @@ export function CalendarSharingSection({ calendarId }: CalendarSharingSectionPro
   const put = usePutCalendarGrants();
   const people = usePeople();
   const circles = useCircles();
+  const personLevels = usePersonGrants().data;
   const [defaultAccess, setDefaultAccess] = useState<CalendarDefaultAccess>(null);
   const [rows, setRows] = useState<DraftGrant[]>([]);
   const [error, setError] = useState<string>();
@@ -104,58 +105,76 @@ export function CalendarSharingSection({ calendarId }: CalendarSharingSectionPro
             <Text size="sm" fw={500}>
               {t('sharing.peopleAndCircles')}
             </Text>
-            {rows.map((row: DraftGrant) => (
-              <Group key={row.key} gap="xs" wrap="nowrap" align="flex-end">
-                <NativeSelect
-                  aria-label={t('sharing.targetKind')}
-                  data={[
-                    { value: 'user', label: t('sharing.person') },
-                    { value: 'circle', label: t('sharing.circle') },
-                  ]}
-                  value={row.target}
-                  onChange={(e: ChangeEvent<HTMLSelectElement>): void => {
-                    const target = e.currentTarget.value as 'user' | 'circle';
-                    setRows((rs: DraftGrant[]) =>
-                      rs.map((r: DraftGrant) => (r.key === row.key ? { ...r, target, targetId: '' } : r)),
-                    );
-                  }}
-                  style={{ flex: '0 0 7rem' }}
-                />
-                <NativeSelect
-                  aria-label={t('sharing.target')}
-                  data={[
-                    { value: '', label: t('sharing.chooseTarget') },
-                    ...(row.target === 'user' ? personOptions : circleOptions),
-                  ]}
-                  value={row.targetId}
-                  onChange={(e: ChangeEvent<HTMLSelectElement>): void => {
-                    const targetId = e.currentTarget.value;
-                    setRows((rs: DraftGrant[]) =>
-                      rs.map((r: DraftGrant) => (r.key === row.key ? { ...r, targetId } : r)),
-                    );
-                  }}
-                  style={{ flex: 1 }}
-                />
-                <NativeSelect
-                  aria-label={t('sharing.levelLabel')}
-                  data={GRANT_LEVELS.map((l: GrantLevel) => ({ value: l, label: t(`sharing.level.${l}`) }))}
-                  value={row.level}
-                  onChange={(e: ChangeEvent<HTMLSelectElement>): void => {
-                    const level = e.currentTarget.value as GrantLevel;
-                    setRows((rs: DraftGrant[]) => rs.map((r: DraftGrant) => (r.key === row.key ? { ...r, level } : r)));
-                  }}
-                  style={{ flex: '0 0 8rem' }}
-                />
-                <ActionIcon
-                  variant="subtle"
-                  color="red"
-                  aria-label={t('sharing.removeGrant')}
-                  onClick={(): void => setRows((rs: DraftGrant[]) => rs.filter((r: DraftGrant) => r.key !== row.key))}
-                >
-                  <IconTrash size={16} aria-hidden />
-                </ActionIcon>
-              </Group>
-            ))}
+            {rows.map((row: DraftGrant) => {
+              const overridden =
+                row.target === 'user' ? personLevels?.find((g) => g.person.id === row.targetId) : undefined;
+              return (
+                <Stack key={row.key} gap={2}>
+                  <Group gap="xs" wrap="nowrap" align="flex-end">
+                    <NativeSelect
+                      aria-label={t('sharing.targetKind')}
+                      data={[
+                        { value: 'user', label: t('sharing.person') },
+                        { value: 'circle', label: t('sharing.circle') },
+                      ]}
+                      value={row.target}
+                      onChange={(e: ChangeEvent<HTMLSelectElement>): void => {
+                        const target = e.currentTarget.value as 'user' | 'circle';
+                        setRows((rs: DraftGrant[]) =>
+                          rs.map((r: DraftGrant) => (r.key === row.key ? { ...r, target, targetId: '' } : r)),
+                        );
+                      }}
+                      style={{ flex: '0 0 7rem' }}
+                    />
+                    <NativeSelect
+                      aria-label={t('sharing.target')}
+                      data={[
+                        { value: '', label: t('sharing.chooseTarget') },
+                        ...(row.target === 'user' ? personOptions : circleOptions),
+                      ]}
+                      value={row.targetId}
+                      onChange={(e: ChangeEvent<HTMLSelectElement>): void => {
+                        const targetId = e.currentTarget.value;
+                        setRows((rs: DraftGrant[]) =>
+                          rs.map((r: DraftGrant) => (r.key === row.key ? { ...r, targetId } : r)),
+                        );
+                      }}
+                      style={{ flex: 1 }}
+                    />
+                    <NativeSelect
+                      aria-label={t('sharing.levelLabel')}
+                      data={GRANT_LEVELS.map((l: GrantLevel) => ({ value: l, label: t(`sharing.level.${l}`) }))}
+                      value={row.level}
+                      onChange={(e: ChangeEvent<HTMLSelectElement>): void => {
+                        const level = e.currentTarget.value as GrantLevel;
+                        setRows((rs: DraftGrant[]) =>
+                          rs.map((r: DraftGrant) => (r.key === row.key ? { ...r, level } : r)),
+                        );
+                      }}
+                      style={{ flex: '0 0 8rem' }}
+                    />
+                    <ActionIcon
+                      variant="subtle"
+                      color="red"
+                      aria-label={t('sharing.removeGrant')}
+                      onClick={(): void =>
+                        setRows((rs: DraftGrant[]) => rs.filter((r: DraftGrant) => r.key !== row.key))
+                      }
+                    >
+                      <IconTrash size={16} aria-hidden />
+                    </ActionIcon>
+                  </Group>
+                  {overridden && (
+                    <Text size="xs" c="dimmed">
+                      {t('sharing.overrides', {
+                        name: overridden.person.name,
+                        level: t(`sharing.level.${overridden.level}`),
+                      })}
+                    </Text>
+                  )}
+                </Stack>
+              );
+            })}
             <Button
               size="xs"
               variant="light"

@@ -10,3 +10,11 @@ export {
   useInvites,
   usePeople,
 } from './usePeople';
+export {
+  type PersonGrantMutations,
+  personSharingKeys,
+  useFollowers,
+  usePersonGrantMutations,
+  usePersonGrants,
+  useRemoveFollower,
+} from './usePersonSharing';
