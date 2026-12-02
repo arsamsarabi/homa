@@ -145,3 +145,32 @@ export function eventsIn(events: readonly Occurrence[], spot: CalendarSpot, dail
 /** Up to three of the best candidates (the server sends them best first) that include the instant `at`. */
 export const candidatesAt = (poll: Poll, at: number): PollCandidate[] =>
   poll.candidates.filter((c) => Date.parse(c.start) <= at && at < Date.parse(c.end)).slice(0, 3);
+
+/** Everyone needed can come: no required person can't, and free + maybe reach the quorum (everyone when unset). */
+export function overlaps(poll: Poll, cell: HeatCell): boolean {
+  const required = new Set(poll.participants.filter((p) => p.required).map((p) => p.id));
+  return (
+    !cell.cannot.some((id) => required.has(id)) &&
+    cell.free.length + cell.maybe.length >= (poll.quorum ?? poll.participants.length)
+  );
+}
+
+/** A People view column: one heat cell, or a window's whole day of half hours. `day` is its wall day. */
+export type PeopleColumn = { at: number; end: number; day: Date; cells: HeatCell[] };
+
+/** Columns for the People view: a cell each, but windows by day, or the half hours of `zoom` (a wall day, ms). */
+export function peopleColumns(poll: Poll, cells: readonly HeatCell[], tz: string, zoom: number | null): PeopleColumn[] {
+  const spots = calendarSpots(poll, cells, tz);
+  const one = (s: CalendarSpot): PeopleColumn => ({ at: s.cell.at, end: s.cell.end, day: s.day, cells: [s.cell] });
+  if (poll.mode !== 'window') return spots.map(one);
+  if (zoom !== null) return spots.filter((s) => s.day.getTime() === zoom).map(one);
+  const days = new Map<number, PeopleColumn>();
+  for (const s of spots) {
+    const col = days.get(s.day.getTime());
+    if (col) {
+      col.cells.push(s.cell);
+      col.end = s.cell.end;
+    } else days.set(s.day.getTime(), one(s));
+  }
+  return [...days.values()];
+}

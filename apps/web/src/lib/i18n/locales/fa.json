@@ -1170,7 +1170,16 @@
       "bestHere": "بهترین گزینه‌ها در این زمان",
       "close": "بستن",
       "showing": "نمایش {{time}}",
-      "cleared": "انتخاب برداشته شد"
+      "cleared": "انتخاب برداشته شد",
+      "everyone": "همه",
+      "required": "الزامی",
+      "peopleTable": "پاسخ‌های همه",
+      "overlap": "{{date}}: همهٔ افراد لازم می‌توانند بیایند، {{n}} از {{total}}",
+      "selectHere": "انتخاب {{time}}",
+      "ranked": "رتبهٔ {{n}}",
+      "dayMix": "{{free}} آزاد، {{maybe}} شاید، {{cannot}} نمی‌توانند، {{unknown}} بی‌پاسخ",
+      "zoomDay": "{{date}}: نمایش نیم‌ساعت‌ها",
+      "allDays": "بازگشت به همهٔ روزها"
     }
   },
   "guestPoll": {

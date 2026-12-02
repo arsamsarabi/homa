@@ -1,4 +1,4 @@
-import { Stack, Tabs, Text } from '@mantine/core';
+import { Tabs } from '@mantine/core';
 import { useNavigate } from '@tanstack/react-router';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,8 +9,8 @@ import { type GuestPoll, POLL_VIEWS, type Poll, type PollCandidate, type PollVie
 import { candidateLabel, personColors } from '@/services/polls';
 import { useAnnouncer } from '@/stores';
 import { CalendarView } from './CalendarView';
+import { PeopleView } from './PeopleView';
 import { PersonLegend } from './PersonLegend';
-import classes from './views.module.css';
 
 export type PollViewsProps = {
   poll: Poll | GuestPoll;
@@ -89,14 +89,7 @@ export function PollViews({ poll, tz, view, guest, onPick }: PollViewsProps): JS
         />
       </Tabs.Panel>
       <Tabs.Panel value="people" pt="sm">
-        <Stack
-          className={classes.placeholder}
-          data-guest={guest}
-          data-highlight={highlight ?? ''}
-          data-selected={selected?.start ?? ''}
-        >
-          <Text c="dimmed">{t('polls.views.people')}</Text>
-        </Stack>
+        <PeopleView poll={poll} tz={tz} colors={colors} highlight={highlight} selected={selected} onSelect={select} />
       </Tabs.Panel>
     </Tabs>
   );

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { Poll } from '@/schemas';
+import { useAnnouncer } from '@/stores';
 import { json, renderApp, signedInWith } from '@/testing/renderApp';
 
 const user = signedInWith({ homeTz: 'Europe/London', secondaryCalendar: 'none' });
@@ -83,6 +84,40 @@ describe('poll views', () => {
     expect(panel()).toBe('pb');
     fireEvent.click(chip);
     expect(panel()).toBe('');
+  });
+
+  test('People: selecting in the Everyone row is announced politely', async () => {
+    const trip: Poll = {
+      ...poll,
+      mode: 'trip',
+      slots: [],
+      window: { from: '2030-12-06', to: '2030-12-07' },
+      trip: { minNights: 1, maxNights: 1, startDays: null, weekend: false },
+      marks: [
+        { participantId: 'pa', levels: 'ff' },
+        { participantId: 'pb', levels: 'ff' },
+      ],
+      candidates: [
+        {
+          start: '2030-12-06T00:00:00Z',
+          end: '2030-12-08T00:00:00Z',
+          nights: 1,
+          points: 4,
+          free: ['pa', 'pb'],
+          maybe: [],
+          cannot: [],
+          unknown: [],
+          eligible: true,
+          requiredCannot: [],
+          needed: 2,
+        },
+      ],
+    };
+    renderApp('/polls/p1?view=people', serve(trip));
+    fireEvent.click(await screen.findByRole('button', { name: /^Select Fri 6 Dec/ }));
+    const { message, toast } = useAnnouncer.getState();
+    expect(message).toMatch(/^Showing Fri 6 Dec/);
+    expect(toast).toBe(false);
   });
 
   test('a draft shows no tabs', async () => {

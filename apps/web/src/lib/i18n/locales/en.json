@@ -1170,7 +1170,16 @@
       "bestHere": "Best options here",
       "close": "Close",
       "showing": "Showing {{time}}",
-      "cleared": "Selection cleared"
+      "cleared": "Selection cleared",
+      "everyone": "Everyone",
+      "required": "required",
+      "peopleTable": "Everyone's answers",
+      "overlap": "{{date}}: everyone needed can come, {{n}} of {{total}}",
+      "selectHere": "Select {{time}}",
+      "ranked": "Ranked {{n}}",
+      "dayMix": "{{free}} free, {{maybe}} maybe, {{cannot}} can't, {{unknown}} not answered",
+      "zoomDay": "{{date}}: show half hours",
+      "allDays": "Back to all days"
     }
   },
   "guestPoll": {

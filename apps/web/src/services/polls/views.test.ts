@@ -1,6 +1,15 @@
 import { expect, test } from 'bun:test';
 import type { Poll } from '@/schemas';
-import { calendarSpots, candidatesAt, eventsIn, heatStep, personColors, pollHeat } from './views';
+import {
+  calendarSpots,
+  candidatesAt,
+  eventsIn,
+  heatStep,
+  overlaps,
+  peopleColumns,
+  personColors,
+  pollHeat,
+} from './views';
 
 const person = (id: string, name: string, extra: object = {}) => ({
   id,
@@ -179,4 +188,51 @@ test('candidates at an instant: the first three that include it', () => {
     '2031-08-02T00:00:00Z',
     '2031-07-31T00:00:00Z',
   ]);
+});
+
+test('overlap: no required person can not, and free + maybe reach the quorum (everyone when unset)', () => {
+  const cell = (o: object) => ({
+    at: 0,
+    end: 1,
+    slotId: null,
+    free: [],
+    maybe: [],
+    cannot: [],
+    unknown: [],
+    points: 0,
+    ...o,
+  });
+  const req = mk({
+    mode: 'trip',
+    quorum: null,
+    participants: [person('a', 'A', { required: true }), person('b', 'B'), person('c', 'C')],
+  });
+  expect(overlaps(req, cell({ free: ['a', 'b'], maybe: ['c'] }))).toBe(true);
+  expect(overlaps(req, cell({ free: ['a', 'b'], unknown: ['c'] }))).toBe(false);
+  const two = { ...req, quorum: 2 } as Poll;
+  expect(overlaps(two, cell({ free: ['a'], maybe: ['b'], cannot: ['c'] }))).toBe(true);
+  expect(overlaps(two, cell({ free: ['b', 'c'], cannot: ['a'] }))).toBe(false);
+});
+
+test('people columns: a day per window column, or its half hours when zoomed', () => {
+  const p = mk({
+    mode: 'window',
+    tz: 'UTC',
+    window: { from: '2031-08-01', to: '2031-08-02' },
+    day: { from: 18 * 60, to: 19 * 60 },
+  });
+  const { cells } = pollHeat(p);
+  const days = peopleColumns(p, cells, 'UTC', null);
+  expect(days).toHaveLength(2);
+  expect(days[0]?.cells).toHaveLength(2);
+  expect(days[0]?.at).toBe(Date.parse('2031-08-01T18:00:00Z'));
+  expect(days[0]?.end).toBe(Date.parse('2031-08-01T19:00:00Z'));
+  const zoomed = peopleColumns(p, cells, 'UTC', Date.parse('2031-08-02T00:00:00Z'));
+  expect(zoomed.map((c) => c.at)).toEqual([Date.parse('2031-08-02T18:00:00Z'), Date.parse('2031-08-02T18:30:00Z')]);
+  const trip = mk({
+    mode: 'trip',
+    window: { from: '2031-08-01', to: '2031-08-03' },
+    trip: { minNights: 1, maxNights: 1 },
+  });
+  expect(peopleColumns(trip, pollHeat(trip).cells, 'UTC', null)).toHaveLength(3);
 });

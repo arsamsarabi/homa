@@ -28,8 +28,11 @@ export {
   eventsIn,
   type HeatCell,
   heatStep,
+  overlaps,
   PERSON_PALETTE,
+  type PeopleColumn,
   type PersonColor,
+  peopleColumns,
   personColors,
   pollHeat,
 } from './views';

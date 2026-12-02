@@ -62,9 +62,6 @@
   font-size: var(--mantine-font-size-xs);
 }
 
-.placeholder {
-  min-block-size: 4rem;
-}
 .swatch-blue {
   --person: light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-4));
 }
@@ -340,4 +337,190 @@
 
 :global([dir="rtl"]) .chevron {
   transform: scaleX(-1);
+}
+
+/* People view. Fills use the row's --person (3:1 on the page, see the top); text never sits on a fill but on a
+   page-coloured badge or the overlap green (black on green 6 / 5, ≥5.6:1, as heat step 4). */
+.peopleView {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+}
+
+.peopleScroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.peopleTable {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: var(--mantine-font-size-xs);
+}
+
+/* The name column stays put while the timeline scrolls sideways (and mirrors in RTL). */
+.nameCol,
+.name {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--mantine-color-body);
+}
+
+.name {
+  padding-inline-end: var(--mantine-spacing-xs);
+  border-inline-start: 3px solid transparent;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.name .swatch {
+  display: inline-block;
+  margin-inline: 4px;
+  vertical-align: middle;
+}
+
+.pHead {
+  min-inline-size: 2.5rem;
+  padding-inline: 2px;
+  border-block-end: 3px solid transparent;
+  color: var(--mantine-color-dimmed);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.dayBtn,
+.everyoneBtn {
+  min-block-size: 32px;
+  border-radius: var(--mantine-radius-xs);
+  color: inherit;
+  font: inherit;
+}
+
+.dayBtn {
+  padding-inline: 4px;
+  color: var(--mantine-color-anchor);
+  text-decoration: underline dotted;
+}
+
+.everyoneBtn {
+  display: block;
+  inline-size: 100%;
+}
+
+.peopleScroll:focus-visible,
+.dayBtn:focus-visible,
+.everyoneBtn:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+}
+
+.pcell,
+.everyone {
+  --fill: var(--person);
+  min-inline-size: 2.5rem;
+  block-size: 1.75rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-xs);
+  background: var(--mantine-color-body);
+  text-align: center;
+  transition:
+    border-color 150ms,
+    outline-color 150ms;
+}
+
+.everyone {
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}
+
+.everyone[data-overlap] {
+  border-color: light-dark(var(--mantine-color-green-6), var(--mantine-color-green-5));
+  background: light-dark(var(--mantine-color-green-6), var(--mantine-color-green-5));
+  color: var(--mantine-color-black);
+}
+
+/* 7c's patterns in the person's colour: solid free, hatched maybe, grey cross can't, empty unknown. */
+.pcell[data-level="free"],
+.seg[data-level="free"] {
+  border-color: var(--fill);
+  background: var(--fill);
+}
+
+.pcell[data-level="maybe"],
+.seg[data-level="maybe"] {
+  border-color: var(--fill);
+  background: repeating-linear-gradient(135deg, var(--fill) 0 2px, transparent 2px 7px), var(--mantine-color-body);
+}
+
+.pcell[data-level="cannot"],
+.seg[data-level="cannot"] {
+  --cross: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
+  border-color: var(--cross);
+  background:
+    repeating-linear-gradient(45deg, var(--cross) 0 1.5px, transparent 1.5px 8px),
+    repeating-linear-gradient(135deg, var(--cross) 0 1.5px, transparent 1.5px 8px),
+    light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
+}
+
+/* A window day: its half hours as one stacked bar, free to unknown. */
+.bar {
+  display: flex;
+  block-size: 0.875rem;
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 2px;
+}
+
+.seg {
+  min-inline-size: 2px;
+}
+
+.mark {
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}
+
+/* The selected candidate: a strong border in the text colour (≥4.5:1 on the page), not a fill. */
+.pcell[data-selected],
+.everyone[data-selected] {
+  outline: 2px solid var(--mantine-color-text);
+  outline-offset: 1px;
+}
+
+.pHead[data-selected] {
+  border-block-end-color: var(--mantine-color-text);
+  color: var(--mantine-color-text);
+}
+
+/* Highlight from the legend: the others' fills fade toward the page; names and badges keep their contrast. */
+.peopleView tr[data-dim] .pcell {
+  --fill: color-mix(in srgb, var(--person) 35%, var(--mantine-color-body));
+}
+
+.peopleView tr[data-highlight] .name {
+  border-inline-start-color: var(--person);
+  font-weight: 700;
+}
+
+@media (pointer: coarse) {
+  .dayBtn,
+  .everyoneBtn {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcell,
+  .everyone {
+    transition: none;
+  }
 }
