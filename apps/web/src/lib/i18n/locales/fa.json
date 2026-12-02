@@ -1073,6 +1073,7 @@
     "recommendedLine": "پیشنهادی: {{time}}",
     "noneEligible": "هنوز هیچ زمانی برای همهٔ افراد ضروری جور نیست.",
     "col": {
+      "show": "نمایش",
       "time": "زمان",
       "points": "امتیاز",
       "canMake": "می‌توانند",
@@ -1175,6 +1176,7 @@
       "required": "الزامی",
       "peopleTable": "پاسخ‌های همه",
       "overlap": "{{date}}: همهٔ افراد لازم می‌توانند بیایند، {{n}} از {{total}}",
+      "showRow": "نمایش {{time}} در افراد و تقویم",
       "selectHere": "انتخاب {{time}}",
       "ranked": "رتبهٔ {{n}}",
       "dayMix": "{{free}} آزاد، {{maybe}} شاید، {{cannot}} نمی‌توانند، {{unknown}} بی‌پاسخ",

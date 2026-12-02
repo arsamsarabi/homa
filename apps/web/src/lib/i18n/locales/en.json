@@ -1073,6 +1073,7 @@
     "recommendedLine": "Recommended: {{time}}",
     "noneEligible": "No time works yet for everyone required.",
     "col": {
+      "show": "Show",
       "time": "Time",
       "points": "Points",
       "canMake": "Can make",
@@ -1175,6 +1176,7 @@
       "required": "required",
       "peopleTable": "Everyone's answers",
       "overlap": "{{date}}: everyone needed can come, {{n}} of {{total}}",
+      "showRow": "Show {{time}} in People and Calendar",
       "selectHere": "Select {{time}}",
       "ranked": "Ranked {{n}}",
       "dayMix": "{{free}} free, {{maybe}} maybe, {{cannot}} can't, {{unknown}} not answered",

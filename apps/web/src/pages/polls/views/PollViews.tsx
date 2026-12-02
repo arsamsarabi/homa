@@ -70,6 +70,8 @@ export function PollViews({ poll, tz, view, guest, onPick }: PollViewsProps): JS
         ) : (
           <CandidateResults
             poll={poll}
+            selected={selected}
+            onSelect={select}
             onPick={
               onPick ? (c: PollCandidate): void => onPick({ start: c.start, nights: c.nights ?? undefined }) : undefined
             }

@@ -56,6 +56,11 @@ test('a trip poll from paint to calendar @smoke', async ({ page, browser }) => {
   // stays in the screen-reader announcer, so wait on the toast element, not the words.
   await page.mouse.move(0, 0);
   await expect(page.locator('.mantine-Notification-root')).toHaveCount(0, { timeout: 15_000 });
+  // The People tab shows everyone's rows and where they overlap; Best times has the Pick buttons.
+  await page.getByRole('tab', { name: 'People' }).click();
+  await expect(page.getByRole('rowheader', { name: /Bob Modes/ })).toBeVisible();
+  await expect(page.getByRole('cell', { name: /everyone needed can come/ }).first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Best times' }).click();
   await page
     .getByRole('button', { name: /^Pick / })
     .first()

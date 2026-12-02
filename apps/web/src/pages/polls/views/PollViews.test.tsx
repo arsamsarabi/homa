@@ -53,8 +53,48 @@ describe('poll views', () => {
     const best = await screen.findByRole('tab', { name: 'Best times' });
     expect(best.getAttribute('aria-selected')).toBe('true');
     fireEvent.click(screen.getByRole('tab', { name: 'People' }));
-    await waitFor(() => expect(screen.getByRole('tab', { name: 'People' }).getAttribute('aria-selected')).toBe('true'));
     // The tab is driven by the route's search, so People selected means the URL now says view=people.
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'People' }).getAttribute('aria-selected')).toBe('true'));
+    expect(screen.queryByRole('tab', { name: 'Best times' })?.getAttribute('aria-selected')).toBe('false');
+  });
+
+  test('Show on a Best times row outlines that trip in People, and again clears it', async () => {
+    const trip: Poll = {
+      ...poll,
+      mode: 'trip',
+      slots: [],
+      window: { from: '2031-08-01', to: '2031-08-03' },
+      trip: { minNights: 1, maxNights: 1, startDays: null, weekend: false },
+      marks: [{ participantId: 'pa', levels: 'ff-' }],
+      candidates: [
+        {
+          start: '2031-07-31T23:00:00Z',
+          end: '2031-08-02T23:00:00Z',
+          nights: 1,
+          points: 2,
+          free: ['pa'],
+          maybe: [],
+          cannot: [],
+          unknown: ['pb'],
+          eligible: true,
+          requiredCannot: [],
+          needed: 1,
+        },
+      ],
+    };
+    renderApp('/polls/p1', serve(trip));
+    const show = await screen.findByRole('button', { name: /^Show .* in People and Calendar$/ });
+    expect(show.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(show);
+    expect(show.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'People' }));
+    const cell = await screen.findByRole('cell', { name: /^Ada Lovelace, Fri 1 Aug/ });
+    expect(cell.getAttribute('data-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Best times' }));
+    const again = await screen.findByRole('button', { name: /^Show .* in People and Calendar$/ });
+    expect(again.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(again);
+    expect(again.getAttribute('aria-pressed')).toBe('false');
   });
 
   test('?view=calendar opens Calendar', async () => {

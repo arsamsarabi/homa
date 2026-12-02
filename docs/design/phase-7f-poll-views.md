@@ -1,6 +1,6 @@
 # Phase 7f: poll views
 
-Status: designed, 2026-12-02. Builds on 7a ([phase-7-polls.md](./phase-7-polls.md)), 7b ([phase-7b-poll-guests.md](./phase-7b-poll-guests.md)) and 7c ([phase-7c-poll-modes.md](./phase-7c-poll-modes.md)).
+Status: built, 2026-12-02. Builds on 7a ([phase-7-polls.md](./phase-7-polls.md)), 7b ([phase-7b-poll-guests.md](./phase-7b-poll-guests.md)) and 7c ([phase-7c-poll-modes.md](./phase-7c-poll-modes.md)).
 
 A poll's answers are a table today: Best times. 7f adds two more ways to read the same answers:
 
