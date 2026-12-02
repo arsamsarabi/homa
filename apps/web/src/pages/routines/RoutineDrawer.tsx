@@ -63,8 +63,11 @@ function RoutineFormFields({
   };
   const calendarOptions = useMemo(
     () =>
-      writableCalendarPickerGroups(calendars.data ?? [], t('calendars.mine'), (name: string) =>
-        t('calendars.sharedBy', { name }),
+      // Sessions go in your own calendars only, never one shared with you.
+      writableCalendarPickerGroups(
+        (calendars.data ?? []).filter((c) => c.access === 'owner'),
+        t('calendars.mine'),
+        (name: string) => t('calendars.sharedBy', { name }),
       ),
     [calendars.data, t],
   );

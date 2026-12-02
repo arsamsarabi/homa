@@ -238,6 +238,7 @@ export {
   listRoutines,
   listRoutinesToPlace,
   listRuns,
+  lockRoutine,
   type RoutineRow,
   type RoutineValues,
   type RunRow,

@@ -7,11 +7,15 @@ import { getAvailability } from '@/calendar/availability-service';
 import { createEvent } from '@/calendar/events-service';
 import { errorFields, log } from '@/log';
 
-/** The user's week start; a routine's weeks are in its own zone. */
+/**
+ * The week start the web calendar shows (useCalendarLocale): the user's setting, else the UI
+ * language's, Saturday for Farsi and Monday otherwise. The server knows only the instance language,
+ * which the web app uses until someone picks another in that browser. A routine's weeks are in its own zone.
+ */
 export async function weekStartOf(db: Executor, userId: string): Promise<number> {
-  // shortcut: a null week start (the UI language's, in the web app) reads as Monday, as other server
-  // paths do; store it on the user if that bites.
-  return (await repo.findSettings(db, userId))?.weekStart ?? 1;
+  const chosen = (await repo.findSettings(db, userId))?.weekStart;
+  if (chosen != null) return chosen;
+  return (await repo.findInstanceSettings(db)).defaultLanguage === 'fa' ? 6 : 1;
 }
 
 const startOf = (d: Temporal.PlainDate, tz: string): Date =>
@@ -23,20 +27,32 @@ export const toRun = (r: repo.RunRow): Run => ({ start: r.startsAt, end: r.endsA
  * Adds the runs this week and next still need. Idempotent: placed, done and skipped runs all count
  * toward a week's target. Paused, archived and calendar-less routines place nothing. Returns how
  * many runs it added. With `only`, it fills just that week (a refill after a deleted run).
- *
- * shortcut: two placements of one routine at the same moment could both add runs; a row lock
- * needs the event write in the same transaction. Fine while placing runs from a request or the daily job.
+ * All or nothing, in the caller's transaction if given; a lock on the routine makes two placements
+ * at once (a double submit and the daily job) wait for each other, so a week is never overfilled.
  */
-export async function placeRoutine(
-  db: Db,
+export function placeRoutine(
+  db: Executor,
   userId: string,
   routineId: string,
   now: Date = new Date(),
   only?: Temporal.PlainDate,
 ): Promise<number> {
+  return db.transaction(async (tx) => {
+    await repo.lockRoutine(tx, routineId);
+    return placeLocked(tx, userId, routineId, now, only);
+  });
+}
+
+async function placeLocked(
+  db: Executor,
+  userId: string,
+  routineId: string,
+  now: Date,
+  only?: Temporal.PlainDate,
+): Promise<number> {
   const r = await repo.findOwnedRoutine(db, userId, routineId);
   if (!r || r.pausedAt || r.archivedAt || !r.calendarId) return 0;
-  await repo.skipOrphanRuns(db, now);
+  await repo.skipOrphanRuns(db, userId, now);
   const tz = r.tz;
   const weekStartDay = await weekStartOf(db, userId);
   const thisWeek = weekOf(now, weekStartDay, tz);
@@ -53,7 +69,6 @@ export async function placeRoutine(
   let placed = 0;
   for (const weekStart of weeks) {
     for (const slot of placeRuns({ routine: r, busy, existing, weekStart, tz, now })) {
-      // Two writes: if the run fails to insert, the event stays as a plain event.
       const event = await createEvent(
         db,
         userId,
@@ -82,7 +97,8 @@ export async function placeRoutine(
 
 /**
  * The daily job: places each active routine once per local day, from 03:00 in its zone (an hourly
- * sweep, so it catches up after downtime). One routine failing is logged and the rest go on.
+ * sweep, so it catches up after downtime). One routine failing is logged and the rest go on; it
+ * still counts as placed today, so it is tried once a day, not every hour.
  */
 export async function placeDueRoutines(db: Db, now: Date = new Date()): Promise<{ routines: number; runs: number }> {
   let runs = 0;
@@ -90,10 +106,10 @@ export async function placeDueRoutines(db: Db, now: Date = new Date()): Promise<
   for (const r of due) {
     try {
       runs += await placeRoutine(db, r.userId, r.id, now);
-      await repo.setLastPlaced(db, r.id, r.today);
     } catch (err) {
       log.warn('placing a routine failed', { routineId: r.id, ...errorFields(err) });
     }
+    await repo.setLastPlaced(db, r.id, r.today);
   }
   return { routines: due.length, runs };
 }

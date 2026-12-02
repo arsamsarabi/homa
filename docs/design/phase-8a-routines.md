@@ -128,6 +128,11 @@ Where the built UI differs from the text above:
 - **A GET on a one-tap link shows a self-submitting page**; the POST does the work, so link scanners can't act on it.
 - **Done and Skip toggle.** Pressing the status a session already has reopens it.
 - **The "event card" is the editor panel**, where a session shows "Session of {routine}" with **Done** and **Skip**.
+- **Routines live in your own calendars only.** A calendar shared with you at edit is refused ("Pick one of your own calendars"), and the drawer offers only yours: sessions are your own time, and moving events between owners' calendars isn't allowed.
+- **A session can't repeat.** An event with a routine is one slot: a repeat rule on it is a 400 ("A session can't repeat"), and the editor has no **Repeat** for it.
+- **Archive removes the upcoming open sessions** and their events; unarchive places them again. Pause still only stops placing.
+- **Deleting a session that has ended doesn't ask.** It can't be replaced (`refill=true` is a 400); without refill a done one stays done and an open one counts as skipped.
+- **The week start without a setting** is the instance language's (Saturday for Farsi, else Monday), as the web app shows it until someone picks another language in their browser.
 
 ## Delivery
 

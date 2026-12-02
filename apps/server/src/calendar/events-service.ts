@@ -73,7 +73,7 @@ export async function getEvent(db: Db, userId: string, id: string): Promise<Even
 }
 
 export function createEvent(
-  db: Db,
+  db: Executor,
   userId: string,
   input: EventFields,
   reminders: readonly number[] = [],
@@ -114,7 +114,7 @@ export function createEvent(
  * following (the response is then the new series), or the whole series.
  */
 export async function updateEvent(
-  db: Db,
+  db: Executor,
   userId: string,
   id: string,
   patch: EventPatch,
@@ -124,6 +124,8 @@ export async function updateEvent(
   let pollChange: { link: repo.PollEventRow; before: { summary: string; description: string | null } } | undefined;
   const result = db.transaction(async (tx) => {
     const e = await editableEvent(tx, userId, id);
+    // A routine session is one time slot the server owns (8a).
+    if (e.routineId && patch.rrule) throw new ValidationError("A session can't repeat");
     const link = await assertPollPatch(tx, e, patch);
     if (link) pollChange = { link, before: { summary: e.summary, description: e.description } };
     if (patch.calendarId) {
@@ -174,6 +176,8 @@ export async function updateEvent(
           ...rest,
           ...patchColumns(patch),
           uid: newUid(),
+          // Never a routine session: those can't repeat, so can't split.
+          routineId: null,
           startAt: plan.start,
           endAt: plan.end,
           rrule: plan.rrule,
@@ -208,7 +212,7 @@ export async function updateEvent(
 }
 
 export async function deleteEvent(
-  db: Db,
+  db: Executor,
   userId: string,
   id: string,
   scope: Scope = 'all',
@@ -222,7 +226,7 @@ export async function deleteEvent(
       case 'event':
         await repo.deleteEvent(tx, id);
         // A routine run whose event is deleted counts as skipped (8a).
-        await repo.skipOrphanRuns(tx);
+        await repo.skipOrphanRuns(tx, e.ownerUserId);
         return;
       case 'occurrence':
         await repo.updateEventColumns(tx, id, { exdates: plan.exdates });
@@ -242,7 +246,7 @@ export async function deleteEvent(
  * they stay local (pulls leave them alone); on two-way calendars the event is pushed with them.
  */
 export function setEventReminders(
-  db: Db,
+  db: Executor,
   userId: string,
   id: string,
   minutes: readonly number[],

@@ -48,7 +48,9 @@ async function check(db: Executor, userId: string, r: RoutineFields, calendar: b
   if (window[1] - window[0] < r.durationMinutes) throw new ValidationError('A session is longer than its time of day');
   if (calendar) {
     if (!r.calendarId) throw new ValidationError('Unknown calendar');
-    await requireEditCalendar(db, userId, r.calendarId);
+    // Sessions are the owner's own time: never in someone else's calendar, even one shared at edit.
+    const cal = await requireEditCalendar(db, userId, r.calendarId);
+    if (cal.ownerUserId !== userId) throw new ValidationError('Pick one of your own calendars');
   }
   const people = [...new Set(r.participants ?? [])];
   const found = await repo.existingUserIds(db, people);
@@ -107,15 +109,29 @@ export async function createRoutine(
   const tz = input.tz ?? (await repo.findSettings(db, userId))?.homeTz;
   if (!tz) throw new ValidationError('Pick a time zone for this routine');
   const f = normalized({ ...input, tz });
-  await check(db, userId, f, true);
-  const row = await repo.insertRoutine(db, userId, f);
-  await placeRoutine(db, userId, row.id, now);
+  const row = await db.transaction(async (tx) => {
+    await check(tx, userId, f, true);
+    const created = await repo.insertRoutine(tx, userId, f);
+    await placeRoutine(tx, userId, created.id, now);
+    return created;
+  });
   return getRoutine(db, userId, row.id, now);
+}
+
+/** Deletes the open future runs and their events; runs first, so deleting their events doesn't skip them. */
+async function removeOpenFutureRuns(tx: Executor, userId: string, id: string, now: Date): Promise<void> {
+  const open = await repo.listOpenFutureRuns(tx, id, now);
+  await repo.deleteRuns(
+    tx,
+    open.map((r) => r.id),
+  );
+  for (const run of open) if (run.eventId) await deleteEvent(tx, userId, run.eventId);
 }
 
 /**
  * Changes the routine, then tops up its runs (a no-op while paused or archived). Runs already
- * placed keep their times; a new calendar takes the open future runs' events with it.
+ * placed keep their times; a new calendar takes the open future runs' events with it. Archiving
+ * removes the open future runs (unarchiving places them again). All or nothing.
  */
 export async function updateRoutine(
   db: Db,
@@ -128,55 +144,55 @@ export async function updateRoutine(
   const { paused, archived, ...fields } = patch;
   const changes = normalized(fields);
   const calendarChanged = changes.calendarId !== undefined && changes.calendarId !== current.calendarId;
-  await check(db, userId, { ...current, ...changes }, calendarChanged);
   // Open future runs follow a new calendar, title or reminder; their times stay.
   const titleChanged = changes.title !== undefined && changes.title !== current.title;
   const reminderChanged = changes.reminderMinutes !== undefined && changes.reminderMinutes !== current.reminderMinutes;
-  if (calendarChanged || titleChanged || reminderChanged)
-    for (const run of await repo.listOpenFutureRuns(db, id, now)) {
-      if (!run.eventId) continue;
-      if (calendarChanged || titleChanged)
-        await updateEvent(db, userId, run.eventId, {
-          ...(calendarChanged && changes.calendarId && { calendarId: changes.calendarId }),
-          ...(titleChanged && changes.title && { summary: changes.title }),
-        });
-      if (reminderChanged)
-        await setEventReminders(
-          db,
-          userId,
-          run.eventId,
-          changes.reminderMinutes == null ? [] : [changes.reminderMinutes],
-        );
-    }
-  await repo.updateOwnedRoutine(db, userId, id, {
-    ...changes,
-    ...(paused !== undefined && { pausedAt: paused ? (current.pausedAt ?? now) : null }),
-    ...(archived !== undefined && { archivedAt: archived ? (current.archivedAt ?? now) : null }),
+  await db.transaction(async (tx) => {
+    await check(tx, userId, { ...current, ...changes }, calendarChanged);
+    if (archived && !current.archivedAt) await removeOpenFutureRuns(tx, userId, id, now);
+    if (calendarChanged || titleChanged || reminderChanged)
+      for (const run of await repo.listOpenFutureRuns(tx, id, now)) {
+        if (!run.eventId) continue;
+        if (calendarChanged || titleChanged)
+          await updateEvent(tx, userId, run.eventId, {
+            ...(calendarChanged && changes.calendarId && { calendarId: changes.calendarId }),
+            ...(titleChanged && changes.title && { summary: changes.title }),
+          });
+        if (reminderChanged)
+          await setEventReminders(
+            tx,
+            userId,
+            run.eventId,
+            changes.reminderMinutes == null ? [] : [changes.reminderMinutes],
+          );
+      }
+    await repo.updateOwnedRoutine(tx, userId, id, {
+      ...changes,
+      ...(paused !== undefined && { pausedAt: paused ? (current.pausedAt ?? now) : null }),
+      ...(archived !== undefined && { archivedAt: archived ? (current.archivedAt ?? now) : null }),
+    });
+    await placeRoutine(tx, userId, id, now);
   });
-  await placeRoutine(db, userId, id, now);
   return getRoutine(db, userId, id, now);
 }
 
-/** Deletes the open future runs and their events, then places them again. */
+/** Deletes the open future runs and their events, then places them again. All or nothing. */
 export async function replaceRuns(db: Db, userId: string, id: string, now: Date = new Date()): Promise<RoutineView> {
   await owned(db, userId, id);
-  const open = await repo.listOpenFutureRuns(db, id, now);
-  // Runs go first, so deleting their events doesn't count them as skipped.
-  await repo.deleteRuns(
-    db,
-    open.map((r) => r.id),
-  );
-  for (const run of open) if (run.eventId) await deleteEvent(db, userId, run.eventId);
-  await placeRoutine(db, userId, id, now);
+  await db.transaction(async (tx) => {
+    await removeOpenFutureRuns(tx, userId, id, now);
+    await placeRoutine(tx, userId, id, now);
+  });
   return getRoutine(db, userId, id, now);
 }
 
 /** Deletes the routine, its runs and its open future runs' events; past events stay as plain events. */
 export async function deleteRoutine(db: Db, userId: string, id: string, now: Date = new Date()): Promise<void> {
   await owned(db, userId, id);
-  for (const run of await repo.listOpenFutureRuns(db, id, now))
-    if (run.eventId) await deleteEvent(db, userId, run.eventId);
-  await repo.deleteOwnedRoutine(db, userId, id);
+  await db.transaction(async (tx) => {
+    await removeOpenFutureRuns(tx, userId, id, now);
+    await repo.deleteOwnedRoutine(tx, userId, id);
+  });
 }
 
 export async function listRuns(
@@ -190,8 +206,9 @@ export async function listRuns(
 }
 
 /**
- * Deletes a run's event. Without `refill` the run stays as skipped (as when its event is deleted);
- * with it the run goes too and its week (this week or next) is topped up again if there's room.
+ * Deletes a run's event. Without `refill` the run stays as skipped (as when its event is deleted),
+ * or done if it was done and has ended; with it the run goes too and its week (this week or next)
+ * is topped up again if there's room. An ended run can't be refilled.
  */
 export async function deleteRun(
   db: Db,
@@ -202,16 +219,20 @@ export async function deleteRun(
 ): Promise<{ placed: boolean }> {
   const run = await repo.findOwnedRun(db, userId, id);
   if (!run) throw new NotFoundError();
-  if (refill) await repo.deleteRuns(db, [run.id]);
-  if (run.eventId) await deleteEvent(db, userId, run.eventId);
-  if (!refill) {
-    // Skipped even if it was done: the user took the session off the calendar.
-    await repo.setRunStatus(db, run.id, 'skipped', now);
-    return { placed: false };
-  }
-  const routine = await owned(db, userId, run.routineId);
-  const week = weekOf(run.startsAt, await weekStartOf(db, userId), routine.tz);
-  return { placed: (await placeRoutine(db, userId, run.routineId, now, week)) > 0 };
+  const ended = run.endsAt <= now;
+  if (refill && ended) throw new ValidationError("A past session can't be replaced");
+  return db.transaction(async (tx) => {
+    if (refill) await repo.deleteRuns(tx, [run.id]);
+    if (run.eventId) await deleteEvent(tx, userId, run.eventId);
+    if (!refill) {
+      // The user took the session off the calendar, so it's skipped; one done and over stays done.
+      if (!(ended && run.status === 'done')) await repo.setRunStatus(tx, run.id, 'skipped', now);
+      return { placed: false };
+    }
+    const routine = await owned(tx, userId, run.routineId);
+    const week = weekOf(run.startsAt, await weekStartOf(tx, userId), routine.tz);
+    return { placed: (await placeRoutine(tx, userId, run.routineId, now, week)) > 0 };
+  });
 }
 
 /** Ticks a run done or skipped, or opens it again. */

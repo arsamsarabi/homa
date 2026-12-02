@@ -75,8 +75,22 @@ export function useOccurrenceActions(
     }
   }
 
-  /** A routine session: ask whether to find another time, then delete it through its run. */
-  async function removeSession(runId: string): Promise<void> {
+  /**
+   * A routine session: ask whether to find another time, then delete it through its run. An ended
+   * one can't get another time, so it's deleted without asking (a done one stays done).
+   */
+  async function removeSession(runId: string, ended: boolean): Promise<void> {
+    if (ended) {
+      closeEditor();
+      try {
+        await removeRun.mutateAsync({ id: runId, refill: false });
+        announce(t('calendar.announce.deleted'));
+      } catch (err: unknown) {
+        announce(t('calendar.deleteFailed', { message: messageOf(err) }), { kind: 'error' });
+        throw err;
+      }
+      return;
+    }
     const choice = await askRun();
     if (!choice) return;
     closeEditor();
@@ -98,7 +112,7 @@ export function useOccurrenceActions(
   }
 
   async function remove(o: Occurrence): Promise<void> {
-    if (o.routineRun) return removeSession(o.routineRun.id);
+    if (o.routineRun) return removeSession(o.routineRun.id, Date.parse(o.end) <= Date.now());
     let scope: Scope = 'all';
     if (o.recurring) {
       const picked = await ask('delete', allowedScopes(false));

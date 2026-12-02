@@ -6,7 +6,7 @@ import { createApp } from '@/http';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
 import { nudgeLinks } from './links';
 import { nudgeEndedRuns } from './nudges';
-import { placeDueRoutines, placeRoutine } from './placing';
+import { placeDueRoutines, placeRoutine, weekStartOf } from './placing';
 import * as routines from './routines-service';
 
 type Json = Record<string, unknown>;
@@ -417,5 +417,156 @@ describe.skipIf(!testDatabaseUrl)('routines (8a)', () => {
     expect((await open(forged.done, 'POST')).status).toBe(404);
     expect((await open(la.done.replace(/done$/, 'maybe'), 'POST')).status).toBe(404);
     expect((await runsOf(r.id)).find((x) => x.id === c.id)?.status).toBe('open');
+  });
+
+  test('a routine lives in one of your own calendars, not one shared with you at edit', async () => {
+    await call('PUT', `/calendars/${bobCalendar}/grants`, bob, {
+      defaultAccess: null,
+      grants: [{ userId: adaId, level: 'edit' }],
+    });
+    const base = { title: 'Gym', durationMinutes: 60, perWeek: 2, calendarId: bobCalendar };
+    const res = await call('POST', '/routines', ada, base);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Pick one of your own calendars');
+    const r = await gym();
+    const moved = await call('PATCH', `/routines/${r.id}`, ada, { calendarId: bobCalendar });
+    expect(moved.status).toBe(400);
+    expect(moved.body.error).toBe('Pick one of your own calendars');
+  });
+
+  test('re-place and a routine change are all or nothing', async () => {
+    const r = await gym();
+    const before = (await runsOf(r.id)).map((x) => x.id).sort();
+    // A read-only calendar makes deleting (and changing) its events fail part way.
+    const other = (await call('POST', '/calendars', ada, { name: 'Locked', color: '#336699' })).body;
+    const last = (await runsOf(r.id)).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()).at(-1);
+    if (!last?.eventId) throw new Error('no run');
+    await updateEvent(t.db, adaId, last.eventId, { calendarId: String(other.id) });
+    await t.db
+      .update(schema.calendars)
+      .set({ readOnly: true })
+      .where(eq(schema.calendars.id, String(other.id)));
+    expect(routines.replaceRuns(t.db, adaId, r.id, NOW)).rejects.toThrow();
+    expect((await runsOf(r.id)).map((x) => x.id).sort()).toEqual(before);
+    expect(await t.db.select().from(schema.events).where(eq(schema.events.routineId, r.id))).toHaveLength(6);
+    expect(routines.updateRoutine(t.db, adaId, r.id, { title: 'Swim' }, NOW)).rejects.toThrow();
+    const events = await t.db.select().from(schema.events).where(eq(schema.events.routineId, r.id));
+    expect(events.every((e) => e.summary === 'Gym')).toBe(true);
+    expect((await routines.getRoutine(t.db, adaId, r.id, NOW)).title).toBe('Gym');
+    expect(routines.deleteRoutine(t.db, adaId, r.id, NOW)).rejects.toThrow();
+    expect(await runsOf(r.id)).toHaveLength(6);
+  });
+
+  test("a session can't repeat", async () => {
+    const r = await gym({ perWeek: 1 });
+    const [run] = await runsOf(r.id);
+    if (!run?.eventId) throw new Error('no run');
+    expect(updateEvent(t.db, adaId, run.eventId, { rrule: 'FREQ=WEEKLY' })).rejects.toThrow("A session can't repeat");
+    const res = await call('PATCH', `/events/${run.eventId}`, ada, { rrule: 'FREQ=DAILY' });
+    expect(res.status).toBe(400);
+    const [e] = await t.db.select().from(schema.events).where(eq(schema.events.id, run.eventId));
+    expect(e?.rrule).toBeNull();
+  });
+
+  test('without a week-start setting, weeks start as the web shows them: Saturday in Farsi', async () => {
+    await t.db.update(schema.users).set({ weekStart: null }).where(eq(schema.users.id, adaId));
+    await t.db
+      .insert(schema.instanceSettings)
+      .values({ id: 1, defaultLanguage: 'fa' })
+      .onConflictDoUpdate({ target: schema.instanceSettings.id, set: { defaultLanguage: 'fa' } });
+    try {
+      expect(await weekStartOf(t.db, adaId)).toBe(6);
+      // Monday 7 Jan 2030: this week runs Sat 5 Jan to Fri 11 Jan, then to Fri 18 Jan.
+      const r = await gym({ perWeek: 7 });
+      const runs = await runsOf(r.id);
+      expect(runs.filter((x) => x.startsAt < new Date('2030-01-12T00:00:00Z'))).toHaveLength(5);
+      expect(runs.filter((x) => x.startsAt >= new Date('2030-01-12T00:00:00Z'))).toHaveLength(7);
+      expect(runs.every((x) => x.startsAt < new Date('2030-01-19T00:00:00Z'))).toBe(true);
+      await t.db.update(schema.instanceSettings).set({ defaultLanguage: 'en' });
+      expect(await weekStartOf(t.db, adaId)).toBe(1);
+    } finally {
+      await t.db.update(schema.instanceSettings).set({ defaultLanguage: 'en' });
+      await t.db.update(schema.users).set({ weekStart: 1 }).where(eq(schema.users.id, adaId));
+    }
+  });
+
+  test("deleting a routine's calendar skips its open runs, and only that user's", async () => {
+    const other = (await call('POST', '/calendars', ada, { name: 'Health', color: '#336699' })).body;
+    const r = await gym({ calendarId: String(other.id) });
+    const bobs = await routines.createRoutine(
+      t.db,
+      bobId,
+      { title: 'Run', durationMinutes: 30, perWeek: 1, calendarId: bobCalendar },
+      NOW,
+    );
+    // An orphan of Bob's that his own next write would skip: Ada's delete leaves it alone.
+    const [bobRun] = await runsOf(bobs.id);
+    await t.db
+      .update(schema.routineRuns)
+      .set({ eventId: null })
+      .where(eq(schema.routineRuns.id, String(bobRun?.id)));
+    expect((await call('DELETE', `/calendars/${other.id}`, ada)).status).toBe(204);
+    expect((await runsOf(r.id)).every((x) => x.status === 'skipped' && x.eventId === null)).toBe(true);
+    expect((await runsOf(bobs.id)).find((x) => x.id === bobRun?.id)?.status).toBe('open');
+  });
+
+  test('the daily job marks a failing routine placed for the day', async () => {
+    const r = await gym();
+    await t.db.update(schema.calendars).set({ readOnly: true }).where(eq(schema.calendars.id, adaCalendar));
+    try {
+      const nextWeek = new Date('2030-01-14T03:30:00Z');
+      expect(await placeDueRoutines(t.db, nextWeek)).toEqual({ routines: 1, runs: 0 });
+      expect(await placeDueRoutines(t.db, new Date(nextWeek.getTime() + HOUR))).toEqual({ routines: 0, runs: 0 });
+      expect((await routines.getRoutine(t.db, adaId, r.id, NOW)).id).toBe(r.id);
+    } finally {
+      await t.db.update(schema.calendars).set({ readOnly: false }).where(eq(schema.calendars.id, adaCalendar));
+    }
+  });
+
+  test('two placements at once never overfill a week', async () => {
+    const r = await gym();
+    // Start empty: runs first, so deleting their events doesn't skip them.
+    await t.db.delete(schema.routineRuns).where(eq(schema.routineRuns.routineId, r.id));
+    await t.db.delete(schema.events).where(eq(schema.events.routineId, r.id));
+    const [a, b] = await Promise.all([placeRoutine(t.db, adaId, r.id, NOW), placeRoutine(t.db, adaId, r.id, NOW)]);
+    expect((a ?? 0) + (b ?? 0)).toBe(6);
+    expect(await runsOf(r.id)).toHaveLength(6);
+  });
+
+  test('deleting an ended session keeps a done one done and refuses to refill it', async () => {
+    const r = await gym();
+    const [first, second] = (await runsOf(r.id)).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+    if (!first || !second) throw new Error('no run');
+    const later = new Date(second.endsAt.getTime() + HOUR);
+    await routines.setRunStatus(t.db, adaId, first.id, 'done', later);
+    expect(routines.deleteRun(t.db, adaId, first.id, true, later)).rejects.toThrow("A past session can't be replaced");
+    expect(await routines.deleteRun(t.db, adaId, first.id, false, later)).toEqual({ placed: false });
+    expect(await routines.deleteRun(t.db, adaId, second.id, false, later)).toEqual({ placed: false });
+    const runs = await runsOf(r.id);
+    expect(runs.find((x) => x.id === first.id)).toMatchObject({ status: 'done', eventId: null });
+    expect(runs.find((x) => x.id === second.id)).toMatchObject({ status: 'skipped', eventId: null });
+  });
+
+  test('archive removes upcoming open sessions; unarchive places them again', async () => {
+    const r = await gym();
+    const [first] = (await runsOf(r.id)).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+    if (!first) throw new Error('no run');
+    await routines.setRunStatus(t.db, adaId, first.id, 'done', NOW);
+    await routines.updateRoutine(t.db, adaId, r.id, { archived: true }, NOW);
+    const kept = await runsOf(r.id);
+    expect(kept.map((x) => x.id)).toEqual([first.id]);
+    expect(await t.db.select().from(schema.events).where(eq(schema.events.routineId, r.id))).toHaveLength(1);
+    await routines.updateRoutine(t.db, adaId, r.id, { archived: false }, NOW);
+    expect(await runsOf(r.id)).toHaveLength(6);
+  });
+
+  test('one-tap pages send no referrer and are not cached', async () => {
+    const r = await gym({ perWeek: 1 });
+    const [a] = await runsOf(r.id);
+    const res = await app.request(
+      new URL(nudgeLinks(SECRET, 'http://localhost:3000', String(a?.id), new Date()).done).pathname,
+    );
+    expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(res.headers.get('cache-control')).toBe('no-store');
   });
 });

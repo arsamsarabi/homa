@@ -16,6 +16,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 - [ ] Saving with no title, no day, or a custom window shorter than the session shows the matching error and sends nothing.
 - [ ] A routine "Gym", 2 sessions a week, 1 h, any time saves, and the list row says "N of 2 sessions this week".
 - [ ] The sessions appear as events on the chosen calendar.
+- [ ] The drawer's calendar list offers only your own calendars, not ones shared with you.
 - [ ] A routine with 14 sessions a week and one allowed day says "Couldn't fit N sessions this week" instead of failing.
 
 ## 2. Placing
@@ -40,6 +41,9 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 - [ ] **Find another time** puts a new session in a free slot; **Just skip it** marks it skipped and places nothing.
 - [ ] Moving a session in a synced app (Apple Calendar, Google) shows the new time in Homa.
 - [ ] Deleting it in a synced app counts it as skipped, with no new session.
+- [ ] Deleting a session that has already ended doesn't ask: it goes from the calendar, and a done one stays done.
+- [ ] A session's event card has no **Repeat**.
+- [ ] Deleting the routine's calendar marks its open sessions skipped.
 
 ## 5. Done and Skip
 
@@ -56,7 +60,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 - [ ] It's sent once, not on each daily run.
 - [ ] A routine with **Ask me after each session** off sends nothing.
 - [ ] Email: arrives with **Done** and **Skip** links.
-- [ ] ntfy: has action buttons.
+- [ ] ntfy: has action buttons. A public ntfy topic shows the Done and Skip links to anyone who knows the topic name, so use a hard-to-guess topic or a private server.
 - [ ] Gotify: carries the links.
 - [ ] Webhook: the payload has the links.
 - [ ] Web push: the notification has **Done** and **Skip** buttons, and pressing one marks the session.
@@ -67,13 +71,14 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 - [ ] `/r/{token}/done` opens a page, then marks the session done on its own; the page says so.
 - [ ] A reused link says it was already used, and changes nothing.
 - [ ] An expired link says it expired.
-- [ ] A link scanner that only fetches the page (`curl` the GET) doesn't change the session.
+- [ ] A link scanner that only fetches the page (`curl` the GET) doesn't change the session. A scanner that runs JavaScript (some mail security gateways open links in a headless browser) submits the page and can still tick the session; that's a known limit.
+- [ ] The page's response has `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
 - [ ] A made-up token shows a plain "not valid" page.
 
 ## 8. Pause, archive, re-place, delete
 
-- [ ] **Pause** removes upcoming open sessions and the row moves to the **Paused** filter. **Resume** places again.
-- [ ] **Archive** hides it from **Active**; **Unarchive** brings it back.
+- [ ] **Pause** places nothing new and the row moves to the **Paused** filter; sessions already placed stay. **Resume** places again.
+- [ ] **Archive** hides it from **Active** and removes its upcoming open sessions; done and skipped ones stay. **Unarchive** brings it back and places sessions again.
 - [ ] **Re-place upcoming sessions** asks first, then gives open sessions new times and leaves done and skipped ones.
 - [ ] **Delete routine** asks first; upcoming sessions go and past ones stay as plain events.
 - [ ] Another account can't open the routine's URL.

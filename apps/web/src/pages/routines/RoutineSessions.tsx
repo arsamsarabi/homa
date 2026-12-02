@@ -144,19 +144,21 @@ export function RoutineSessions({ routineId }: { routineId: string }): JSX.Eleme
   const announce = useAnnouncer((s) => s.announce);
   const [deleting, setDeleting] = useState<RoutineRun>();
 
-  const remove = (refill: boolean): void => {
-    if (!deleting) return;
+  const remove = (refill: boolean, run = deleting): void => {
+    if (!run) return;
     removeRun.mutate(
-      { id: deleting.id, refill },
+      { id: run.id, refill },
       {
         onSuccess: (placed: boolean): void =>
           announce(
             t(
-              !refill
-                ? 'routines.sessions.skipped'
-                : placed
-                  ? 'routines.sessions.placed'
-                  : 'routines.sessions.notPlaced',
+              !refill && run.status === 'done' && Date.parse(run.end) <= Date.now()
+                ? 'calendar.announce.deleted'
+                : !refill
+                  ? 'routines.sessions.skipped'
+                  : placed
+                    ? 'routines.sessions.placed'
+                    : 'routines.sessions.notPlaced',
             ),
           ),
         onError: (e: Error): void => announce(t('routines.actionFailed', { message: e.message }), { kind: 'error' }),
@@ -164,6 +166,10 @@ export function RoutineSessions({ routineId }: { routineId: string }): JSX.Eleme
     );
     setDeleting(undefined);
   };
+
+  // A past session can't get another time: delete it without asking.
+  const onDelete = (run: RoutineRun): void =>
+    Date.parse(run.end) <= Date.now() ? remove(false, run) : setDeleting(run);
 
   if (runs.isPending) return <Loader size="sm" aria-label={t('common.loading')} />;
   if (runs.error)
@@ -181,13 +187,13 @@ export function RoutineSessions({ routineId }: { routineId: string }): JSX.Eleme
         title={t('routines.sessions.upcoming')}
         empty={t('routines.sessions.noUpcoming')}
         runs={upcoming}
-        onDelete={setDeleting}
+        onDelete={onDelete}
       />
       <SessionList
         title={t('routines.sessions.past')}
         empty={t('routines.sessions.noPast')}
         runs={past}
-        onDelete={setDeleting}
+        onDelete={onDelete}
       />
       <Modal
         opened={deleting !== undefined}

@@ -136,6 +136,7 @@ export async function chooseCalendars(
     if (!remote.has(remoteId) && !synced.has(remoteId)) throw new ValidationError('Unknown calendar on this account');
   await db.transaction(async (tx) => {
     for (const c of local) if (!c.remoteId || !wanted.has(c.remoteId)) await repo.deleteCalendar(tx, userId, c.id);
+    await repo.skipOrphanRuns(tx, userId);
     const have = new Set(local.map((c) => c.remoteId));
     for (const remoteId of wanted) {
       const c = remote.get(remoteId);

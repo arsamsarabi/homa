@@ -79,7 +79,12 @@ export function routineLinksApi(deps: { db: Db; secret: string }): Hono {
     const html = (code: 200 | 404 | 410, heading: string, body: string): Response =>
       new Response(page(language, heading, body), {
         status: code,
-        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+        // The token is in the URL: never send it on, never keep the page.
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store',
+          'referrer-policy': 'no-referrer',
+        },
       });
     const act = action as 'done' | 'skip';
     switch (a.result) {

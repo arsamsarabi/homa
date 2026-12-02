@@ -160,13 +160,16 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
             description={f.travelLocal ? t('editor.travelLocal') : undefined}
           />
         )}
-        <RepeatPicker
-          value={f.repeat}
-          onChange={f.setRepeat}
-          startDay={f.startDay}
-          disabled={f.repeatLoading || locked}
-          description={f.repeatLocal ? t('editor.repeatLocal') : undefined}
-        />
+        {/* A routine session is one time slot: it can't repeat. */}
+        {!f.occurrence?.routineRun && (
+          <RepeatPicker
+            value={f.repeat}
+            onChange={f.setRepeat}
+            startDay={f.startDay}
+            disabled={f.repeatLoading || locked}
+            description={f.repeatLocal ? t('editor.repeatLocal') : undefined}
+          />
+        )}
         <ReminderChips value={f.reminders} onChange={f.setReminders} disabled={f.remindersLoading} />
         <TextInput
           name="location"

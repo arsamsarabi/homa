@@ -64,8 +64,30 @@ describe('sessions in the calendar', () => {
     await waitFor(() => expect(sent[0]).toMatchObject({ method: 'PATCH', body: { status: 'done' } }));
   });
 
+  test('a session has no Repeat', async () => {
+    setup([session('a', 'open', 9)]);
+    fireEvent.click(await screen.findByRole('button', { name: /Gym/ }));
+    const card = await screen.findByRole('dialog', { name: 'Edit event' });
+    expect(within(card).getByRole('link', { name: 'Session of Gym' })).toBeTruthy();
+    expect(within(card).queryByText('Repeat')).toBeNull();
+  });
+
+  test('deleting an ended session does not ask and never refills', async () => {
+    // From midnight until a moment ago: over, and on one day.
+    const sent = setup([{ ...session('a', 'done', 0), end: new Date(Date.now() - 1000).toISOString() }]);
+    fireEvent.click(await screen.findByRole('button', { name: /Gym/ }));
+    const card = await screen.findByRole('dialog', { name: 'Edit event' });
+    fireEvent.click(within(card).getByRole('button', { name: 'More actions' }));
+    fireEvent.click(await within(card).findByRole('menuitem', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(sent[0]).toMatchObject({ method: 'DELETE', path: '/api/routine-runs/a', query: '?refill=false' }),
+    );
+    expect(screen.queryByRole('dialog', { name: 'Find another time this week?' })).toBeNull();
+  });
+
   test('deleting a session asks to find another time and uses the run endpoint', async () => {
-    const sent = setup([session('a', 'open', 9)]);
+    // Tomorrow at 10:00: still to come, and on one day.
+    const sent = setup([{ ...session('a', 'open', 34), recurrenceId: at(34) }]);
     fireEvent.click(await screen.findByRole('button', { name: /Gym/ }));
     const card = await screen.findByRole('dialog', { name: 'Edit event' });
     fireEvent.click(within(card).getByRole('button', { name: 'More actions' }));

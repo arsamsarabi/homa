@@ -42,6 +42,11 @@ export async function updateOwnedRoutine(
   return row;
 }
 
+/** Holds the routine until the transaction ends, so two placements of it run one after the other. */
+export async function lockRoutine(tx: Executor, id: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${id}))`);
+}
+
 /** Deletes the routine and (by cascade) its runs; its events stay, unlinked. */
 export async function deleteOwnedRoutine(db: Executor, userId: string, id: string): Promise<boolean> {
   const rows = await db
@@ -151,14 +156,24 @@ export async function syncRunTimes(db: Executor, calendarId: string, eventId?: s
 }
 
 /**
- * Open runs whose event is gone count as skipped (spec: deleting a run's event skips it). Every run
- * is created with its event, so an open run without one only comes from a delete, by any path.
+ * Open runs of `userId`'s routines whose event is gone count as skipped (spec: deleting a run's
+ * event skips it). Every run is created with its event, so an open run without one only comes from
+ * a delete, by any path: an event, a calendar or a connection.
  */
-export async function skipOrphanRuns(db: Executor, now: Date = new Date()): Promise<void> {
+export async function skipOrphanRuns(db: Executor, userId: string, now: Date = new Date()): Promise<void> {
   await db
     .update(routineRuns)
     .set({ status: 'skipped', checkedAt: now })
-    .where(and(isNull(routineRuns.eventId), eq(routineRuns.status, 'open')));
+    .where(
+      and(
+        isNull(routineRuns.eventId),
+        eq(routineRuns.status, 'open'),
+        inArray(
+          routineRuns.routineId,
+          db.select({ id: routines.id }).from(routines).where(eq(routines.userId, userId)),
+        ),
+      ),
+    );
 }
 
 /**

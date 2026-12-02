@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { Routine, RoutineRun } from '@/schemas';
 import { browserTimeZone } from '@/services/zones';
-import { ownCalendar } from '@/testing/calendars';
+import { ownCalendar, sharedCalendar } from '@/testing/calendars';
 import { json, renderApp, signedInWith } from '@/testing/renderApp';
 
 const HOUR = 3_600_000;
@@ -61,7 +61,11 @@ function fakeRoutines(list: Routine[], runs: RoutineRun[] = []) {
   const user = signedInWith({ homeTz: 'Europe/London', secondaryCalendar: 'none' });
   const api = async (url: URL, req: Request): Promise<Response> => {
     const p = url.pathname;
-    if (p === '/api/calendars') return json([ownCalendar({ id: 'c1', name: 'Personal' })]);
+    if (p === '/api/calendars')
+      return json([
+        ownCalendar({ id: 'c1', name: 'Personal' }),
+        sharedCalendar({ id: 'c2', name: 'Shared gym', access: 'edit', owner: { id: 'u2', name: 'Bob' } }),
+      ]);
     if (!p.startsWith('/api/routine')) return user(url, req);
     const id = decodeURIComponent(p.split('/')[3] ?? '');
     if (req.method === 'GET') {
@@ -109,6 +113,10 @@ describe('routines page', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'New routine' })[0] as HTMLElement);
     const drawer = await screen.findByRole('dialog', { name: 'New routine' });
 
+    // Only your own calendars: never one shared with you, even at edit.
+    const calendar = within(drawer).getByRole('combobox', { name: 'Calendar' });
+    expect(within(calendar).getByRole('option', { name: 'Personal' })).toBeTruthy();
+    expect(within(calendar).queryByRole('option', { name: 'Shared gym' })).toBeNull();
     fireEvent.click(within(drawer).getByRole('checkbox', { name: 'Sunday' }));
     fireEvent.change(within(drawer).getByRole('combobox', { name: 'Time of day' }), { target: { value: 'custom' } });
     fireEvent.change(within(drawer).getByRole('combobox', { name: 'From' }), { target: { value: '600' } });

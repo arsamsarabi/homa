@@ -5,9 +5,9 @@ import type { PullResult, RemoteResource } from '@homa/sync';
 import { writeIcsEvents } from '@/calendar';
 
 /** Routine runs (8a) follow their events' moves and deletes from the remote side. */
-async function syncRoutineRuns(tx: Executor, calendarId: string): Promise<void> {
-  await repo.syncRunTimes(tx, calendarId);
-  await repo.skipOrphanRuns(tx);
+async function syncRoutineRuns(tx: Executor, calendar: repo.CalendarRow): Promise<void> {
+  await repo.syncRunTimes(tx, calendar.id);
+  await repo.skipOrphanRuns(tx, calendar.ownerUserId);
 }
 
 /**
@@ -37,7 +37,7 @@ export async function applyResources(
       const id = ids.get(e.uid);
       if (id) await repo.updateEventColumns(tx, id, { remoteHref: r.href, remoteEtag: r.etag });
     }
-  await syncRoutineRuns(tx, calendar.id);
+  await syncRoutineRuns(tx, calendar);
   const conflicted = [...deletedUids, ...events.map((e) => e.uid)].filter((uid) => pending.has(uid));
   await repo.dropOutbox(tx, calendar.id, conflicted);
   const titles = new Map(events.map((e) => [e.uid, e.summary]));
@@ -57,7 +57,7 @@ export async function applyPull(tx: Executor, calendar: repo.CalendarRow, result
     calendar.id,
     result.events.map((e) => e.uid),
   );
-  await syncRoutineRuns(tx, calendar.id);
+  await syncRoutineRuns(tx, calendar);
   return [];
 }
 
