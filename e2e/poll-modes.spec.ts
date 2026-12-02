@@ -62,6 +62,6 @@ test('a trip poll from paint to calendar', async ({ page, browser }) => {
   await expect(page.getByText(/The time is set/).first()).toBeVisible();
 
   await bobPage.goto('/?view=agenda&date=2030-08-01');
-  await expect(bobPage.getByText(title)).toBeVisible();
+  await expect(bobPage.getByText(title).first()).toBeVisible();
   await other.close();
 });
