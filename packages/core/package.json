@@ -17,6 +17,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./availability": "./src/availability/index.ts",
+    "./plan": "./src/plan/index.ts",
     "./polls": "./src/polls/index.ts",
     "./quick-add": "./src/quick-add/index.ts",
     "./routines": "./src/routines/index.ts",
