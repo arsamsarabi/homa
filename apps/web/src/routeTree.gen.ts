@@ -25,6 +25,8 @@ import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as PTokenRouteImport } from './routes/p.$token'
 import { Route as AppPollsIndexRouteImport } from './routes/_app/polls.index'
 import { Route as AppPollsPollIdRouteImport } from './routes/_app/polls.$pollId'
+import { Route as AppRoutinesIndexRouteImport } from './routes/_app/routines.index'
+import { Route as AppRoutinesRoutineIdRouteImport } from './routes/_app/routines.$routineId'
 import { Route as PJoinTokenRouteImport } from './routes/p.join.$token'
 
 const AppRoute = AppRouteImport.update({
@@ -106,6 +108,16 @@ const AppPollsPollIdRoute = AppPollsPollIdRouteImport.update({
   path: '/polls/$pollId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRoutinesIndexRoute = AppRoutinesIndexRouteImport.update({
+  id: '/routines/',
+  path: '/routines/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRoutinesRoutineIdRoute = AppRoutinesRoutineIdRouteImport.update({
+  id: '/routines/$routineId',
+  path: '/routines/$routineId',
+  getParentRoute: () => AppRoute,
+} as any)
 const PJoinTokenRoute = PJoinTokenRouteImport.update({
   id: '/p/join/$token',
   path: '/p/join/$token',
@@ -127,8 +139,10 @@ export interface FileRoutesByFullPath {
   '/tasks': typeof AppTasksRoute
   '/p/$token': typeof PTokenRoute
   '/polls/$pollId': typeof AppPollsPollIdRoute
+  '/routines/$routineId': typeof AppRoutinesRoutineIdRoute
   '/p/join/$token': typeof PJoinTokenRoute
   '/polls/': typeof AppPollsIndexRoute
+  '/routines/': typeof AppRoutinesIndexRoute
 }
 export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
@@ -145,8 +159,10 @@ export interface FileRoutesByTo {
   '/p/$token': typeof PTokenRoute
   '/': typeof AppIndexRoute
   '/polls/$pollId': typeof AppPollsPollIdRoute
+  '/routines/$routineId': typeof AppRoutinesRoutineIdRoute
   '/p/join/$token': typeof PJoinTokenRoute
   '/polls': typeof AppPollsIndexRoute
+  '/routines': typeof AppRoutinesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -165,8 +181,10 @@ export interface FileRoutesById {
   '/p/$token': typeof PTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/polls/$pollId': typeof AppPollsPollIdRoute
+  '/_app/routines/$routineId': typeof AppRoutinesRoutineIdRoute
   '/p/join/$token': typeof PJoinTokenRoute
   '/_app/polls/': typeof AppPollsIndexRoute
+  '/_app/routines/': typeof AppRoutinesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -185,8 +203,10 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/p/$token'
     | '/polls/$pollId'
+    | '/routines/$routineId'
     | '/p/join/$token'
     | '/polls/'
+    | '/routines/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/forgot-password'
@@ -203,8 +223,10 @@ export interface FileRouteTypes {
     | '/p/$token'
     | '/'
     | '/polls/$pollId'
+    | '/routines/$routineId'
     | '/p/join/$token'
     | '/polls'
+    | '/routines'
   id:
     | '__root__'
     | '/_app'
@@ -222,8 +244,10 @@ export interface FileRouteTypes {
     | '/p/$token'
     | '/_app/'
     | '/_app/polls/$pollId'
+    | '/_app/routines/$routineId'
     | '/p/join/$token'
     | '/_app/polls/'
+    | '/_app/routines/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -352,6 +376,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPollsPollIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/routines/': {
+      id: '/_app/routines/'
+      path: '/routines'
+      fullPath: '/routines/'
+      preLoaderRoute: typeof AppRoutinesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/routines/$routineId': {
+      id: '/_app/routines/$routineId'
+      path: '/routines/$routineId'
+      fullPath: '/routines/$routineId'
+      preLoaderRoute: typeof AppRoutinesRoutineIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/p/join/$token': {
       id: '/p/join/$token'
       path: '/p/join/$token'
@@ -370,7 +408,9 @@ interface AppRouteChildren {
   AppTasksRoute: typeof AppTasksRoute
   AppIndexRoute: typeof AppIndexRoute
   AppPollsPollIdRoute: typeof AppPollsPollIdRoute
+  AppRoutinesRoutineIdRoute: typeof AppRoutinesRoutineIdRoute
   AppPollsIndexRoute: typeof AppPollsIndexRoute
+  AppRoutinesIndexRoute: typeof AppRoutinesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -381,7 +421,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppTasksRoute: AppTasksRoute,
   AppIndexRoute: AppIndexRoute,
   AppPollsPollIdRoute: AppPollsPollIdRoute,
+  AppRoutinesRoutineIdRoute: AppRoutinesRoutineIdRoute,
   AppPollsIndexRoute: AppPollsIndexRoute,
+  AppRoutinesIndexRoute: AppRoutinesIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

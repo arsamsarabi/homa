@@ -7,6 +7,7 @@ export * from './locale';
 export * from './people';
 export * from './polls';
 export * from './reminders';
+export * from './routines';
 export * from './session';
 export * from './settings';
 export * from './tasks';

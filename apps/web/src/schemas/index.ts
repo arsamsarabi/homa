@@ -5,5 +5,6 @@ export * from './instance';
 export * from './people';
 export * from './polls';
 export * from './reminders';
+export * from './routines';
 export * from './settings';
 export * from './tasks';
