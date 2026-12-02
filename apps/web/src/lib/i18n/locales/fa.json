@@ -1097,7 +1097,16 @@
     "copyByHand": "پیوند برای کپی",
     "copyLinkFor": "کپی پیوند {{name}}",
     "newLinkFor": "پیوند تازه برای {{name}}",
-    "shareLinkAddress": "نشانی پیوند اشتراک"
+    "shareLinkAddress": "نشانی پیوند اشتراک",
+    "nights_one": "{{count}} شب",
+    "nights_other": "{{count}} شب",
+    "paint": {
+      "free": "آزاد",
+      "maybe": "شاید",
+      "cannot": "نمی‌توانم",
+      "unknown": "هنوز نه",
+      "busyCell": "در تقویم شما مشغول"
+    }
   },
   "guestPoll": {
     "namePrompt": "اسم شما چیست؟",

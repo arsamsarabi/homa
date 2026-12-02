@@ -1097,7 +1097,16 @@
     "copyByHand": "Link to copy",
     "copyLinkFor": "Copy {{name}}'s link",
     "newLinkFor": "New link for {{name}}",
-    "shareLinkAddress": "Share link address"
+    "shareLinkAddress": "Share link address",
+    "nights_one": "{{count}} night",
+    "nights_other": "{{count}} nights",
+    "paint": {
+      "free": "free",
+      "maybe": "maybe",
+      "cannot": "can't",
+      "unknown": "not set",
+      "busyCell": "Busy in your calendar"
+    }
   },
   "guestPoll": {
     "namePrompt": "What's your name?",

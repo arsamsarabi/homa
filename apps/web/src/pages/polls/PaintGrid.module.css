@@ -1,0 +1,93 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  user-select: none;
+}
+
+.grid {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+
+.caption {
+  text-align: start;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.head,
+.time {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  color: var(--mantine-color-dimmed);
+  text-align: center;
+}
+
+.timeCol {
+  inline-size: 3rem;
+}
+
+.time {
+  text-align: end;
+  padding-inline-end: 4px;
+  white-space: nowrap;
+}
+
+.cell {
+  block-size: 1.5rem;
+  padding: 2px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-xs);
+  background: var(--mantine-color-body);
+  font-size: var(--mantine-font-size-xs);
+  text-align: center;
+  cursor: pointer;
+  /* Let a finger drag paint instead of scrolling the page. */
+  touch-action: none;
+}
+
+.grid:has(caption) .cell {
+  block-size: 2.25rem;
+}
+
+.cell:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+
+/* Levels differ by pattern as well as colour: solid, hatched, crossed. */
+.cell[data-level="free"] {
+  background: var(--mantine-color-green-light);
+  border-color: var(--mantine-color-green-filled);
+}
+
+.cell[data-level="maybe"] {
+  background:
+    repeating-linear-gradient(135deg, var(--mantine-color-yellow-filled) 0 2px, transparent 2px 7px),
+    var(--mantine-color-yellow-light);
+  border-color: var(--mantine-color-yellow-filled);
+}
+
+.cell[data-level="cannot"] {
+  background:
+    repeating-linear-gradient(45deg, var(--mantine-color-red-filled) 0 1.5px, transparent 1.5px 8px),
+    repeating-linear-gradient(135deg, var(--mantine-color-red-filled) 0 1.5px, transparent 1.5px 8px),
+    var(--mantine-color-red-light);
+  border-color: var(--mantine-color-red-filled);
+}
+
+.cell[data-busy] {
+  outline: 2px dotted var(--mantine-color-dimmed);
+  outline-offset: -4px;
+}
+
+.cell[aria-readonly] {
+  cursor: default;
+}
+
+:global([dir="rtl"]) .chevron {
+  transform: scaleX(-1);
+}
