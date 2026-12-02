@@ -21,7 +21,7 @@ async function paintAndSave(page: Page): Promise<void> {
   await expect(page.getByText('Answer saved').first()).toBeAttached();
 }
 
-test('a trip poll from paint to calendar', async ({ page, browser }) => {
+test('a trip poll from paint to calendar @smoke', async ({ page, browser }) => {
   const other = await browser.newContext();
   const bobPage = await other.newPage();
   await signUp(bobPage, 'Bob Modes', bob);
