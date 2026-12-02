@@ -1,6 +1,6 @@
 # Phase 7c: trip and window polls
 
-Status: designed, 2026-12-01. Builds on 7a ([phase-7-polls.md](./phase-7-polls.md)) and 7b ([phase-7b-poll-guests.md](./phase-7b-poll-guests.md)).
+Status: built, 2026-12-02. Builds on 7a ([phase-7-polls.md](./phase-7-polls.md)) and 7b ([phase-7b-poll-guests.md](./phase-7b-poll-guests.md)).
 
 7a polls ask people to rank a few fixed times. 7c adds two kinds of poll where the organizer gives a stretch of time instead, and people paint when they're free:
 
