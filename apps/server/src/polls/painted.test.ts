@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { POLL_LIMITS } from '@homa/core';
 import { schema } from '@homa/db';
 import { createApp } from '@/http';
+import type { Mail, NotifySettings } from '@/reminders';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
 
 type Json = Record<string, unknown>;
@@ -10,11 +12,14 @@ describe.skipIf(!testDatabaseUrl)('trip and window polls', () => {
   let app: ReturnType<typeof createApp>;
   let ada = '';
   let bobId = '';
+  let bob = '';
+  let bobCal = '';
+  const mails: Mail[] = [];
 
-  const call = async (method: string, path: string, body?: unknown) => {
+  const call = async (method: string, path: string, body?: unknown, as = ada) => {
     const res = await app.request(`/api${path}`, {
       method,
-      headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', cookie: ada },
+      headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', cookie: as },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     return { status: res.status, body: (await res.json()) as Json };
@@ -52,12 +57,25 @@ describe.skipIf(!testDatabaseUrl)('trip and window polls', () => {
 
   beforeAll(async () => {
     t = await freshDb();
-    app = createApp({ db: t.db, auth: testAuth(t.db) });
+    const notify: NotifySettings = {
+      key: undefined,
+      allowPrivate: false,
+      appUrl: 'http://localhost:3000',
+      sendMail: async (m: Mail): Promise<void> => {
+        mails.push(m);
+      },
+    };
+    app = createApp({ db: t.db, auth: testAuth(t.db), notify, secret: 'x'.repeat(32), trustedProxy: true });
     ada = (await signUp('ada@example.com')).cookie;
-    bobId = (await signUp('bob@example.com')).id;
+    const b = await signUp('bob@example.com');
+    bobId = b.id;
+    bob = b.cookie;
+    bobCal = String(((await call('GET', '/calendars', undefined, bob)).body as unknown as Json[])[0]?.id);
   });
   afterEach(async () => {
     await t.db.delete(schema.polls);
+    await t.db.delete(schema.events);
+    mails.length = 0;
   });
   afterAll(() => t.drop());
 
@@ -77,7 +95,10 @@ describe.skipIf(!testDatabaseUrl)('trip and window polls', () => {
   });
 
   test('a trip or window poll has no times', async () => {
-    await invalid(trip({ slots: ['2031-08-02T10:00:00Z'] }), 'A trip or window poll has no times');
+    await invalid(
+      trip({ slots: ['2031-08-02T10:00:00Z', '2031-08-03T10:00:00Z'] }),
+      'A trip or window poll has no times',
+    );
   });
 
   test('the window is limited: 92 days for a trip, 31 for a window poll', async () => {
@@ -121,5 +142,114 @@ describe.skipIf(!testDatabaseUrl)('trip and window polls', () => {
     const sent = await call('POST', `/polls/${p.body.id}/open`);
     expect(sent.status).toBe(200);
     expect(sent.body.status).toBe('open');
+  });
+
+  const opened = async (body: Json): Promise<Json> => {
+    const p = await call('POST', '/polls', body);
+    const o = await call('POST', `/polls/${p.body.id}/open`);
+    expect(o.status).toBe(200);
+    return p.body;
+  };
+  // Midnight London on 1, 2 and 3 August 2031.
+  const aug = ['2031-07-31T23:00:00Z', '2031-08-01T23:00:00Z', '2031-08-02T23:00:00Z'];
+  const free = (at: string[]) => ({ marks: at.map((a) => ({ at: a, level: 'free' })) });
+  const marksOf = (p: Json, id: string) =>
+    (p.marks as { participantId: string; marks: Json[] }[]).find((m) => m.participantId === id)?.marks ?? [];
+
+  test('marks are saved and a second save replaces them', async () => {
+    const p = await opened(trip());
+    const first = await call('PUT', `/polls/${p.id}/marks`, free(aug), bob);
+    expect(first.status).toBe(200);
+    const me = (first.body.me as { participantId: string }).participantId;
+    expect(marksOf(first.body, me)).toHaveLength(3);
+    const second = await call('PUT', `/polls/${p.id}/marks`, { marks: [{ at: aug[0], level: 'maybe' }] }, bob);
+    expect(marksOf(second.body, me)).toEqual([{ at: '2031-07-31T23:00:00.000Z', level: 'maybe' }]);
+  });
+
+  test('marks off the poll’s cells are dropped', async () => {
+    const t1 = await opened(trip());
+    const out = await call('PUT', `/polls/${t1.id}/marks`, free([aug[0] as string, '2031-09-01T23:00:00Z']), bob);
+    expect(marksOf(out.body, (out.body.me as { participantId: string }).participantId)).toHaveLength(1);
+    const w = await opened(win());
+    // 18:00 London is a cell; 18:15 and 05:00 (before the daily hours) are not.
+    const ok = '2031-08-02T17:00:00Z';
+    const res = await call(
+      'PUT',
+      `/polls/${w.id}/marks`,
+      free([ok, '2031-08-02T17:15:00Z', '2031-08-02T04:00:00Z']),
+      bob,
+    );
+    expect(marksOf(res.body, (res.body.me as { participantId: string }).participantId)).toEqual([
+      { at: '2031-08-02T17:00:00.000Z', level: 'free' },
+    ]);
+  });
+
+  test('too many marks is a validation error', async () => {
+    const p = await opened(trip());
+    const marks = Array.from({ length: POLL_LIMITS.marks + 1 }, () => ({ at: aug[0], level: 'free' }));
+    expect((await call('PUT', `/polls/${p.id}/marks`, { marks }, bob)).status).toBe(400);
+  });
+
+  test('marks need an open painted poll; a painted poll takes no ranked answer', async () => {
+    const d = await call('POST', '/polls', trip());
+    expect((await call('PUT', `/polls/${d.body.id}/marks`, free(aug), bob)).status).toBe(404);
+    expect((await call('POST', `/polls/${d.body.id}/open`)).status).toBe(200);
+    const answer = await call('PUT', `/polls/${d.body.id}/answers`, { ranked: [], cannot: [] }, bob);
+    expect(JSON.stringify(answer.body)).toContain('This poll is painted, not ranked');
+    expect((await call('POST', `/polls/${d.body.id}/close`)).status).toBe(200);
+    const closed = await call('PUT', `/polls/${d.body.id}/marks`, free(aug), bob);
+    expect(JSON.stringify(closed.body)).toContain('Answers are closed');
+    const slots = await opened({
+      ...trip(),
+      mode: 'slots',
+      trip: null,
+      window: null,
+      slots: ['2031-08-02T10:00:00Z', '2031-08-03T10:00:00Z'],
+    });
+    const s = await call('PUT', `/polls/${slots.id}/marks`, free(aug), bob);
+    expect(JSON.stringify(s.body)).toContain('This poll asks about set times');
+  });
+
+  test('the candidates are ranked and results stay empty', async () => {
+    const p = await opened(trip());
+    await call('PUT', `/polls/${p.id}/marks`, free(aug), ada);
+    const res = await call('PUT', `/polls/${p.id}/marks`, free(aug), bob);
+    const cands = res.body.candidates as { start: string; end: string; nights: number; eligible: boolean }[];
+    expect(cands[0]).toMatchObject({
+      start: '2031-07-31T23:00:00.000Z',
+      end: '2031-08-03T23:00:00.000Z',
+      nights: 2,
+      eligible: true,
+    });
+    expect(res.body.results).toEqual([]);
+  });
+
+  test('a guest’s marks count in the candidates', async () => {
+    const p = await opened(trip({ people: [{ email: 'sam@example.com' }] }));
+    const token = mails.find((m) => m.to === 'sam@example.com')?.text.match(/\/p\/(\S+)/)?.[1] ?? '';
+    const res = await app.request(`/api/guest/polls/${token}/marks`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.1.1.1' },
+      body: JSON.stringify(free(aug)),
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { candidates: { free: string[] }[]; me: { participantId: string } };
+    expect(body.candidates.some((c) => c.free.includes(body.me.participantId))).toBe(true);
+    expect(p.id).toBeTruthy();
+  });
+
+  test('prefill: window poll half-hours and trip poll days', async () => {
+    const event = (start: string, end: string) =>
+      call('POST', '/events', { calendarId: bobCal, summary: 'Busy', start, end, tz: 'Europe/London' }, bob);
+    await event('2031-08-02T17:00:00Z', '2031-08-02T18:00:00Z');
+    const w = await opened(win());
+    const wp = await call('GET', `/polls/${w.id}/prefill`, undefined, bob);
+    expect(wp.body).toEqual({ cannot: [], cells: ['2031-08-02T17:00:00.000Z', '2031-08-02T17:30:00.000Z'] });
+    await t.db.delete(schema.events);
+    await event('2031-08-03T09:00:00Z', '2031-08-03T14:00:00Z');
+    await event('2031-08-05T09:00:00Z', '2031-08-05T12:00:00Z');
+    const tr = await opened(trip());
+    const tp = await call('GET', `/polls/${tr.id}/prefill`, undefined, bob);
+    expect(tp.body.cells).toEqual(['2031-08-02T23:00:00.000Z']);
   });
 });

@@ -70,6 +70,29 @@ export const DayHours = z
   .refine((d) => d.to > d.from, { message: 'to must be after from', path: ['to'] })
   .openapi('PollDayHours');
 
+export const MarkLevel = z.enum(['free', 'maybe', 'cannot']);
+export const MarksInput = z
+  .object({ marks: z.array(z.object({ at: When, level: MarkLevel })).max(POLL_LIMITS.marks) })
+  .openapi('PollMarksInput');
+export const PollMarks = z
+  .object({ participantId: z.uuid(), marks: z.array(z.object({ at: z.iso.datetime(), level: MarkLevel })) })
+  .openapi('PollMarks');
+export const PollCandidate = z
+  .object({
+    start: z.iso.datetime(),
+    end: z.iso.datetime(),
+    nights: z.int().nullable(),
+    points: z.number(),
+    free: z.array(z.uuid()),
+    maybe: z.array(z.uuid()),
+    cannot: z.array(z.uuid()),
+    unknown: z.array(z.uuid()),
+    eligible: z.boolean(),
+    requiredCannot: z.array(z.uuid()),
+    needed: z.int(),
+  })
+  .openapi('PollCandidate');
+
 export const PollStatus = z.enum(['draft', 'open', 'closed', 'finalized', 'cancelled']);
 
 export const Poll = z
@@ -97,6 +120,10 @@ export const Poll = z
     participants: z.array(PollParticipant),
     answers: z.array(PollAnswer),
     results: z.array(PollResult).openapi({ description: 'Best first' }),
+    marks: z.array(PollMarks),
+    candidates: z
+      .array(PollCandidate)
+      .openapi({ description: 'Trip and window polls: the best first; empty for slot polls' }),
     busy: z
       .array(z.object({ participantId: z.uuid(), slotIds: z.array(z.uuid()) }))
       .nullable()
@@ -224,7 +251,7 @@ export const Suggestion = z
 
 export const GuestLink = z.object({ url: z.url() }).openapi('PollGuestLink');
 
-export const Prefill = z.object({ cannot: z.array(z.uuid()) }).openapi('PollPrefill');
+export const Prefill = z.object({ cannot: z.array(z.uuid()), cells: z.array(z.iso.datetime()) }).openapi('PollPrefill');
 
 export const HoldQuery = z.object({ from: When, to: When });
 export const Hold = z

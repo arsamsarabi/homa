@@ -8,6 +8,7 @@ import {
   ForbiddenError,
   NotFoundError,
   POLL_LIMITS,
+  paintCells,
   rankSlots,
   suggestSlots,
   ValidationError,
@@ -24,9 +25,17 @@ import { whenText } from '@/reminders/channels/message';
 import { type GuestMailKind, guestEmail } from './guest-email';
 import type { GuestLinks } from './guest-links';
 import { notifyPoll } from './notices';
-import { type ModeInput, modeColumns, modeFields } from './painted-service';
+import {
+  busyCells,
+  candidatesFor,
+  cleanMarks,
+  type ModeInput,
+  modeColumns,
+  modeFields,
+  paintDef,
+} from './painted-service';
 import { pollIcs } from './poll-ics';
-import type { AnswerInput, PollInput, PollPatch, SuggestInput } from './schemas';
+import type { AnswerInput, MarksInput, PollInput, PollPatch, SuggestInput } from './schemas';
 
 const DAY_MS = 86_400_000;
 const MINUTE = 60_000;
@@ -87,6 +96,8 @@ export type PollView = {
   participants: repo.PollParticipantRow[];
   answers: { participantId: string; ranked: string[]; cannot: string[] }[];
   results: ReturnType<typeof rankSlots>;
+  marks: repo.PollMarkRow[];
+  candidates: ReturnType<typeof candidatesFor>;
   needed: number;
   busy: { participantId: string; slotIds: string[] }[] | null;
   me: { participantId: string | null; organizer: boolean };
@@ -398,17 +409,66 @@ export async function answerPoll(
     const me = await repo.findParticipant(tx, id, userId);
     if (!me || p.status === 'draft') throw new NotFoundError();
     if (p.status !== 'open') throw new ValidationError('Answers are closed');
+    if (p.mode !== 'slots') throw new ValidationError('This poll is painted, not ranked');
     const slotIds = new Set((await repo.listSlots(tx, [id])).map((s) => s.id));
     await repo.replaceAnswers(tx, me.id, { ...cleanBallot(a.ranked, a.cannot, slotIds), holds: a.holds }, now);
   });
   return getPoll(db, userId, id);
 }
 
-/** Slots that clash with the caller's own busy time: where their ballot starts them. */
-export async function prefill(db: Db, userId: string, id: string): Promise<string[]> {
-  await visiblePoll(db, userId, id);
+/** Replaces the caller's marks on a trip or window poll while it is open. */
+export async function markPoll(
+  db: Db,
+  userId: string,
+  id: string,
+  marks: z.output<typeof MarksInput>['marks'],
+  now = new Date(),
+): Promise<PollView> {
+  await db.transaction(async (tx) => {
+    const p = await repo.lockPoll(tx, id);
+    if (!p) throw new NotFoundError();
+    const me = await repo.findParticipant(tx, id, userId);
+    if (!me || p.status === 'draft') throw new NotFoundError();
+    await storeMarks(tx, p, me.id, marks, now);
+  });
+  return getPoll(db, userId, id);
+}
+
+/** Stores a participant's marks on a locked poll: open, painted, and only the poll's own cells. */
+export async function storeMarks(
+  tx: Executor,
+  p: repo.PollRow,
+  participantId: string,
+  marks: z.output<typeof MarksInput>['marks'],
+  now: Date,
+): Promise<void> {
+  if (p.status !== 'open') throw new ValidationError('Answers are closed');
+  const def = paintDef(p);
+  if (!def) throw new ValidationError('This poll asks about set times');
+  await repo.replaceMarks(tx, participantId, cleanMarks(def, marks), now);
+}
+
+/**
+ * What starts the caller's answer from their calendars: slot ids that clash (slot polls) or the
+ * cells that are busy (trip and window polls).
+ */
+export async function prefill(db: Db, userId: string, id: string): Promise<{ cannot: string[]; cells: Date[] }> {
+  const poll = await visiblePoll(db, userId, id);
+  const def = paintDef(poll);
+  if (def) {
+    const all = paintCells(def);
+    const last = all.at(-1);
+    if (!all[0] || !last) return { cannot: [], cells: [] };
+    const a = await getAvailability(db, userId, {
+      from: all[0],
+      to: new Date(last.getTime() + 86_400_000),
+      userIds: [userId],
+      exceptPollId: id,
+    });
+    return { cannot: [], cells: busyCells(def, a.people[0]?.busy ?? []) };
+  }
   const slots = await repo.listSlots(db, [id]);
-  return clashes(db, userId, [userId], slots, id).then((m) => m.get(userId) ?? []);
+  return { cannot: (await clashes(db, userId, [userId], slots, id)).get(userId) ?? [], cells: [] };
 }
 
 /**
@@ -454,12 +514,14 @@ export async function buildView(
   viewer: { userId: string | null; participantId: string | null },
 ): Promise<PollView> {
   const id = poll.id;
-  const [slots, participants, answerRows, names] = await Promise.all([
+  const [slots, participants, answerRows, names, markRows] = await Promise.all([
     repo.listSlots(db, [id]),
     repo.listParticipants(db, [id]),
     repo.listAnswers(db, [id]),
     repo.userNames(db, [poll.organizerUserId]),
+    repo.listMarks(db, [id]),
   ]);
+  const def = paintDef(poll);
   const answers = participants.map((x) => {
     const mine = answerRows.filter((r) => r.participantId === x.id);
     return {
@@ -482,7 +544,7 @@ export async function buildView(
   );
   const organizer = viewer.userId !== null && poll.organizerUserId === viewer.userId;
   let busy: PollView['busy'] = null;
-  if (organizer && (poll.status === 'draft' || poll.status === 'open')) {
+  if (!def && organizer && (poll.status === 'draft' || poll.status === 'open')) {
     // Guests have no calendar to clash with.
     const waiting = participants.filter((x) => !x.respondedAt && x.userId);
     const byUser = await clashes(db, poll.organizerUserId, memberIds(waiting), slots, id);
@@ -495,6 +557,8 @@ export async function buildView(
     participants,
     answers,
     results,
+    marks: markRows,
+    candidates: def ? candidatesFor(def, participants, markRows, poll.quorum) : [],
     needed: poll.quorum ?? participants.length,
     busy,
     me: {

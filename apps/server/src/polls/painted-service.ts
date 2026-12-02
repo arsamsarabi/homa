@@ -1,6 +1,16 @@
 // Trip and window polls: their rules, painted answers, ranked candidates and the pick. See
 // docs/design/phase-7c-poll-modes.md.
-import { type PaintDef, POLL_LIMITS, ValidationError } from '@homa/core';
+import {
+  type CandidateResult,
+  type Level,
+  type PaintDef,
+  type Person,
+  POLL_LIMITS,
+  paintCandidates,
+  paintCells,
+  rankCandidates,
+  ValidationError,
+} from '@homa/core';
 import type { repo } from '@homa/db';
 
 export type ModeInput = {
@@ -79,4 +89,43 @@ export function paintDef(p: repo.PollRow): PaintDef | null {
     dayTo: p.dayTo ?? 1440,
     durationMinutes: p.durationMinutes,
   };
+}
+
+/** The marks to store: only the poll's own cells, one per cell (the last wins). */
+export function cleanMarks(def: PaintDef, marks: readonly { at: Date; level: Level }[]): { at: Date; level: Level }[] {
+  const cells = new Set(paintCells(def).map((c) => c.getTime()));
+  const out = new Map<number, { at: Date; level: Level }>();
+  for (const m of marks) if (cells.has(m.at.getTime())) out.set(m.at.getTime(), m);
+  return [...out.values()];
+}
+
+/** Ranked candidates for a painted poll's participants and marks. */
+export function candidatesFor(
+  def: PaintDef,
+  participants: readonly Pick<repo.PollParticipantRow, 'id' | 'required'>[],
+  marks: readonly repo.PollMarkRow[],
+  quorum: number | null,
+): CandidateResult[] {
+  const people: Person[] = participants.map((x) => ({
+    participantId: x.id,
+    required: x.required,
+    marks: new Map(marks.filter((m) => m.participantId === x.id).map((m) => [m.at.getTime(), m.level])),
+  }));
+  return rankCandidates(paintCandidates(def), people, quorum);
+}
+
+const midnightAfter = (c: Date, tz: string): number =>
+  Temporal.Instant.fromEpochMilliseconds(c.getTime()).toZonedDateTimeISO(tz).add({ days: 1 }).epochMilliseconds;
+
+/** Cells busy in `busy`: a half-hour that overlaps it, or a day with more than 4 hours of it. */
+export function busyCells(def: PaintDef, busy: readonly { start: Date; end: Date }[]): Date[] {
+  const step = def.mode === 'trip' ? null : 30 * 60_000;
+  return paintCells(def).filter((c) => {
+    const end = step ? c.getTime() + step : midnightAfter(c, def.tz);
+    const overlap = busy.reduce(
+      (sum, b) => sum + Math.max(0, Math.min(b.end.getTime(), end) - Math.max(b.start.getTime(), c.getTime())),
+      0,
+    );
+    return step ? overlap > 0 : overlap > 4 * 3_600_000;
+  });
 }

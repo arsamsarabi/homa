@@ -15,8 +15,9 @@ import {
   organizerName,
   type PollMail,
   type PollView,
+  storeMarks,
 } from './polls-service';
-import type { GuestAnswerInput, JoinInput } from './schemas';
+import type { GuestAnswerInput, JoinInput, MarksInput } from './schemas';
 
 const DAY_MS = 86_400_000;
 /** A personal link stops working this long after its poll is finalized or cancelled. */
@@ -90,8 +91,26 @@ export async function answerAsGuest(
     const p = await repo.lockPoll(tx, guest.pollId);
     if (!p) throw new NotFoundError();
     if (p.status !== 'open') throw new ValidationError('Answers are closed');
+    if (p.mode !== 'slots') throw new ValidationError('This poll is painted, not ranked');
     const slotIds = new Set((await repo.listSlots(tx, [p.id])).map((s) => s.id));
     await repo.replaceAnswers(tx, guest.id, { ...cleanBallot(a.ranked, a.cannot, slotIds), holds: false }, now);
+  });
+  return guestPoll(db, links, token, now);
+}
+
+/** Replaces the guest's marks on a trip or window poll while it is open. */
+export async function markAsGuest(
+  db: Db,
+  links: GuestLinks,
+  token: string,
+  marks: z.output<typeof MarksInput>['marks'],
+  now = new Date(),
+): Promise<GuestPollView> {
+  await db.transaction(async (tx) => {
+    const { guest } = await guestByToken(tx, links, token, now);
+    const p = await repo.lockPoll(tx, guest.pollId);
+    if (!p) throw new NotFoundError();
+    await storeMarks(tx, p, guest.id, marks, now);
   });
   return guestPoll(db, links, token, now);
 }

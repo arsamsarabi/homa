@@ -18,6 +18,7 @@ import {
   Hold,
   HoldQuery,
   Id,
+  MarksInput,
   ParticipantParam,
   Poll,
   PollInput,
@@ -142,6 +143,15 @@ const r = {
     tags,
     summary: 'Your answer: the times you can make, best first, and the ones you can’t',
     request: { params: Id, ...jsonBody(AnswerInput) },
+    responses: one,
+  }),
+  marks: createRoute({
+    method: 'put',
+    path: '/polls/{id}/marks',
+    operationId: 'markPoll',
+    tags,
+    summary: 'Your marks on a trip or window poll: the days or half-hours you can make',
+    request: { params: Id, ...jsonBody(MarksInput) },
     responses: one,
   }),
   prefill: createRoute({
@@ -278,7 +288,13 @@ export function pollsApi(deps?: {
     .openapi(r.answer, async (c) =>
       c.json(pollOut(await polls.answerPoll(db(), c.var.userId, id(c), c.req.valid('json'))), 200),
     )
-    .openapi(r.prefill, async (c) => c.json({ cannot: await polls.prefill(db(), c.var.userId, id(c)) }, 200))
+    .openapi(r.marks, async (c) =>
+      c.json(pollOut(await polls.markPoll(db(), c.var.userId, id(c), c.req.valid('json').marks)), 200),
+    )
+    .openapi(r.prefill, async (c) => {
+      const p = await polls.prefill(db(), c.var.userId, id(c));
+      return c.json({ cannot: p.cannot, cells: p.cells.map((d) => d.toISOString()) }, 200);
+    })
     .openapi(r.guestLink, async (c) => {
       const p = c.req.valid('param');
       return c.json({ url: await polls.guestLink(db(), c.var.userId, p.id, p.pid, links()) }, 200);

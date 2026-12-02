@@ -14,7 +14,16 @@ import * as guests from './guests-service';
 import type { PollMail } from './polls-service';
 import { fixedWindow } from './rate-limit';
 import { guestPollOut } from './responses';
-import { GuestAnswerInput, GuestNameInput, GuestPoll, GuestToken, JoinInfo, JoinInput, JoinResult } from './schemas';
+import {
+  GuestAnswerInput,
+  GuestNameInput,
+  GuestPoll,
+  GuestToken,
+  JoinInfo,
+  JoinInput,
+  JoinResult,
+  MarksInput,
+} from './schemas';
 
 const tags = ['Poll guests'];
 const HOUR_MS = 3_600_000;
@@ -51,6 +60,15 @@ const r = {
     tags,
     summary: 'The guest’s answer, while the poll is open',
     request: { params: GuestToken, ...jsonBody(GuestAnswerInput) },
+    responses: one,
+  }),
+  marks: createRoute({
+    method: 'put',
+    path: '/guest/polls/{token}/marks',
+    operationId: 'markAsGuest',
+    tags,
+    summary: 'The guest’s marks on a trip or window poll, while it is open',
+    request: { params: GuestToken, ...jsonBody(MarksInput) },
     responses: one,
   }),
   ics: createRoute({
@@ -129,6 +147,9 @@ export function guestPollsApi(deps?: {
     .openapi(r.get, async (c) => c.json(guestPollOut(await guests.guestPoll(db(), links(), token(c))), 200))
     .openapi(r.name, async (c) =>
       c.json(guestPollOut(await guests.setGuestName(db(), links(), token(c), c.req.valid('json').name)), 200),
+    )
+    .openapi(r.marks, async (c) =>
+      c.json(guestPollOut(await guests.markAsGuest(db(), links(), token(c), c.req.valid('json').marks)), 200),
     )
     .openapi(r.answer, async (c) =>
       c.json(guestPollOut(await guests.answerAsGuest(db(), links(), token(c), c.req.valid('json'))), 200),
