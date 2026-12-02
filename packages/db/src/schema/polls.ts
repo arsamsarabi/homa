@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   pgTable,
@@ -17,7 +18,8 @@ import { users } from './auth';
 import { calendars, events } from './calendar';
 
 export const POLL_STATUSES = ['draft', 'open', 'closed', 'finalized', 'cancelled'] as const;
-export const POLL_MODES = ['slots'] as const;
+export const POLL_MODES = ['slots', 'trip', 'window'] as const;
+export const MARK_LEVELS = ['free', 'maybe', 'cannot'] as const;
 /** Poll notifications: opened, answers close tomorrow, answers are in, set, cancelled, renamed. */
 export const POLL_NOTICES = ['opened', 'closing', 'closed', 'finalized', 'cancelled', 'renamed'] as const;
 
@@ -51,6 +53,21 @@ export const polls = pgTable(
     finalizedAt: timestamp('finalized_at', { withTimezone: true }),
     /** The share link's version; null (never on) or negative (the last version, turned off) means off. */
     joinVersion: integer('join_version'),
+    /** Trip and window polls: the days people paint, inclusive, in the poll's zone. */
+    windowFrom: date('window_from', { mode: 'string' }),
+    windowTo: date('window_to', { mode: 'string' }),
+    minNights: integer('min_nights'),
+    maxNights: integer('max_nights'),
+    /** Allowed trip start weekdays as bits (bit 0 = Sunday); null = any. */
+    startDays: integer('start_days'),
+    /** The trip must cover a Saturday night. */
+    weekend: boolean('weekend').notNull().default(false),
+    /** Window polls: daily hours, minutes after midnight. */
+    dayFrom: integer('day_from'),
+    dayTo: integer('day_to'),
+    /** The chosen time, for every mode (UTC midnights for a trip, like all-day events). */
+    finalStart: timestamp('final_start', { withTimezone: true }),
+    finalEnd: timestamp('final_end', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
@@ -62,6 +79,16 @@ export const polls = pgTable(
     index('polls_open_deadline_idx').on(t.deadline).where(sql`${t.status} = 'open'`),
     check('polls_duration', sql`${t.durationMinutes} between 5 and 1440`),
     check('polls_quorum', sql`${t.quorum} is null or ${t.quorum} >= 1`),
+    // coalesce: a null comparison would pass a check, so a missing field fails it instead.
+    check(
+      'polls_mode_fields',
+      sql`coalesce(case ${t.mode}
+        when 'slots' then ${t.windowFrom} is null and ${t.minNights} is null and ${t.dayFrom} is null
+        when 'trip' then ${t.windowFrom} is not null and ${t.windowTo} >= ${t.windowFrom}
+          and ${t.minNights} between 1 and 30 and ${t.maxNights} between ${t.minNights} and 30
+        else ${t.windowFrom} is not null and ${t.windowTo} >= ${t.windowFrom}
+          and ${t.dayFrom} between 0 and 1410 and ${t.dayTo} between ${t.dayFrom} + 30 and 1440 end, false)`,
+    ),
   ],
 );
 
@@ -125,6 +152,19 @@ export const pollAnswers = pgTable(
     primaryKey({ columns: [t.participantId, t.slotId] }),
     check('poll_answers_rank', sql`${t.rank} is null or ${t.rank} >= 1`),
   ],
+);
+
+/** Painted answers: one row per participant and cell (a day's midnight, or a half-hour). A missing row is unknown. */
+export const pollMarks = pgTable(
+  'poll_marks',
+  {
+    participantId: uuid('participant_id')
+      .notNull()
+      .references(() => pollParticipants.id, { onDelete: 'cascade' }),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    level: text('level', { enum: MARK_LEVELS }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.participantId, t.at] })],
 );
 
 /** Events a finalized poll made: the organizer's and each participant's copy. Their time and place are the poll's. */
