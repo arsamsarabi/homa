@@ -2,10 +2,16 @@
 import type { repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
 import type { GuestPollView } from './guests-service';
+import { modeFields } from './painted-service';
 import type { PollSummaryView, PollView } from './polls-service';
 import type { GuestPoll, Hold, Poll, PollSummary } from './schemas';
 
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
+
+const modeOut = (p: repo.PollRow): { mode: repo.PollRow['mode'] } & ReturnType<typeof modeFields> => ({
+  mode: p.mode,
+  ...modeFields(p),
+});
 
 export const pollOut = (v: PollView): z.infer<typeof Poll> => ({
   id: v.poll.id,
@@ -20,6 +26,9 @@ export const pollOut = (v: PollView): z.infer<typeof Poll> => ({
   holds: v.poll.holds,
   calendarId: v.me.organizer ? v.poll.calendarId : null,
   finalSlotId: v.poll.finalSlotId,
+  ...modeOut(v.poll),
+  finalStart: iso(v.poll.finalStart),
+  finalEnd: iso(v.poll.finalEnd),
   organizer: { id: v.poll.organizerUserId, name: v.organizerName },
   slots: v.slots.map((s) => ({ id: s.id, start: s.startAt.toISOString(), end: s.endAt.toISOString() })),
   participants: v.participants.map((x) => ({

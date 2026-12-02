@@ -48,6 +48,28 @@ export const PollResult = z
   })
   .openapi('PollResult');
 
+const POLL_MODES = ['slots', 'trip', 'window'] as const; // as in the db schema
+const Day = z.iso.date();
+export const PollWindow = z.object({ from: Day, to: Day }).openapi('PollWindow');
+export const TripRules = z
+  .object({
+    minNights: z.int().min(1).max(POLL_LIMITS.maxNights),
+    maxNights: z.int().min(1).max(POLL_LIMITS.maxNights),
+    startDays: z
+      .int()
+      .min(1)
+      .max(127)
+      .nullable()
+      .openapi({ description: 'Allowed start weekdays as bits, bit 0 = Sunday; null = any' }),
+    weekend: z.boolean(),
+  })
+  .refine((r) => r.maxNights >= r.minNights, { message: 'maxNights must be at least minNights', path: ['maxNights'] })
+  .openapi('PollTripRules');
+export const DayHours = z
+  .object({ from: z.int().min(0).max(1410).multipleOf(30), to: z.int().min(30).max(1440).multipleOf(30) })
+  .refine((d) => d.to > d.from, { message: 'to must be after from', path: ['to'] })
+  .openapi('PollDayHours');
+
 export const PollStatus = z.enum(['draft', 'open', 'closed', 'finalized', 'cancelled']);
 
 export const Poll = z
@@ -64,6 +86,12 @@ export const Poll = z
     holds: z.boolean(),
     calendarId: z.uuid().nullable(),
     finalSlotId: z.uuid().nullable(),
+    mode: z.enum(POLL_MODES),
+    window: PollWindow.nullable(),
+    trip: TripRules.nullable(),
+    day: DayHours.nullable(),
+    finalStart: z.iso.datetime().nullable(),
+    finalEnd: z.iso.datetime().nullable(),
     organizer: Person,
     slots: z.array(PollSlot),
     participants: z.array(PollParticipant),
@@ -134,6 +162,10 @@ const PollFields = z.object({
   quorum: z.int().min(1).nullable(),
   holds: z.boolean(),
   calendarId: z.uuid().nullable(),
+  mode: z.enum(POLL_MODES),
+  window: PollWindow.nullable(),
+  trip: TripRules.nullable(),
+  day: DayHours.nullable(),
 });
 
 export const PollInput = PollFields.omit({ removeGuests: true })
@@ -144,6 +176,10 @@ export const PollInput = PollFields.omit({ removeGuests: true })
     quorum: PollFields.shape.quorum.default(null),
     holds: PollFields.shape.holds.default(false),
     calendarId: PollFields.shape.calendarId.default(null),
+    mode: PollFields.shape.mode.default('slots'),
+    window: PollFields.shape.window.default(null),
+    trip: PollFields.shape.trip.default(null),
+    day: PollFields.shape.day.default(null),
   })
   .openapi('PollInput');
 export const PollPatch = PollFields.partial()

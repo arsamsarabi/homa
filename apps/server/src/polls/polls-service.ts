@@ -24,6 +24,7 @@ import { whenText } from '@/reminders/channels/message';
 import { type GuestMailKind, guestEmail } from './guest-email';
 import type { GuestLinks } from './guest-links';
 import { notifyPoll } from './notices';
+import { type ModeInput, modeColumns, modeFields } from './painted-service';
 import { pollIcs } from './poll-ics';
 import type { AnswerInput, PollInput, PollPatch, SuggestInput } from './schemas';
 
@@ -204,23 +205,53 @@ export async function createPoll(db: Db, userId: string, f: Fields, now = new Da
     checkDeadline(f.deadline, now);
     const people = await checkPeople(tx, userId, null, f.people);
     checkQuorum(f.quorum, people.members.length + people.add.length);
+    const durationMinutes = f.mode === 'trip' ? 1440 : f.durationMinutes;
+    const mode = modeColumns({ ...f, durationMinutes });
     const poll = await repo.insertPoll(tx, {
+      ...mode,
       organizerUserId: userId,
       title: f.title,
       description: f.description,
       location: f.location,
-      durationMinutes: f.durationMinutes,
+      durationMinutes,
       tz: f.tz,
       deadline: f.deadline,
       quorum: f.quorum,
       holds: f.holds,
       calendarId: f.calendarId,
     });
-    await repo.setSlots(tx, poll.id, checkSlots(f.slots, f.durationMinutes));
+    if (f.mode === 'slots') await repo.setSlots(tx, poll.id, checkSlots(f.slots, f.durationMinutes));
     await setPeople(tx, poll.id, people);
     return poll.id;
   });
   return getPoll(db, userId, id);
+}
+
+/** Checks a patch that touches the poll's mode and returns the columns to store, or null if it doesn't. */
+function patchMode(p: repo.PollRow, f: Patch): Partial<repo.PollRow> | null {
+  const touched = ['mode', 'window', 'trip', 'day', 'holds', 'durationMinutes', 'slots'] as const;
+  if (!touched.some((k) => f[k] !== undefined)) return null;
+  const mode = f.mode ?? p.mode;
+  if (p.status !== 'draft') {
+    if (mode !== p.mode) throw new ValidationError('The kind of poll can’t change once it’s sent');
+    const was = modeFields(p);
+    const moved = (['window', 'trip', 'day'] as const).some(
+      (k) => f[k] !== undefined && JSON.stringify(f[k]) !== JSON.stringify(was[k]),
+    );
+    if (moved) throw new ValidationError('The days and rules can’t change once the poll is sent');
+  }
+  const stored = modeFields(p);
+  const input: ModeInput = {
+    mode,
+    window: f.window === undefined ? stored.window : f.window,
+    trip: f.trip === undefined ? stored.trip : f.trip,
+    day: f.day === undefined ? stored.day : f.day,
+    durationMinutes: mode === 'trip' ? 1440 : (f.durationMinutes ?? p.durationMinutes),
+    slots: f.slots ?? [],
+    holds: f.holds ?? p.holds,
+  };
+  const cols = modeColumns(input);
+  return mode === 'trip' ? { ...cols, durationMinutes: 1440 } : cols;
 }
 
 export async function updatePoll(
@@ -239,13 +270,15 @@ export async function updatePoll(
     if (f.calendarId) await requireEditCalendar(tx, userId, f.calendarId);
     if (f.deadline !== undefined) checkDeadline(f.deadline, now);
     const duration = f.durationMinutes ?? p.durationMinutes;
+    const mode = patchMode(p, f);
     const before = await repo.listParticipants(tx, [id]);
     if (f.removeGuests) await repo.removeGuests(tx, id, f.removeGuests);
     const people = f.people && (await checkPeople(tx, userId, id, f.people));
     const added = people ? await setPeople(tx, id, people) : [];
     checkQuorum(f.quorum === undefined ? p.quorum : f.quorum, await repo.countParticipants(tx, id));
-    if (f.slots) await repo.setSlots(tx, id, checkSlots(f.slots, duration));
-    else if (f.durationMinutes !== undefined) {
+    if (mode && mode.mode !== 'slots') await repo.setSlots(tx, id, []);
+    else if (f.slots) await repo.setSlots(tx, id, checkSlots(f.slots, duration));
+    else if (f.durationMinutes !== undefined && p.mode === 'slots') {
       const slots = await repo.listSlots(tx, [id]);
       await repo.setSlots(
         tx,
@@ -266,6 +299,7 @@ export async function updatePoll(
       ...(f.quorum !== undefined && { quorum: f.quorum }),
       ...(f.holds !== undefined && { holds: f.holds }),
       ...(f.calendarId !== undefined && { calendarId: f.calendarId }),
+      ...mode,
     });
     // People added to a poll that's already out hear about it; guests by email, once committed.
     if (p.status !== 'open' || !people) return null;
@@ -312,7 +346,7 @@ export async function openPoll(
     const p = await organizedPoll(tx, userId, id);
     if (p.status !== 'draft') throw new ValidationError('Only a draft can be sent');
     const [slots, people] = await Promise.all([repo.listSlots(tx, [id]), repo.listParticipants(tx, [id])]);
-    if (slots.length < 2) throw new ValidationError('Add at least 2 times');
+    if (p.mode === 'slots' && slots.length < 2) throw new ValidationError('Add at least 2 times');
     const others = people.filter((x) => x.userId !== userId);
     if (!others.length) throw new ValidationError('Add at least one person');
     checkDeadline(p.deadline, now);
