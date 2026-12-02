@@ -16,6 +16,15 @@ export const POLL_LIMITS = {
   minMinutes: 5,
   maxMinutes: 1440,
   suggestions: 10,
+  /** Trip polls: the longest window, in days, and the most nights. */
+  tripDays: 92,
+  maxNights: 30,
+  /** Window polls: the longest window, in days. */
+  windowDays: 31,
+  /** Candidates a painted poll's results show at most. */
+  candidates: 30,
+  /** Marks one person can save (31 days of half-hours). */
+  marks: 1_500,
 } as const;
 
 /** One participant's answer: slot ids best first, and the ones they can't make. Anything else is unranked. */
