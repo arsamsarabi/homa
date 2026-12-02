@@ -1,4 +1,5 @@
 // Polls: lists, one poll, its prefill, holds, and the mutations that change them.
+import type { Level } from '@homa/core/polls';
 import {
   type UseMutationResult,
   type UseQueryResult,
@@ -46,13 +47,15 @@ export const usePoll = (id: string | undefined): UseQueryResult<Poll> =>
       PollSchema.parse(await unwrap(homaClient.GET('/polls/{id}', { params: { path: { id: id ?? '' } } }))),
   });
 
-/** The times that clash with your calendars, where your answer starts them. */
-export const usePollPrefill = (id: string, enabled: boolean): UseQueryResult<string[]> =>
+/** What clashes with your calendars, where your answer starts it: slot ids, or painted cells (ISO). */
+export type PollPrefill = { cannot: string[]; cells: string[] };
+
+export const usePollPrefill = (id: string, enabled: boolean): UseQueryResult<PollPrefill> =>
   useQuery({
     queryKey: pollKeys.prefill(id),
     enabled,
-    queryFn: async (): Promise<string[]> =>
-      (await unwrap(homaClient.GET('/polls/{id}/prefill', { params: { path: { id } } }))).cannot,
+    queryFn: async (): Promise<PollPrefill> =>
+      unwrap(homaClient.GET('/polls/{id}/prefill', { params: { path: { id } } })),
   });
 
 /** Your tentative holds from open polls in [from, to). */
@@ -98,6 +101,12 @@ export const usePeopleBusy = (
       ).people,
   });
 
+/** One painted cell's level, as a save sends it. */
+export type PaintMark = { at: string; level: Level };
+
+/** The organizer's pick: a slot, or a painted poll's candidate (its start, and nights for trips). */
+export type FinalizePick = { slotId: string } | { start: string; nights?: number };
+
 /** Someone in a poll besides you: a member, a new guest by email, or a guest already in it. */
 export type PollPerson =
   | { userId: string; required: boolean }
@@ -142,8 +151,9 @@ export type PollMutations = {
   open: UseMutationResult<Poll, Error, string>;
   close: UseMutationResult<Poll, Error, string>;
   reopen: UseMutationResult<Poll, Error, { id: string; deadline: string | null }>;
-  finalize: UseMutationResult<Poll, Error, { id: string; slotId: string; calendarId: string }>;
+  finalize: UseMutationResult<Poll, Error, FinalizePick & { id: string; calendarId: string }>;
   answer: UseMutationResult<Poll, Error, { id: string; ranked: string[]; cannot: string[]; holds: boolean }>;
+  mark: UseMutationResult<Poll, Error, { id: string; marks: PaintMark[] }>;
   suggest: UseMutationResult<Suggestion[], Error, SuggestFields>;
 };
 
@@ -188,7 +198,7 @@ export function usePollMutations(): PollMutations {
       onSuccess: put,
     }),
     finalize: useMutation({
-      mutationFn: async ({ id, ...body }: { id: string; slotId: string; calendarId: string }): Promise<Poll> =>
+      mutationFn: async ({ id, ...body }: FinalizePick & { id: string; calendarId: string }): Promise<Poll> =>
         PollSchema.parse(await unwrap(homaClient.POST('/polls/{id}/finalize', { ...path(id), body }))),
       onSuccess: (p: Poll): void => {
         put(p);
@@ -205,6 +215,11 @@ export function usePollMutations(): PollMutations {
         cannot: string[];
         holds: boolean;
       }): Promise<Poll> => PollSchema.parse(await unwrap(homaClient.PUT('/polls/{id}/answers', { ...path(id), body }))),
+      onSuccess: put,
+    }),
+    mark: useMutation({
+      mutationFn: async ({ id, marks }: { id: string; marks: PaintMark[] }): Promise<Poll> =>
+        PollSchema.parse(await unwrap(homaClient.PUT('/polls/{id}/marks', { ...path(id), body: { marks } }))),
       onSuccess: put,
     }),
     suggest: useMutation({

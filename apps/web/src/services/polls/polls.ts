@@ -1,8 +1,9 @@
 // A poll's rules on the web: how a slot reads, and how a ballot's three groups change.
-import { type PaintDef, paintCells } from '@homa/core/polls';
+import { type Level, type PaintDef, paintCells } from '@homa/core/polls';
 import { i18n } from '@/lib/i18n';
-import type { GuestPoll, Poll } from '@/schemas';
+import type { GuestPoll, Poll, PollCandidate, PollMode } from '@/schemas';
 import { DAY, minutesFrom, startOfDay } from '@/services/dates';
+import { calendarLocale } from '@/services/locale';
 import { wallOf } from '@/services/zones';
 
 /** A slot as "Fri 5 Dec, 19:00 – 20:30" in `tz`. */
@@ -17,6 +18,62 @@ export function tripLabel(start: string, end: string, nights: number, lang: stri
   const day = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz });
   const last = new Date(new Date(end).getTime() - DAY / 2); // half a day back is safe across a clock change
   return `${day.format(new Date(start))} – ${day.format(last)} · ${i18n.t('polls.nights', { count: nights, lng: lang })}`;
+}
+
+/** A painted poll's rules (mirrors the server's `paintDef`), or null for a slot poll. */
+export function paintDefOf(poll: Poll | GuestPoll): PaintDef | null {
+  if (poll.mode === 'slots' || !poll.window) return null;
+  const base = { from: poll.window.from, to: poll.window.to, tz: poll.tz };
+  if (poll.mode === 'trip')
+    return {
+      mode: 'trip',
+      ...base,
+      minNights: poll.trip?.minNights ?? 1,
+      maxNights: poll.trip?.maxNights ?? 1,
+      startDays: poll.trip?.startDays ?? null,
+      weekend: poll.trip?.weekend ?? false,
+    };
+  return {
+    mode: 'window',
+    ...base,
+    dayFrom: poll.day?.from ?? 0,
+    dayTo: poll.day?.to ?? 1440,
+    durationMinutes: poll.durationMinutes,
+  };
+}
+
+const LEVEL_OF: Readonly<Record<string, Level>> = { f: 'free', m: 'maybe', c: 'cannot' };
+
+/** A person's marks from their `levels` string: one char per cell of `def`, in order. */
+export function marksOf(def: PaintDef, levels: string): Map<number, Level> {
+  const out = new Map<number, Level>();
+  paintCells(def).forEach((c, i) => {
+    const level = LEVEL_OF[levels[i] ?? '-'];
+    if (level) out.set(c.getTime(), level);
+  });
+  return out;
+}
+
+/** A trip candidate by its days in the poll's zone, or a window candidate as a time in `tz`. */
+export function candidateLabel(poll: Poll | GuestPoll, c: PollCandidate, lang: string, tz: string): string {
+  return poll.mode === 'trip'
+    ? tripLabel(c.start, c.end, c.nights ?? 0, calendarLocale(lang).locale, poll.tz)
+    : slotLabel(c.start, c.end, lang, tz);
+}
+
+/**
+ * The time a poll was set for, or null. Trips are all-day UTC midnights (end exclusive), so they read in
+ * UTC; windows and slot polls read in `tz`.
+ */
+export function finalLabel(
+  p: { mode: PollMode; finalStart: string | null; finalEnd: string | null },
+  lang: string,
+  tz: string,
+): string | null {
+  if (!p.finalStart || !p.finalEnd) return null;
+  if (p.mode !== 'trip') return slotLabel(p.finalStart, p.finalEnd, lang, tz);
+  const nights = Math.round((Date.parse(p.finalEnd) - Date.parse(p.finalStart)) / DAY) - 1;
+  return tripLabel(p.finalStart, p.finalEnd, nights, calendarLocale(lang).locale, 'UTC');
 }
 
 /** A paint cell: its instant (ms), its wall day (a UTC midnight) and its half-hour row in that day (0 for trips). */

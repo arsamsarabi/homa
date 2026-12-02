@@ -7,6 +7,7 @@ import { PageBreadcrumbs, PageTabs, QueryErrorAlert } from '@/components';
 import { usePolls } from '@/hooks/polls';
 import { useHomeZone } from '@/hooks/settings';
 import { POLL_TABS, type PollSummary, type PollTab } from '@/schemas';
+import { finalLabel } from '@/services/polls';
 import { formatWhen } from '@/services/reminders';
 import { PollEditor } from './PollEditor';
 import classes from './PollsPage.module.css';
@@ -97,7 +98,9 @@ function PollCard({ poll: p }: { poll: PollSummary }): JSX.Element {
   const when = (iso: string): string => formatWhen(new Date(iso), false, i18n.language, tz);
   const status = p.organizing
     ? p.status === 'finalized' && p.finalStart
-      ? t('polls.status.setFor', { when: when(p.finalStart) })
+      ? t('polls.status.setFor', {
+          when: p.mode === 'trip' ? finalLabel(p, i18n.language, tz) : when(p.finalStart),
+        })
       : t(`polls.status.${p.status}`)
     : p.status === 'open' && p.meResponded
       ? t('polls.youAnswered')
@@ -115,7 +118,7 @@ function PollCard({ poll: p }: { poll: PollSummary }): JSX.Element {
             <Text size="sm" c="dimmed">
               {[
                 p.organizing ? t('polls.youAsk') : t('polls.asks', { name: p.organizer.name }),
-                t('polls.times', { count: p.slots }),
+                p.mode === 'slots' ? t('polls.times', { count: p.slots }) : t(`polls.mode.${p.mode}`),
                 t('polls.answered', { n: p.responded, count: p.participants }),
               ].join(' · ')}
             </Text>

@@ -1127,7 +1127,28 @@
       "maybe": "maybe",
       "cannot": "can't",
       "unknown": "not set",
-      "busyCell": "Busy in your calendar"
+      "busyCell": "Busy in your calendar",
+      "as": "Paint as",
+      "pick": {
+        "free": "Free",
+        "maybe": "Maybe",
+        "cannot": "Can't",
+        "clear": "Clear"
+      },
+      "restFree": "Mark the rest free",
+      "clearAll": "Clear all",
+      "hint_trip": "Pick a level, then click or drag over the days.",
+      "hint_window": "Pick a level, then click or drag over the half hours. Times are in the poll’s zone."
+    },
+    "nightsRange": "{{from}}–{{to}} nights",
+    "draftNotePainted": "Send it and people paint when they're free.",
+    "candidates": {
+      "title": "Best times",
+      "trip": "Trip",
+      "free": "Free",
+      "maybe": "Maybe",
+      "pick": "Pick",
+      "more": "Show more"
     }
   },
   "guestPoll": {

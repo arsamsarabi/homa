@@ -5,6 +5,8 @@ import {
   cannot,
   dragRun,
   drop,
+  finalLabel,
+  marksOf,
   move,
   type PaintCell,
   paintLayout,
@@ -134,4 +136,33 @@ test('a window drag paints the days × half hours between its ends', () => {
     '02T10:30',
     '02T11:00',
   ]);
+});
+
+test('marks read from a levels string, one char per cell; unknown cells are left out', () => {
+  const def = {
+    mode: 'trip',
+    from: '2031-08-01',
+    to: '2031-08-04',
+    tz: 'UTC',
+    minNights: 1,
+    maxNights: 1,
+    startDays: null,
+    weekend: false,
+  } as const;
+  expect([...marksOf(def, 'fm-c')]).toEqual([
+    [Date.UTC(2031, 7, 1), 'free'],
+    [Date.UTC(2031, 7, 2), 'maybe'],
+    [Date.UTC(2031, 7, 4), 'cannot'],
+  ]);
+  expect(marksOf(def, '').size).toBe(0);
+});
+
+test('a finalized trip reads in UTC wherever you are; other polls read in your zone', () => {
+  const trip = { mode: 'trip', finalStart: '2031-08-01T00:00:00Z', finalEnd: '2031-08-04T00:00:00Z' } as const;
+  expect(finalLabel(trip, 'en', 'America/Los_Angeles')).toBe('Fri 1 Aug – Sun 3 Aug · 2 nights');
+  expect(finalLabel({ ...trip, finalStart: null }, 'en', 'UTC')).toBeNull();
+  const window = { mode: 'window', finalStart: '2031-08-01T17:00:00Z', finalEnd: '2031-08-01T19:00:00Z' } as const;
+  expect(finalLabel(window, 'en', 'Europe/London')).toBe(
+    slotLabel(window.finalStart, window.finalEnd, 'en', 'Europe/London'),
+  );
 });

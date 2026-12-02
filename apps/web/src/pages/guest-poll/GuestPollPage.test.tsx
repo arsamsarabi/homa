@@ -34,11 +34,15 @@ const guestPoll = (over: Partial<GuestPoll> = {}): GuestPoll => ({
   holds: false,
   calendarId: null,
   finalSlotId: null,
+  finalStart: null,
+  finalEnd: null,
   organizer: { id: null, name: 'Ada' },
   slots,
   participants: [cy],
   answers: [],
   results: [],
+  marks: [],
+  candidates: [],
   busy: null,
   me: { participantId: 'pg', organizer: false },
   createdAt: '2030-11-01T00:00:00Z',
@@ -116,6 +120,33 @@ describe('guest poll page', () => {
     expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe('/sign-up?invite=tok');
   });
 
+  test('a guest paints a trip with no prefill, and saves through their link', async () => {
+    const sent: unknown[] = [];
+    const unexpected: string[] = [];
+    const trip = guestPoll({
+      mode: 'trip',
+      durationMinutes: 1440,
+      window: { from: '2031-08-01', to: '2031-08-03' },
+      trip: { minNights: 1, maxNights: 1, startDays: null, weekend: false },
+      slots: [],
+    });
+    renderApp(
+      '/p/tok',
+      guestApi(async (url, req) => {
+        if (url.pathname === '/api/guest/polls/tok/marks') {
+          sent.push(await req.json());
+          return json(trip);
+        }
+        return serving(trip)(url);
+      }, unexpected),
+    );
+    fireEvent.click(await screen.findByRole('gridcell', { name: 'Fri 1 Aug: not set' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save my answer' }));
+    await waitFor(() => expect(sent).toEqual([{ marks: [{ at: '2031-07-31T23:00:00.000Z', level: 'free' }] }]));
+    expect(screen.getAllByRole('gridcell')).toHaveLength(3);
+    expect(unexpected).toEqual([]);
+  });
+
   test('no account card when the guest may not register', async () => {
     renderApp(
       '/p/tok',
@@ -189,7 +220,19 @@ describe('guest poll page', () => {
   });
 
   test('a finalized poll shows its time and the .ics link', async () => {
-    renderApp('/p/tok', guestApi(serving(guestPoll({ status: 'finalized', finalSlotId: 's1' }))));
+    renderApp(
+      '/p/tok',
+      guestApi(
+        serving(
+          guestPoll({
+            status: 'finalized',
+            finalSlotId: 's1',
+            finalStart: '2030-12-06T19:00:00Z',
+            finalEnd: '2030-12-06T20:30:00Z',
+          }),
+        ),
+      ),
+    );
     expect(await screen.findByText(/^Book club is set for /)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Add to my calendar' }).getAttribute('href')).toBe(
       '/api/guest/polls/tok/event.ics',
