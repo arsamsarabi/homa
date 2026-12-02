@@ -45,7 +45,7 @@ export function FinalizeModal({ poll, pick, onClose }: FinalizeModalProps): JSX.
     const c = poll.candidates.find((x) => x.start === pick.start && (x.nights ?? undefined) === pick.nights);
     return c
       ? {
-          label: candidateLabel(poll, c, i18n.language, tz),
+          label: candidateLabel(poll, c, i18n.language),
           eligible: c.eligible,
           others: others([...c.free, ...c.maybe]),
         }

@@ -37,6 +37,10 @@ export function PaintBallot({ poll, busy, saving, onSave }: Props): JSX.Element 
   }, [busy, poll.id]);
   const busySet = useMemo((): Set<number> => new Set((busy ?? []).map(Date.parse)), [busy]);
 
+  const pickLevel = (l: PaintLevel): void => {
+    setLevel(l);
+    announce(t('polls.paint.levelPicked', { level: t(`polls.paint.pick.${l}`) }), { toast: false });
+  };
   const change = (next: Map<number, Level>): void => {
     setDirty(true);
     setValue(next);
@@ -60,14 +64,14 @@ export function PaintBallot({ poll, busy, saving, onSave }: Props): JSX.Element 
 
   return (
     <Stack>
-      <Text size="sm">{t(`polls.paint.hint_${def.mode}`)}</Text>
+      <Text size="sm">{t(`polls.paint.hint_${def.mode}`, { tz: def.tz })}</Text>
       <SegmentedControl
         aria-label={t('polls.paint.as')}
         value={level}
         data={LEVELS.map((l) => ({ value: l, label: t(`polls.paint.pick.${l}`) }))}
-        onChange={(v: string): void => setLevel(v as PaintLevel)}
+        onChange={(v: string): void => pickLevel(v as PaintLevel)}
       />
-      <PaintGrid def={def} value={value} level={level} onChange={change} onLevel={setLevel} busy={busySet} />
+      <PaintGrid def={def} value={value} level={level} onChange={change} onLevel={pickLevel} busy={busySet} />
       <Group justify="space-between">
         <Group gap="xs">
           <Button variant="default" onClick={restFree}>
@@ -77,7 +81,7 @@ export function PaintBallot({ poll, busy, saving, onSave }: Props): JSX.Element 
             {t('polls.paint.clearAll')}
           </Button>
         </Group>
-        <Button onClick={(): void => void save()} loading={saving}>
+        <Button onClick={(): void => void save()} loading={saving} disabled={value.size === 0}>
           {t('polls.save')}
         </Button>
       </Group>

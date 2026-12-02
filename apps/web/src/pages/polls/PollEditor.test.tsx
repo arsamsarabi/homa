@@ -291,8 +291,8 @@ describe('poll editor kinds', () => {
     const d = await newDrawer();
     kind(d, 'Window');
     expect(within(d).getByRole('button', { name: /Length/ })).toBeTruthy();
-    expect((within(d).getByLabelText(/^From\b/) as HTMLInputElement).value).toBe('07:00');
-    expect((within(d).getByLabelText(/^To\b/) as HTMLInputElement).value).toBe('23:00');
+    expect((within(d).getByRole('combobox', { name: /^From\b/ }) as HTMLInputElement).value).toBe('07:00');
+    expect((within(d).getByRole('combobox', { name: /^To\b/ }) as HTMLInputElement).value).toBe('23:00');
     fireEvent.change(within(d).getByLabelText(/^Title\b/), { target: { value: 'Dinner' } });
     fireEvent.change(within(d).getByLabelText(/^Last day\b/), { target: { value: day(60) } });
     fireEvent.click(within(d).getByRole('button', { name: 'Save draft' }));
@@ -310,6 +310,38 @@ describe('poll editor kinds', () => {
       holds: false,
       durationMinutes: 60,
     });
+  });
+
+  test('the daily hours are half-hour choices that can end at 24:00', async () => {
+    const bodies = await newEditor();
+    const d = await newDrawer();
+    kind(d, 'Window');
+    fireEvent.click(within(d).getByRole('combobox', { name: /^From\b/ }));
+    expect(within(d).getByRole('option', { name: '23:30' })).toBeTruthy();
+    expect(within(d).queryByRole('option', { name: '24:00' })).toBeNull();
+    fireEvent.click(within(d).getByRole('combobox', { name: /^To\b/ }));
+    expect(within(d).queryByRole('option', { name: '00:00' })).toBeNull();
+    fireEvent.click(within(d).getByRole('option', { name: '24:00' }));
+    fireEvent.change(within(d).getByLabelText(/^Title\b/), { target: { value: 'Dinner' } });
+    fireEvent.click(within(d).getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(bodies.length).toBe(1));
+    expect(bodies[0]).toMatchObject({ day: { from: 420, to: 1440 } });
+  });
+
+  test('a trip with no start day says so once, by the weekday chips', async () => {
+    const bodies = await newEditor();
+    const d = await newDrawer();
+    kind(d, 'Trip');
+    fireEvent.change(within(d).getByLabelText(/^Title\b/), { target: { value: 'Summer' } });
+    for (const box of within(d).getAllByRole('checkbox', { checked: true })) fireEvent.click(box);
+    fireEvent.click(within(d).getByRole('button', { name: 'Save draft' }));
+    expect(await within(d).findAllByText('Pick at least one start day.')).toHaveLength(1);
+    expect(
+      within(d)
+        .getByLabelText(/^Nights from\b/)
+        .getAttribute('aria-invalid'),
+    ).not.toBe('true');
+    expect(bodies.length).toBe(0);
   });
 
   const sentTrip: Poll = {

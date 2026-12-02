@@ -7,8 +7,6 @@ import { candidateLabel } from '@/services/polls';
 
 export type CandidateResultsProps = {
   poll: Poll | GuestPoll;
-  /** The zone window times show in (trips show their days). */
-  tz: string;
   /** The organizer picks a trip or time from here; others just see the table. */
   onPick?: (c: PollCandidate) => void;
 };
@@ -16,7 +14,7 @@ export type CandidateResultsProps = {
 const FIRST = 10;
 
 /** A trip or window poll's best trips or times, with who's free, maybe, can't or hasn't said. */
-export function CandidateResults({ poll, tz, onPick }: CandidateResultsProps): JSX.Element {
+export function CandidateResults({ poll, onPick }: CandidateResultsProps): JSX.Element {
   const { t, i18n } = useTranslation();
   const [all, setAll] = useState(false);
   const person = (id: string): PollParticipant | undefined => poll.participants.find((x) => x.id === id);
@@ -25,7 +23,7 @@ export function CandidateResults({ poll, tz, onPick }: CandidateResultsProps): J
     ids.length
       ? ids.map((id) => (person(id)?.required ? t('polls.requiredName', { name: name(id) }) : name(id))).join(', ')
       : '–';
-  const label = (c: PollCandidate): string => candidateLabel(poll, c, i18n.language, tz);
+  const label = (c: PollCandidate): string => candidateLabel(poll, c, i18n.language);
   const best = poll.candidates.find((c) => c.eligible);
   const shown = all ? poll.candidates : poll.candidates.slice(0, FIRST);
 

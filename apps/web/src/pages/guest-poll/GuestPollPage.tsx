@@ -133,8 +133,7 @@ function GuestPollDetails({
           </Anchor>
         </Stack>
       )}
-      {poll.status !== 'draft' &&
-        (painted ? <CandidateResults poll={poll} tz={tz} /> : <PollResults poll={poll} tz={tz} />)}
+      {poll.status !== 'draft' && (painted ? <CandidateResults poll={poll} /> : <PollResults poll={poll} tz={tz} />)}
       {responded && poll.guest.canRegister && (
         <Paper withBorder p="md">
           <Stack gap="sm" align="flex-start">

@@ -147,7 +147,6 @@ function PollDetails({ poll }: { poll: Poll }): JSX.Element {
         (painted ? (
           <CandidateResults
             poll={poll}
-            tz={tz}
             onPick={
               canPick
                 ? (c: PollCandidate): void => setPicking({ start: c.start, nights: c.nights ?? undefined })

@@ -1128,6 +1128,8 @@
       "cannot": "can't",
       "unknown": "not set",
       "busyCell": "Busy in your calendar",
+      "busyLegend": "Dotted: busy in your calendar",
+      "levelPicked": "Painting as {{level}}",
       "as": "Paint as",
       "pick": {
         "free": "Free",
@@ -1138,7 +1140,7 @@
       "restFree": "Mark the rest free",
       "clearAll": "Clear all",
       "hint_trip": "Pick a level, then click or drag over the days.",
-      "hint_window": "Pick a level, then click or drag over the half hours. Times are in the poll’s zone."
+      "hint_window": "Pick a level, then click or drag over the half hours. Times are in {{tz}}."
     },
     "nightsRange": "{{from}}–{{to}} nights",
     "draftNotePainted": "Send it and people paint when they're free.",

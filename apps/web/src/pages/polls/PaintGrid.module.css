@@ -53,9 +53,10 @@
   block-size: 2.25rem;
 }
 
+/* A shadow, not an outline, so the dotted busy outline stays; the clear outline still shows in forced colours. */
 .cell:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: 1px;
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
 }
 
 /* Levels differ by pattern as well as colour: solid, hatched, crossed. */

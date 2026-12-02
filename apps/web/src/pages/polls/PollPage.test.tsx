@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { Poll } from '@/schemas';
+import { useAnnouncer } from '@/stores';
 import { json, renderApp, signedInWith } from '@/testing/renderApp';
 
 const user = signedInWith({ homeTz: 'Europe/London', secondaryCalendar: 'none' });
@@ -253,6 +254,44 @@ describe('trip poll page', () => {
       { at: day(4), level: 'free' },
       { at: day(5), level: 'free' },
     ]);
+  });
+
+  test('clearing everything disables Save, and a level key says which level is picked', async () => {
+    renderApp('/polls/p1', async (url, req) => {
+      if (url.pathname === '/api/polls/p1/prefill') return json({ cannot: [], cells: [] });
+      if (url.pathname === '/api/polls/p1') return json(trip);
+      return user(url, req);
+    });
+    const save = (await screen.findByRole('button', { name: 'Save my answer' })) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    const first = await screen.findByRole('gridcell', { name: 'Fri 1 Aug: not set' });
+    fireEvent.click(first);
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    await waitFor(() => expect(save.disabled).toBe(true));
+    fireEvent.keyDown(first, { key: '2' });
+    expect(useAnnouncer.getState()).toMatchObject({ message: 'Painting as Maybe', toast: false });
+  });
+
+  test('a window poll names its zone in the hint and reads results in it', async () => {
+    const window: Poll = {
+      ...trip,
+      mode: 'window',
+      durationMinutes: 60,
+      tz: 'America/New_York',
+      window: { from: '2031-08-01', to: '2031-08-02' },
+      trip: null,
+      day: { from: 9 * 60, to: 11 * 60 },
+      marks: [],
+      candidates: [candidate(1, { start: '2031-08-01T13:00:00Z', end: '2031-08-01T14:00:00Z', nights: null })],
+    };
+    renderApp('/polls/p1', async (url, req) => {
+      if (url.pathname === '/api/polls/p1/prefill') return json({ cannot: [], cells: [] });
+      if (url.pathname === '/api/polls/p1') return json(window);
+      return user(url, req);
+    });
+    expect(await screen.findByText(/Times are in America\/New_York/)).toBeTruthy();
+    expect(await screen.findByText(/Recommended: Fri, Aug 1, 0?9:00/)).toBeTruthy();
   });
 
   test('your saved marks show on load, not the prefill', async () => {

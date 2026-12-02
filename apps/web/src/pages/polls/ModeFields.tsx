@@ -1,4 +1,4 @@
-import { Chip, Group, NumberInput, Stack, Switch, Text, TextInput } from '@mantine/core';
+import { Chip, Group, NumberInput, Select, Stack, Switch, Text, TextInput } from '@mantine/core';
 import type { ChangeEvent, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCalendarLocale } from '@/hooks/locale';
@@ -16,6 +16,12 @@ export type ModeValue = {
   dayTo: string;
 };
 
+/** "00:00" to "24:00" in half hours. */
+const HALF_HOURS = Array.from(
+  { length: 49 },
+  (_, i): string => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`,
+);
+
 export const ALL_DAYS = 127;
 export const TRIP_DAYS = 92;
 export const WINDOW_DAYS = 31;
@@ -26,7 +32,7 @@ export type ModeFieldsProps = {
   onChange: (patch: Partial<ModeValue>) => void;
   disabled: boolean;
   /** Where each date or hours problem shows, by field. */
-  errors: Partial<Record<'window' | 'nights' | 'hours', string>>;
+  errors: Partial<Record<'window' | 'nights' | 'startDays' | 'hours', string>>;
 };
 
 /** The days, and for a trip the nights and start days, for a window the daily hours. */
@@ -43,14 +49,17 @@ export function ModeFields({ mode, value, onChange, disabled, errors }: ModeFiel
   });
   const chosen = weekdays.filter((d) => value.startDays & (1 << d.bit)).map((d) => String(d.bit));
   const hours = (key: 'dayFrom' | 'dayTo', label: string): JSX.Element => (
-    <TextInput
-      type="time"
-      step={1800}
+    <Select
       label={label}
+      data={key === 'dayFrom' ? HALF_HOURS.slice(0, -1) : HALF_HOURS.slice(1)}
       value={value[key]}
       disabled={disabled}
       required
-      onChange={(e: ChangeEvent<HTMLInputElement>): void => onChange({ [key]: e.currentTarget.value })}
+      allowDeselect={false}
+      comboboxProps={{ withinPortal: false }}
+      onChange={(v: string | null): void => {
+        if (v) onChange({ [key]: v });
+      }}
       style={{ flex: 1 }}
     />
   );
@@ -119,9 +128,9 @@ export function ModeFields({ mode, value, onChange, disabled, errors }: ModeFiel
                 ))}
               </Group>
             </Chip.Group>
-            {errors.nights === undefined && value.startDays === 0 && (
-              <Text size="xs" c="red">
-                {t('polls.mode.noStartDay')}
+            {errors.startDays && (
+              <Text size="xs" c="red" role="alert">
+                {errors.startDays}
               </Text>
             )}
           </Stack>

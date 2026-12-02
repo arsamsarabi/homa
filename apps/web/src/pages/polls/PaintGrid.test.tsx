@@ -120,4 +120,33 @@ describe('PaintGrid', () => {
     ).toBeTruthy();
     expect(screen.getByRole('gridcell', { name: 'Fri 1 Aug: not set', description: '' })).toBeTruthy();
   });
+
+  test('busy cells are explained by a visible legend', () => {
+    show(trip, { busy: new Set([AUG1 + DAY]) });
+    expect(screen.getByText('Dotted: busy in your calendar')).toBeTruthy();
+  });
+
+  test('no legend when nothing is busy', () => {
+    show(trip);
+    expect(screen.queryByText('Dotted: busy in your calendar')).toBeNull();
+  });
+
+  test('arrow down steps over the hours a spring-forward day skips', () => {
+    // London clocks jump 01:00 to 02:00 on Sun 30 Mar 2031, so that day has no 01:00 or 01:30.
+    show({
+      mode: 'window',
+      from: '2031-03-29',
+      to: '2031-03-31',
+      tz: 'Europe/London',
+      dayFrom: 0,
+      dayTo: 3 * 60,
+      durationMinutes: 60,
+    });
+    const half = cell('Sun 30 Mar 00:30: not set');
+    half.focus();
+    fireEvent.keyDown(half, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(cell('Sun 30 Mar 02:00: not set'));
+    fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(half);
+  });
 });

@@ -93,7 +93,14 @@ export function PaintGrid({ def, value, level, onChange, onLevel, busy, readOnly
     const x = (key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0) * (i18n.dir() === 'rtl' ? -1 : 1);
     const y = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
     const days = def.mode === 'trip' ? x + 7 * y : x;
-    const next = at.get(pos(c.day.getTime() + days * DAY, def.mode === 'trip' ? 0 : c.slot + y));
+    let next: PaintCell | undefined;
+    if (def.mode === 'trip') next = at.get(pos(c.day.getTime() + days * DAY, 0));
+    else if (y === 0) next = at.get(pos(c.day.getTime() + x * DAY, c.slot));
+    else {
+      // A spring-forward day has no rows for the skipped hour: keep stepping to the next that exists.
+      const rows = (def.dayTo - def.dayFrom) / 30;
+      for (let r = c.slot + y; !next && r >= 0 && r < rows; r += y) next = at.get(pos(c.day.getTime(), r));
+    }
     if (!next) return;
     keyed.current = true;
     setFocus(next.at);
@@ -267,6 +274,11 @@ export function PaintGrid({ def, value, level, onChange, onLevel, busy, readOnly
             </tbody>
           </table>
         </>
+      )}
+      {busy && busy.size > 0 && (
+        <Text size="xs" c="dimmed">
+          {t('polls.paint.busyLegend')}
+        </Text>
       )}
     </div>
   );

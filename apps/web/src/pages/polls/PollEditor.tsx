@@ -30,7 +30,7 @@ import { travelDuration } from '@/services/event-form';
 import { slotLabel } from '@/services/polls';
 import { instantOf, wallOf } from '@/services/zones';
 import { useAnnouncer } from '@/stores';
-import { ALL_DAYS, ModeFields, type ModeValue, TRIP_DAYS, WINDOW_DAYS } from './ModeFields';
+import { ALL_DAYS, ModeFields, type ModeFieldsProps, type ModeValue, TRIP_DAYS, WINDOW_DAYS } from './ModeFields';
 import { ShareLinkSection } from './PollLinks';
 import { type Chosen, chosenFrom, PollPeople, toPerson } from './PollPeople';
 import { SlotGrid } from './SlotGrid';
@@ -69,7 +69,7 @@ export type PollEditorProps = {
   onSaved: (id: string) => void;
 };
 
-type ModeProblems = Partial<Record<'window' | 'nights' | 'hours', string>>;
+type ModeProblems = ModeFieldsProps['errors'];
 
 /** What is wrong with the days, nights or hours, by field; empty when the server will take them. */
 function modeProblems(t: TFunction, mode: PollMode, v: ModeValue, length: number): ModeProblems {
@@ -81,7 +81,7 @@ function modeProblems(t: TFunction, mode: PollMode, v: ModeValue, length: number
   else if (span > (mode === 'trip' ? TRIP_DAYS : WINDOW_DAYS)) out.window = text(`tooLong_${mode}`);
   if (mode === 'trip') {
     if (Number(v.maxNights) < Number(v.minNights)) out.nights = text('nightsOrder');
-    else if (v.startDays === 0) out.nights = text('noStartDay');
+    else if (v.startDays === 0) out.startDays = text('noStartDay');
   } else if (minutes(v.dayTo) - minutes(v.dayFrom) < length) out.hours = text('hoursShort');
   return out;
 }
@@ -105,7 +105,7 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
   const [quorum, setQuorum] = useState<number | string>('');
   const [mode, setMode] = useState<PollMode>('slots');
   const [mv, setMv] = useState<ModeValue>(() => modeValue(undefined, tz));
-  const [modeErrors, setModeErrors] = useState<Partial<Record<'window' | 'nights' | 'hours', string>>>({});
+  const [modeErrors, setModeErrors] = useState<ModeProblems>({});
   const guard = useConfirmClose(() => {
     setError(undefined);
     onClose();

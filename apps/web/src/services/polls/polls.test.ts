@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
-import type { Poll } from '@/schemas';
+import type { Poll, PollCandidate } from '@/schemas';
 import {
   busyCells,
+  candidateLabel,
   cannot,
   dragRun,
   drop,
@@ -165,4 +166,19 @@ test('a finalized trip reads in UTC wherever you are; other polls read in your z
   expect(finalLabel(window, 'en', 'Europe/London')).toBe(
     slotLabel(window.finalStart, window.finalEnd, 'en', 'Europe/London'),
   );
+});
+
+test('window times read in the poll’s zone, not the viewer’s', () => {
+  const window = {
+    mode: 'window',
+    tz: 'Europe/London',
+    finalStart: '2031-08-01T17:00:00Z',
+    finalEnd: '2031-08-01T19:00:00Z',
+  } as const;
+  expect(finalLabel(window, 'en', 'America/Los_Angeles')).toBe(
+    slotLabel(window.finalStart, window.finalEnd, 'en', 'Europe/London'),
+  );
+  const win = { mode: 'window', tz: 'Europe/London' } as Poll;
+  const c = { start: window.finalStart, end: window.finalEnd, nights: null } as PollCandidate;
+  expect(candidateLabel(win, c, 'en')).toBe(slotLabel(c.start, c.end, 'en', 'Europe/London'));
 });

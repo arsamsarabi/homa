@@ -55,23 +55,23 @@ export function marksOf(def: PaintDef, levels: string): Map<number, Level> {
 }
 
 /** A trip candidate by its days in the poll's zone, or a window candidate as a time in `tz`. */
-export function candidateLabel(poll: Poll | GuestPoll, c: PollCandidate, lang: string, tz: string): string {
+export function candidateLabel(poll: Poll | GuestPoll, c: PollCandidate, lang: string): string {
   return poll.mode === 'trip'
     ? tripLabel(c.start, c.end, c.nights ?? 0, calendarLocale(lang).locale, poll.tz)
-    : slotLabel(c.start, c.end, lang, tz);
+    : slotLabel(c.start, c.end, lang, poll.tz);
 }
 
 /**
  * The time a poll was set for, or null. Trips are all-day UTC midnights (end exclusive), so they read in
- * UTC; windows and slot polls read in `tz`.
+ * UTC; windows read in the poll's zone, slot polls in `tz`.
  */
 export function finalLabel(
-  p: { mode: PollMode; finalStart: string | null; finalEnd: string | null },
+  p: { mode: PollMode; tz?: string; finalStart: string | null; finalEnd: string | null },
   lang: string,
   tz: string,
 ): string | null {
   if (!p.finalStart || !p.finalEnd) return null;
-  if (p.mode !== 'trip') return slotLabel(p.finalStart, p.finalEnd, lang, tz);
+  if (p.mode !== 'trip') return slotLabel(p.finalStart, p.finalEnd, lang, p.mode === 'window' ? (p.tz ?? tz) : tz);
   const nights = Math.round((Date.parse(p.finalEnd) - Date.parse(p.finalStart)) / DAY) - 1;
   return tripLabel(p.finalStart, p.finalEnd, nights, calendarLocale(lang).locale, 'UTC');
 }
