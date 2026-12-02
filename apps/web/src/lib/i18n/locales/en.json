@@ -885,7 +885,7 @@
       "empty": "Nobody follows you yet.",
       "loadFailed": "Couldn't load followers",
       "since": "Since {{date}}",
-      "removeLabel": "Remove {{name}}",
+      "removeLabel": "Remove {{name}} as a follower",
       "confirmTitle": "Remove {{name}} as a follower?",
       "confirmBody": "They stop following you, and their feed link stops working. They can follow you again unless you set their level to None."
     }

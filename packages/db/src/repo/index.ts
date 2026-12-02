@@ -98,6 +98,7 @@ export {
   findFollowByFeedHash,
   followeeIds,
   insertFollow,
+  isBanned,
   listFollowers,
   listFollows,
   setFeedTokenHash,

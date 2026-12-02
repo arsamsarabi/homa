@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createHash } from 'node:crypto';
 import { schema } from '@homa/db';
 import { eq } from 'drizzle-orm';
+import { feedIcs, feedsChanged, hashFeedToken } from '@/follows/feed';
 import { createApp } from '@/http';
 import type { NotifySettings } from '@/reminders';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
@@ -177,5 +178,56 @@ describe.skipIf(!testDatabaseUrl)('follow feeds (7g)', () => {
     expect(statuses[60]).toBe(429);
     // The link's own budget is spent too, whichever address asks.
     expect((await fetchFeed(token, '10.9.9.10')).status).toBe(429);
+  });
+
+  test('a feed built before a revocation is not cached as current', async () => {
+    const token = await feedToken();
+    // Revoke between the build and the store, as a concurrent request would.
+    await feedIcs(t.db, hashFeedToken(token), new Date(), async () => {
+      await call('DELETE', `/followers/${bobId}`, ada);
+      feedsChanged();
+    });
+    expect((await fetchFeed(token)).status).toBe(404);
+  });
+
+  test('banned followers and followees get a 404 feed; banned people cannot be followed', async () => {
+    const token = await feedToken();
+    expect((await fetchFeed(token)).status).toBe(200);
+    try {
+      await t.db.update(schema.users).set({ banned: true }).where(eq(schema.users.id, adaId));
+      feedsChanged();
+      expect((await fetchFeed(token)).status).toBe(404);
+      expect((await call('PUT', `/follows/${adaId}`, bob)).status).toBe(404);
+      await t.db.update(schema.users).set({ banned: false }).where(eq(schema.users.id, adaId));
+      await t.db.update(schema.users).set({ banned: true }).where(eq(schema.users.id, bobId));
+      feedsChanged();
+      expect((await fetchFeed(token)).status).toBe(404);
+    } finally {
+      await t.db.update(schema.users).set({ banned: false });
+      feedsChanged();
+    }
+    expect((await fetchFeed(token)).status).toBe(200);
+  });
+
+  test('UIDs: plain events keep theirs when moved; recurring ones get one per occurrence', async () => {
+    const plain = await event('Moves', 3);
+    const series = await event('Daily', 4, { rrule: 'FREQ=DAILY;COUNT=2' });
+    try {
+      await call('PUT', `/person-grants/${bobId}`, ada, { level: 'read' });
+      const token = await feedToken();
+      const uids = (ics: string): string[] => [...ics.matchAll(/UID:(\S+)/g)].map((m) => m[1] ?? '');
+      const first = uids(await (await fetchFeed(token)).text());
+      expect(first).toContain(`${plain.body.id}@homa`);
+      expect(first.filter((u) => u.startsWith(`${series.body.id}-`))).toHaveLength(2);
+      await call('PATCH', `/events/${plain.body.id}`, ada, {
+        start: at(6),
+        end: new Date(Date.parse(at(6)) + 3_600_000).toISOString(),
+      });
+      feedsChanged();
+      expect(uids(await (await fetchFeed(token)).text())).toContain(`${plain.body.id}@homa`);
+    } finally {
+      await call('DELETE', `/events/${plain.body.id}`, ada);
+      await call('DELETE', `/events/${series.body.id}`, ada);
+    }
   });
 });

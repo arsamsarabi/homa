@@ -71,7 +71,8 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 ## 8. Who follows you, and revocation (Bob)
 
 - [ ] Settings → Sharing → **Who follows you** lists Ada with her level and "Since" date. With no followers it says **Nobody follows you yet.**
-- [ ] **Remove Ada** opens **Remove Ada as a follower?** and does nothing until you confirm. **Cancel** keeps her.
+- [ ] **Remove Ada as a follower** opens **Remove Ada as a follower?** and does nothing until you confirm. **Cancel** keeps her.
+- [ ] A banned follower's or banned person's feed link answers 404, and you can't follow a banned person.
 - [ ] After removing, Ada's feed link answers 404, and Bob's row disappears from her Calendars filter after a reload.
 - [ ] Ada can follow Bob again if she still has access. With her level at **None** following Bob gives "nothing shared".
 - [ ] Revocation also holds when: Ada unfollows, Ada makes a new link, or Ada's account is deleted (old link answers 404).

@@ -50,8 +50,8 @@ Arsam chose 1 to 4 on 2026-12-02. The rest are calls made without him; any can b
   - It returns an iCalendar with `X-WR-CALNAME` "{name} (Homa)" and a `REFRESH-INTERVAL` of one hour.
   - It works out the follower's access live on every fetch.
   - An unknown or revoked token gets a 404.
-  - It is rate-limited per token and per IP, with the same limiter as sign-in.
-- **Revocation**: the link dies when the follower unfollows, makes a new link, or deletes their account; or when the followee removes them as a follower or deletes their account.
+  - It is rate-limited per token and per IP, with the poll-guest fixed-window limiter: 60 a minute per IP and per link.
+- **Revocation**: the link dies when the follower unfollows, makes a new link, or deletes their account; or when the followee removes them as a follower or deletes their account; or when either person is banned.
 - The response has `Cache-Control: private, max-age=300`, and the expanded result is cached for 5 minutes per token, so polling apps don't recompute it.
 
 ## Who follows you
@@ -88,7 +88,6 @@ Where the built UI differs from the text above:
 
 - **Follow lives in Settings → People** under **Follow someone**, and on the **Shared by {name}** cards in Settings → Calendars. There is no person card to put a button on.
 - **The "sidebar" is the Calendars filter** (the toolbar's **Calendars** button). The **People** group, toggles, **Get feed link** and **Unfollow** are there.
-- **"Busy" uses the instance default language**, not the follower's: a feed fetch has no signed-in user, so the title can't follow the follower's language.
 - **Settings → Sharing also holds the sharing default** (the preset), moved from General so all sharing controls sit in one tab. Setup still asks for it on its own step.
 
 ## Delivery

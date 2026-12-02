@@ -14,6 +14,7 @@ export async function follow(db: Db, userId: string, personId: string): Promise<
   if (personId === userId) throw new ValidationError("You can't follow yourself");
   const visible = await accessibleCalendars(db, userId);
   if (!visible.some((c) => c.owner.id === personId)) throw new NotFoundError();
+  if (await repo.isBanned(db, personId)) throw new NotFoundError();
   await repo.insertFollow(db, userId, personId);
   const [row] = await repo.listFollows(db, userId, personId);
   if (!row) throw new NotFoundError();

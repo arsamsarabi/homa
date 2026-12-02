@@ -1,5 +1,6 @@
 // Who follows whom (7g). Access to follow is checked in the service with the access resolver.
 import { and, asc, eq, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { Executor } from '../client';
 import { users } from '../schema/auth';
 import { follows } from '../schema/follows';
@@ -66,15 +67,23 @@ export async function setFeedTokenHash(
   return rows.length > 0;
 }
 
-/** The follow a feed token hash belongs to, with the followed person's name. */
+/** The follow a feed token hash belongs to, with the followed person's name; none when either person is banned. */
 export async function findFollowByFeedHash(
   db: Executor,
   hash: string,
 ): Promise<{ followerId: string; followee: { id: string; name: string } } | undefined> {
+  const follower = alias(users, 'follower');
   const [row] = await db
     .select({ followerId: follows.followerId, followee: { id: users.id, name: users.name } })
     .from(follows)
     .innerJoin(users, eq(users.id, follows.followeeId))
-    .where(eq(follows.feedTokenHash, hash));
+    .innerJoin(follower, eq(follower.id, follows.followerId))
+    .where(and(eq(follows.feedTokenHash, hash), eq(users.banned, false), eq(follower.banned, false)));
   return row;
+}
+
+/** Whether the user is banned (a missing user counts as banned). */
+export async function isBanned(db: Executor, userId: string): Promise<boolean> {
+  const [row] = await db.select({ banned: users.banned }).from(users).where(eq(users.id, userId));
+  return row?.banned !== false;
 }

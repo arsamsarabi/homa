@@ -86,7 +86,7 @@ test('follow a person and read their feed until they remove you @smoke', async (
   await bobPage.goto('/settings?tab=sharing');
   await toastsGone(bobPage);
   const followers = bobPage.getByRole('list', { name: 'Who follows you' });
-  await followers.getByRole('button', { name: `Remove ${adaName}` }).click();
+  await followers.getByRole('button', { name: `Remove ${adaName} as a follower` }).click();
   await bobPage
     .getByRole('dialog', { name: `Remove ${adaName} as a follower?` })
     .getByRole('button', { name: 'Remove', exact: true })

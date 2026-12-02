@@ -92,7 +92,7 @@ describe('sharing settings', () => {
     expect(within(list).getByText('Free/busy')).toBeTruthy();
     expect(within(list).getByText(/^Since /)).toBeTruthy();
 
-    fireEvent.click(within(list).getByRole('button', { name: 'Remove Bob' }));
+    fireEvent.click(within(list).getByRole('button', { name: 'Remove Bob as a follower' }));
     const dialog = await screen.findByRole('dialog', { name: 'Remove Bob as a follower?' });
     expect(calls).toHaveLength(0);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));

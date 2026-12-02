@@ -35,10 +35,16 @@ export function feedsChanged(): void {
  * The feed behind a token hash, as an iCalendar body; unknown hashes are a NotFoundError. Ignores
  * the follower's hidden-calendar prefs: hiding is about Homa's views, the feed is the whole follow.
  */
-export async function feedIcs(db: Db, hash: string, now = new Date()): Promise<string> {
+export async function feedIcs(
+  db: Db,
+  hash: string,
+  now = new Date(),
+  beforeStore?: () => Promise<void> | void, // test hook: runs between building and caching
+): Promise<string> {
   const hit = cache.get(hash);
   if (hit && hit.version === version && hit.until > now.getTime()) return hit.ics;
 
+  const built = version; // a change during the build must not cache this (older) feed as current
   const follow = await repo.findFollowByFeedHash(db, hash);
   if (!follow) throw new NotFoundError();
   const { followerId, followee } = follow;
@@ -53,7 +59,7 @@ export async function feedIcs(db: Db, hash: string, now = new Date()): Promise<s
   const events = occurrences.map((o): FeedEvent => {
     const busy = o.access === 'freebusy';
     return {
-      uid: `${o.event.id}-${o.recurrenceId.getTime()}@homa`,
+      uid: o.event.rrule ? `${o.event.id}-${o.recurrenceId.getTime()}@homa` : `${o.event.id}@homa`,
       summary: busy ? BUSY[language] : o.summary,
       location: busy ? null : o.location,
       start: o.start,
@@ -64,8 +70,10 @@ export async function feedIcs(db: Db, hash: string, now = new Date()): Promise<s
   });
   const ics = serializeFeed(`${followee.name} (Homa)`, events, now);
 
+  await beforeStore?.();
+  if (built !== version) return ics;
   if (cache.size >= MAX_CACHED)
     for (const [k, v] of cache) if (v.version !== version || v.until <= now.getTime()) cache.delete(k);
-  if (cache.size < MAX_CACHED) cache.set(hash, { version, until: now.getTime() + CACHE_MS, ics });
+  if (cache.size < MAX_CACHED) cache.set(hash, { version: built, until: now.getTime() + CACHE_MS, ics });
   return ics;
 }
