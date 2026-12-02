@@ -21,6 +21,7 @@ const task = (title: string, extra: Partial<Task> = {}): Task => ({
   tz: TZ,
   rrule: null,
   reminders: [],
+  estimateMinutes: null,
   block: null,
   completedAt: null,
   createdAt: '2026-11-01T00:00:00Z',
@@ -184,10 +185,39 @@ describe('tasks page', () => {
           dueDate: TODAY,
           dueTime: '17:30',
           rrule: 'FREQ=WEEKLY',
+          estimateMinutes: null,
           reminders: [],
         },
       }),
     );
+  });
+
+  test('a task row shows its estimate, and the drawer sets and clears it', async () => {
+    const { api, sent } = fakeTasks([task('Mow', { dueDate: TODAY, estimateMinutes: 45 })]);
+    renderApp('/tasks', api);
+    const row = await screen.findByRole('button', { name: /Mow/ });
+    expect(within(row).getByText('Estimate 45 minutes')).toBeTruthy();
+    expect(within(row).getByText('~45 min')).toBeTruthy();
+    fireEvent.click(row);
+    const drawer = await screen.findByRole('dialog', { name: 'Edit task' });
+    fireEvent.click(within(drawer).getByRole('button', { name: /Estimate/ }));
+    fireEvent.click(await within(drawer).findByRole('button', { name: '1 hr 30 min' }));
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent[0]?.body).toMatchObject({ estimateMinutes: 90 }));
+  });
+
+  test('the estimate can be cleared and has a range', async () => {
+    const { api, sent } = fakeTasks([task('Mow', { estimateMinutes: 45 })]);
+    renderApp('/tasks?list=inbox', api);
+    fireEvent.click(await screen.findByRole('button', { name: /Mow/ }));
+    const drawer = await screen.findByRole('dialog', { name: 'Edit task' });
+    fireEvent.click(within(drawer).getByRole('button', { name: /Estimate/ }));
+    fireEvent.change(await within(drawer).findByLabelText('Amount'), { target: { value: '5' } });
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Set estimate' }));
+    expect(await within(drawer).findByText('An estimate can be 15 minutes to 4 hours.')).toBeTruthy();
+    fireEvent.click(within(drawer).getByRole('button', { name: 'No estimate' }));
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent[0]?.body).toMatchObject({ estimateMinutes: null }));
   });
 
   test('the drawer sets reminders and blocks time on the calendar', async () => {

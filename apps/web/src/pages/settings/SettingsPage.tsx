@@ -7,6 +7,7 @@ import { useSettingsDraft } from '@/hooks/settings';
 import { CalendarsTab } from '@/pages/settings/calendars';
 import { ImportExportSection, TodoistImportSection } from '@/pages/settings/import-export';
 import { ChannelsSection, NotificationsSection } from '@/pages/settings/notifications';
+import { PlanningFields } from '@/pages/settings/PlanningFields';
 import { PeopleSection } from '@/pages/settings/people';
 import { SecuritySection } from '@/pages/settings/security';
 import { SharingTab } from '@/pages/settings/sharing';
@@ -52,8 +53,13 @@ export function SettingsPage(): JSX.Element {
                 </Alert>
               )}
               <SettingsFields value={draft.value} browserTz={browserTimeZone()} onChange={draft.change} hideSharing />
+              <PlanningFields value={draft.value} onChange={draft.change} />
               <Group>
-                <Button onClick={save} loading={draft.busy} disabled={draft.busy}>
+                <Button
+                  onClick={save}
+                  loading={draft.busy}
+                  disabled={draft.busy || draft.value.planningHours.from >= draft.value.planningHours.to}
+                >
                   {t('settings.save')}
                 </Button>
               </Group>

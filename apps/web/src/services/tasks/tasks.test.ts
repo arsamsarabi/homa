@@ -16,6 +16,7 @@ const task = (id: string, extra: Partial<Task> = {}): Task => ({
   tz: 'Europe/London',
   rrule: null,
   reminders: [],
+  estimateMinutes: null,
   block: null,
   completedAt: null,
   createdAt: '2026-11-01T00:00:00Z',

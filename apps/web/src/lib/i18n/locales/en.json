@@ -209,6 +209,16 @@
       "sharing": "Sharing",
       "security": "Security",
       "data": "Import and export"
+    },
+    "planning": {
+      "title": "Planning",
+      "hoursHint": "The hours and days the planner may put tasks in.",
+      "from": "Plan between",
+      "to": "and",
+      "order": "Start must be before the end.",
+      "reset": "Reset to default",
+      "suggestUndated": "Suggest tasks without a due date when planning",
+      "suggestUndatedHint": "Off: the planner only places tasks that have a due date."
     }
   },
   "occasions": {
@@ -739,7 +749,14 @@
     "blocked": "Blocked {{when}}",
     "noCalendars": "You need a calendar you can edit to block time.",
     "atDue": "At due time",
-    "dayTime": "{{day}}, {{time}}"
+    "dayTime": "{{day}}, {{time}}",
+    "estimate": "Estimate",
+    "estimateHint": "How long it takes. Used when planning.",
+    "noEstimate": "No estimate",
+    "estimateRange": "An estimate can be 15 minutes to 4 hours.",
+    "estimateSet": "Set estimate",
+    "estimateShort": "~{{time}}",
+    "estimateLabel": "Estimate {{time}}"
   },
   "todoist": {
     "title": "Import from Todoist",

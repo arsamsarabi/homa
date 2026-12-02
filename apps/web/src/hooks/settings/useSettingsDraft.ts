@@ -1,6 +1,6 @@
 // Editing settings in a form: a local copy of the saved settings, and saving it.
 import { useState } from 'react';
-import type { Settings } from '@/schemas';
+import { DEFAULT_PLANNING_HOURS, type Settings } from '@/schemas';
 import { useSettings } from './useSettings';
 import { useUpdateSettings } from './useUpdateSettings';
 
@@ -19,6 +19,8 @@ const DEFAULTS: Settings = {
   weekStart: null,
   sharingPreset: 'private',
   showShortcutHints: true,
+  planningHours: DEFAULT_PLANNING_HOURS,
+  planSuggestUndated: true,
 };
 
 export function useSettingsDraft(): SettingsDraft {

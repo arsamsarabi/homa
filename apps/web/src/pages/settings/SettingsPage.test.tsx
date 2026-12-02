@@ -36,6 +36,47 @@ describe('settings page', () => {
   });
 });
 
+describe('settings page: planning', () => {
+  test('hours, days and the suggestion switch save; reset restores the default', async () => {
+    const sent: Record<string, unknown>[] = [];
+    const user = signedInWith(saved);
+    renderApp('/settings', async (url, req) => {
+      if (url.pathname === '/api/settings' && req.method === 'PATCH') {
+        const body = await req.json();
+        sent.push(body);
+        return json({ ...saved, ...body });
+      }
+      return user(url, req);
+    });
+    const from = (await screen.findByRole('combobox', { name: 'Plan between' })) as HTMLSelectElement;
+    expect(from.value).toBe('540');
+    fireEvent.change(from, { target: { value: '480' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'and' }), { target: { value: '1020' } });
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Planning' })).getByRole('checkbox', { name: 'Saturday' }),
+    );
+    // The label sits in a div that happy-dom doesn't associate, so go through the label text.
+    fireEvent.click(screen.getByText('Suggest tasks without a due date when planning'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(sent[0]).toEqual({
+        planningHours: { from: 480, to: 1020, days: 126 },
+        planSuggestUndated: false,
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent[1]).toEqual({ planningHours: { from: 540, to: 1080, days: 62 } }));
+  });
+
+  test('a start after the end blocks saving', async () => {
+    renderApp('/settings', signedInWith(saved));
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Plan between' }), { target: { value: '1110' } });
+    expect(screen.getByText('Start must be before the end.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
 describe('settings page: reminders', () => {
   test('the default reminder saves, and push says when this browser can’t', async () => {
     const sent: unknown[] = [];

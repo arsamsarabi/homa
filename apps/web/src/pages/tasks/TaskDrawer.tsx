@@ -23,6 +23,7 @@ import { isSubDaily, REPEAT_UNITS, weekdayOf } from '@/services/repeat';
 const TASK_UNITS = REPEAT_UNITS.filter((u) => !isSubDaily(u));
 
 import { useAnnouncer } from '@/stores';
+import { EstimatePicker } from './EstimatePicker';
 import { useTasksPageModel } from './model';
 import { TaskBlock } from './TaskBlock';
 
@@ -49,6 +50,7 @@ function TaskForm({
   const [reminders, setReminders] = useState<number[]>(task.reminders);
   const [subtask, setSubtask] = useState('');
   const subtasks = task.parentId ? [] : m.subtasksOf(task.id);
+  const [estimate, setEstimate] = useState<number | null>(task.estimateMinutes);
   const [rrule, setRrule] = useState<string | null>(task.rrule);
   // Inline Alert owns failure feedback; do not also toast.
   const fail = (err: Error): void => setError(err.message);
@@ -67,6 +69,7 @@ function TaskForm({
         tags,
         dueDate: dueDate || null,
         dueTime: dueDate && time ? time : null,
+        estimateMinutes: estimate,
         rrule: dueDate ? rrule : null,
         reminders: dueDate ? reminders : [],
       },
@@ -174,6 +177,13 @@ function TaskForm({
             atStartLabel={t('tasks.atDue')}
             disabled={!dueDate}
             description={dueDate ? t('tasks.reminderHint') : t('tasks.reminderNeedsDate')}
+          />
+          <EstimatePicker
+            value={estimate}
+            onChange={(v: number | null): void => {
+              onDirty();
+              setEstimate(v);
+            }}
           />
           <NativeSelect
             name="priority"

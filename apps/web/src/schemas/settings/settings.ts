@@ -7,6 +7,9 @@ export type SecondaryCalendar = (typeof SECONDARY_CALENDARS)[number];
 /** Monday–Friday when the user has not chosen work-week days. */
 export const DEFAULT_WORK_WEEK_DAYS = [1, 2, 3, 4, 5] as const;
 
+/** 09:00 to 18:00, Monday to Friday. */
+export const DEFAULT_PLANNING_HOURS = { from: 540, to: 1080, days: 62 } as const;
+
 export const SHARING_PRESETS = ['private', 'freebusy', 'read'] as const;
 export type SharingPreset = (typeof SHARING_PRESETS)[number];
 
@@ -27,5 +30,15 @@ export const SettingsSchema = z.object({
   sharingPreset: z.enum(SHARING_PRESETS).default('private'),
   /** Key caps beside buttons; absent shows them. */
   showShortcutHints: z.boolean().default(true),
+  /** The hours the planner may use: minutes from midnight (from < to, up to 1440) and a Sunday-first weekday bitmask. */
+  planningHours: z
+    .object({
+      from: z.number().int().min(0).max(1425),
+      to: z.number().int().min(15).max(1440),
+      days: z.number().int().min(1).max(127),
+    })
+    .default(DEFAULT_PLANNING_HOURS),
+  /** Offer tasks without a due date when planning. */
+  planSuggestUndated: z.boolean().default(true),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
