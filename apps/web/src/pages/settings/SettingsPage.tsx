@@ -9,6 +9,7 @@ import { ImportExportSection, TodoistImportSection } from '@/pages/settings/impo
 import { ChannelsSection, NotificationsSection } from '@/pages/settings/notifications';
 import { PeopleSection } from '@/pages/settings/people';
 import { SecuritySection } from '@/pages/settings/security';
+import { SharingTab } from '@/pages/settings/sharing';
 import { SETTINGS_TABS, type SettingsTab } from '@/schemas';
 import { browserTimeZone } from '@/services/zones';
 import { useAnnouncer } from '@/stores';
@@ -50,7 +51,7 @@ export function SettingsPage(): JSX.Element {
                   {t('settings.saveFailed', { message: draft.error })}
                 </Alert>
               )}
-              <SettingsFields value={draft.value} browserTz={browserTimeZone()} onChange={draft.change} />
+              <SettingsFields value={draft.value} browserTz={browserTimeZone()} onChange={draft.change} hideSharing />
               <Group>
                 <Button onClick={save} loading={draft.busy} disabled={draft.busy}>
                   {t('settings.save')}
@@ -72,6 +73,11 @@ export function SettingsPage(): JSX.Element {
           <Tabs.Panel value="people">
             <Stack gap="xl">
               <PeopleSection />
+            </Stack>
+          </Tabs.Panel>
+          <Tabs.Panel value="sharing">
+            <Stack gap="xl">
+              <SharingTab />
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="security">

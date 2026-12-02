@@ -92,13 +92,29 @@ export {
   updateEventColumns,
 } from './events';
 export {
+  deleteFollow,
+  type FollowerView,
+  type FollowView,
+  findFollowByFeedHash,
+  followeeIds,
+  insertFollow,
+  isBanned,
+  listFollowers,
+  listFollows,
+  setFeedTokenHash,
+} from './follows';
+export {
   type CalendarGrantRow,
+  deletePersonGrant,
   type GrantTarget,
   listCalendarGrants,
+  listPersonGrants,
   listSharedCalendarPrefs,
+  type PersonGrantView,
   replaceCalendarGrants,
   type SharedCalendarPrefRow,
   setCalendarDefaultAccess,
+  setPersonGrant,
   setSharedCalendarPrefs,
 } from './grants';
 export { findInstanceSettings, type InstanceSettingsRow, updateInstanceSettings } from './instance';

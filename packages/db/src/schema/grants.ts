@@ -1,6 +1,6 @@
 // Calendar grants and a viewer's prefs for calendars shared with them. See docs/design/phase-6-sharing.md.
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, pgTable, primaryKey, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { users } from './auth';
 import { calendars } from './calendar';
 import { circles } from './people';
@@ -10,6 +10,9 @@ export type GrantLevel = (typeof GRANT_LEVELS)[number];
 
 export const CALENDAR_DEFAULTS = ['none', 'freebusy', 'read'] as const;
 export type CalendarDefault = (typeof CALENDAR_DEFAULTS)[number];
+
+export const PERSON_SHARING_LEVELS = ['none', 'freebusy', 'read'] as const;
+export type PersonSharingLevel = (typeof PERSON_SHARING_LEVELS)[number];
 
 export const SHARING_PRESETS = ['private', 'freebusy', 'read'] as const;
 export type SharingPreset = (typeof SHARING_PRESETS)[number];
@@ -63,4 +66,27 @@ export const sharedCalendarPrefs = pgTable(
     color: text('color'),
   },
   (t) => [primaryKey({ columns: [t.userId, t.calendarId] })],
+);
+
+/**
+ * An owner's sharing level for one person across all their calendars, including new ones (7g).
+ * A grant on one calendar still overrides it. Never `edit`.
+ */
+export const personGrants = pgTable(
+  'person_grants',
+  {
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    granteeId: text('grantee_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    level: text('level', { enum: PERSON_SHARING_LEVELS }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.granteeId] }),
+    check('person_grants_level', sql`${t.level} in ('none', 'freebusy', 'read')`),
+    index('person_grants_grantee_idx').on(t.granteeId),
+  ],
 );

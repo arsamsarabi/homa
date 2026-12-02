@@ -1,8 +1,15 @@
 // Calendar grants and shared-calendar prefs. Circle ownership is checked in the service layer.
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Executor } from '../client';
+import { users } from '../schema/auth';
 import { calendars } from '../schema/calendar';
-import { calendarGrants, type GrantLevel, sharedCalendarPrefs } from '../schema/grants';
+import {
+  calendarGrants,
+  type GrantLevel,
+  type PersonSharingLevel,
+  personGrants,
+  sharedCalendarPrefs,
+} from '../schema/grants';
 
 export type CalendarGrantRow = typeof calendarGrants.$inferSelect;
 export type SharedCalendarPrefRow = typeof sharedCalendarPrefs.$inferSelect;
@@ -80,4 +87,40 @@ export async function setSharedCalendarPrefs(
     .returning();
   if (!row) throw new Error('upsert into shared_calendar_prefs returned no row');
   return row;
+}
+
+// --- Per-person levels (7g) -------------------------------------------------------------------
+
+export type PersonGrantView = { person: { id: string; name: string }; level: PersonSharingLevel };
+
+/** An owner's per-person levels, by the person's name. */
+export function listPersonGrants(db: Executor, ownerId: string): Promise<PersonGrantView[]> {
+  return db
+    .select({ person: { id: users.id, name: users.name }, level: personGrants.level })
+    .from(personGrants)
+    .innerJoin(users, eq(users.id, personGrants.granteeId))
+    .where(eq(personGrants.ownerId, ownerId))
+    .orderBy(sql`lower(${users.name})`, asc(users.id));
+}
+
+/** Sets an owner's level for one person. The caller has checked the person exists and isn't the owner. */
+export async function setPersonGrant(
+  db: Executor,
+  ownerId: string,
+  granteeId: string,
+  level: PersonSharingLevel,
+): Promise<void> {
+  await db
+    .insert(personGrants)
+    .values({ ownerId, granteeId, level })
+    .onConflictDoUpdate({ target: [personGrants.ownerId, personGrants.granteeId], set: { level } });
+}
+
+/** Removes an owner's level for one person. Returns false when none was set. */
+export async function deletePersonGrant(db: Executor, ownerId: string, granteeId: string): Promise<boolean> {
+  const rows = await db
+    .delete(personGrants)
+    .where(and(eq(personGrants.ownerId, ownerId), eq(personGrants.granteeId, granteeId)))
+    .returning({ ownerId: personGrants.ownerId });
+  return rows.length > 0;
 }

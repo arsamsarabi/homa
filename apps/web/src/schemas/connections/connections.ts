@@ -47,7 +47,15 @@ export const RemoteCalendarListSchema = z.array(RemoteCalendarSchema);
 export const GOOGLE_ERRORS = ['denied', 'state', 'failed'] as const;
 
 /** The Settings page's tabs, in order. */
-export const SETTINGS_TABS = ['general', 'calendars', 'notifications', 'people', 'security', 'data'] as const;
+export const SETTINGS_TABS = [
+  'general',
+  'calendars',
+  'notifications',
+  'people',
+  'sharing',
+  'security',
+  'data',
+] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 /** The settings route's search params: the open tab, and where the API's Google and Microsoft callbacks send the user back. */

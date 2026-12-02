@@ -1,5 +1,6 @@
 export {
   type AccessLevel,
+  type FollowedGroup,
   groupSharedByOwner,
   isFreeBusyCalendar,
   isReadOnlyCalendar,
@@ -7,5 +8,6 @@ export {
   occurrenceTitle,
   type PickerGroup,
   type SharedOwnerGroup,
+  splitFollowed,
   writableCalendarPickerGroups,
 } from './access';

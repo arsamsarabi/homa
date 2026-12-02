@@ -3,7 +3,11 @@ import { assertWritable, NotFoundError, ValidationError } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import { type AccessibleCalendar, accessAtLeast, accessibleCalendars, calendarAccess } from './access';
 
-export const listCalendars = (db: Db, userId: string): Promise<AccessibleCalendar[]> => accessibleCalendars(db, userId);
+/** Own calendars, then shared ones, each marking whether the caller follows its owner (7g). */
+export async function listCalendars(db: Db, userId: string): Promise<(AccessibleCalendar & { followed: boolean })[]> {
+  const [list, followed] = await Promise.all([accessibleCalendars(db, userId), repo.followeeIds(db, userId)]);
+  return list.map((c) => ({ ...c, followed: followed.has(c.owner.id) }));
+}
 
 export async function createCalendar(db: Db, userId: string, input: repo.CalendarValues): Promise<AccessibleCalendar> {
   const calendar = await repo.insertCalendar(db, userId, input);

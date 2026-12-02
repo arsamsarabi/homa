@@ -1,6 +1,7 @@
 import { Alert, Text } from '@mantine/core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FollowButton } from '@/components';
 import type { SharedOwnerGroup } from '@/services/calendar-sharing';
 import { CalendarCard } from './CalendarCard';
 import { CalendarRow } from './CalendarRow';
@@ -16,6 +17,7 @@ export function SharedCalendarsCard({ group }: { group: SharedOwnerGroup }): JSX
     <CalendarCard
       title={title}
       subtitle={t('calendars.sharedHint')}
+      actions={<FollowButton person={{ id: group.ownerId, name: group.ownerName }} />}
       listLabel={t('connections.calendarsOf', { name: title })}
       notes={
         error && (

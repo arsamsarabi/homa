@@ -117,7 +117,7 @@ Status: done (#125). These finish phase 6, so they came first.
 
 ### 4. Scheduling (with phase 7)
 
-- **Subscribe to a person's availability.** A wishlist item to explore: following someone's free/busy as a calendar overlay, or as an ICS feed for other apps. Builds on the availability API (6c) and their grants. Explore it alongside phase 7. Size L.
+- **Subscribe to a person's availability.** Done in phase 7g ([phase-7g-follow-availability.md](../design/phase-7g-follow-availability.md)): follow someone to get their free/busy or details as a calendar layer, or as a private ICS feed for other apps, with a sharing level per person. Size L.
 
 ### Done from the same lists
 
@@ -125,9 +125,9 @@ Resizing events, the toolbar and date navigator redesign, editing an event movin
 
 ## Phase 7: group date-finding
 
-Status: designed in [phase-7-polls.md](../design/phase-7-polls.md); 7a (slot polls with auto-suggest and holds), 7b (poll guests), 7c (trip and window polls) and 7f (poll views) are built.
+Status: designed in [phase-7-polls.md](../design/phase-7-polls.md); 7a (slot polls with auto-suggest and holds), 7b (poll guests), 7c (trip and window polls), 7f (poll views) and 7g (following a person's availability) are built.
 
-- Subscribe to a person's availability (see the backlog above), explored here.
+- Subscribe to a person's availability (see the backlog above): built as 7g.
 - Polls: slots, ranges and window modes; constraints; required and optional people; quorum.
 - Link guests with signed links, and an account offer afterwards ([phase-7b-poll-guests.md](../design/phase-7b-poll-guests.md)).
 - Auto-suggest from availability.

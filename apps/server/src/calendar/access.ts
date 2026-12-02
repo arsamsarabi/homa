@@ -27,6 +27,7 @@ export async function calendarAccess(
   const access = resolveAccess({
     isOwner: input.isOwner,
     personGrant: input.personGrant,
+    personLevel: input.personLevel,
     circleGrants: input.circleGrants,
     calendarDefault: input.calendar.defaultAccess,
     ownerPreset: input.ownerPreset,
@@ -86,6 +87,7 @@ export async function accessibleCalendars(
     const access = resolveAccess({
       isOwner: false,
       personGrant: input.personGrant,
+      personLevel: input.personLevel,
       circleGrants: input.circleGrants,
       calendarDefault: input.calendar.defaultAccess,
       ownerPreset: input.ownerPreset,

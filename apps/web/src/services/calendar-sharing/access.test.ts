@@ -6,6 +6,7 @@ import {
   isReadOnlyCalendar,
   isWritableCalendar,
   occurrenceTitle,
+  splitFollowed,
   writableCalendarPickerGroups,
 } from './access';
 
@@ -79,5 +80,22 @@ describe('calendar access helpers', () => {
       { group: 'My calendars', items: [{ value: 'a', label: 'Personal' }] },
       { group: 'Shared by Bob', items: [{ value: 'c', label: 'Bob edit' }] },
     ]);
+  });
+
+  test('splitFollowed groups followed people, keeps ones sharing nothing, leaves the rest loose', () => {
+    const mine = cal({ id: 'a', name: 'Mine', access: 'owner' });
+    const bob = cal({ id: 'b', name: 'Bob work', access: 'read', owner: { id: 'u2', name: 'Bob' } });
+    const zed = cal({ id: 'c', name: 'Zed home', access: 'freebusy', owner: { id: 'u3', name: 'Zed' } });
+    const follows = [
+      { person: { id: 'u2', name: 'Bob' }, hasFeed: true },
+      { person: { id: 'u4', name: 'Sam' }, hasFeed: false },
+    ];
+    expect(splitFollowed([mine, bob, zed], follows)).toEqual({
+      people: [
+        { person: { id: 'u2', name: 'Bob' }, hasFeed: true, calendars: [bob] },
+        { person: { id: 'u4', name: 'Sam' }, hasFeed: false, calendars: [] },
+      ],
+      others: [{ ownerId: 'u3', ownerName: 'Zed', calendars: [zed] }],
+    });
   });
 });

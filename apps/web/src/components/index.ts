@@ -6,6 +6,7 @@ export * from './confirm-close';
 export * from './demo-welcome';
 export * from './error-boundary';
 export * from './event-chip';
+export * from './follow-button';
 export * from './instance-fields';
 export * from './live-region';
 export * from './notification-bell';

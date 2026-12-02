@@ -1,3 +1,4 @@
+export { type FollowMutations, followKeys, useFollowMutations, useFollows } from './useFollows';
 export {
   type CircleDraftInput,
   type CircleMutations,
@@ -10,3 +11,11 @@ export {
   useInvites,
   usePeople,
 } from './usePeople';
+export {
+  type PersonGrantMutations,
+  personSharingKeys,
+  useFollowers,
+  usePersonGrantMutations,
+  usePersonGrants,
+  useRemoveFollower,
+} from './usePersonSharing';

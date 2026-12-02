@@ -205,6 +205,7 @@
       "calendars": "Calendars",
       "notifications": "Notifications",
       "people": "People",
+      "sharing": "Sharing",
       "security": "Security",
       "data": "Import and export"
     }
@@ -834,6 +835,7 @@
   },
   "sharing": {
     "preset": "Sharing default",
+    "presetSave": "Save sharing default",
     "presetHint": "When a calendar has no default of its own, people you share with see this much.",
     "presetOption": {
       "private": "Only me (private)",
@@ -863,7 +865,30 @@
     "addGrant": "Add person or circle",
     "removeGrant": "Remove grant",
     "save": "Save sharing",
-    "saveFailed": "Couldn't save sharing: {{message}}"
+    "saveFailed": "Couldn't save sharing: {{message}}",
+    "tabHint": "Choose how much each person sees across your calendars, and see who follows you.",
+    "overrides": "Overrides {{name}}'s level for all your calendars ({{level}})",
+    "people": {
+      "title": "People",
+      "hint": "A person's level covers all your calendars, including new ones. A grant on one calendar overrides it.",
+      "empty": "No people yet. Add someone to set their level.",
+      "loadFailed": "Couldn't load people levels",
+      "levelFor": "Level for {{name}}",
+      "removeLabel": "Remove {{name}}",
+      "remove": "Remove",
+      "add": "Add a person",
+      "levelForNew": "Level for new person",
+      "addButton": "Add"
+    },
+    "followers": {
+      "title": "Who follows you",
+      "empty": "Nobody follows you yet.",
+      "loadFailed": "Couldn't load followers",
+      "since": "Since {{date}}",
+      "removeLabel": "Remove {{name}} as a follower",
+      "confirmTitle": "Remove {{name}} as a follower?",
+      "confirmBody": "They stop following you, and their feed link stops working. They can follow you again unless you set their level to None."
+    }
   },
   "security": {
     "title": "Security",
@@ -1204,5 +1229,39 @@
     "emailed": "We emailed you this link too.",
     "tooMany": "Too many tries. Wait a little and try again.",
     "finalized": "This poll is already set."
+  },
+  "follow": {
+    "people": "People",
+    "showCalendars": "Show {{name}}'s calendars",
+    "nothingShared": "Nothing shared",
+    "actions": "Actions for {{name}}",
+    "getFeed": "Get feed link",
+    "getFeedFor": "Get feed link for {{name}}",
+    "unfollow": "Unfollow",
+    "unfollowLabel": "Unfollow {{name}}",
+    "unfollowed": "You no longer follow {{name}}",
+    "follow": "Follow",
+    "following": "Following",
+    "followLabel": "Follow {{name}}",
+    "notShared": "{{name}} doesn't share anything with you.",
+    "failed": "Couldn't save: {{message}}",
+    "panelTitle": "Follow someone",
+    "panelHint": "A person you follow shows in your calendar as one row, with all the calendars they share with you. You can follow anyone who shares at least one calendar with you.",
+    "panelEmpty": "Nobody else is on this Homa yet.",
+    "feed": {
+      "title": "Feed link for {{name}}",
+      "hint": "Add this link to Apple Calendar, Google Calendar or another app to see {{name}}'s calendars there. Anyone with this link sees what you can see of {{name}}, so keep it private.",
+      "get": "Get link",
+      "label": "Feed link",
+      "copy": "Copy",
+      "copied": "Link copied",
+      "copyByHand": "Select the link and copy it.",
+      "exists": "A link exists. Make a new one to see it again.",
+      "renew": "Make a new link",
+      "renewWarning": "The old link stops working. Apps that use it stop updating until you give them the new one.",
+      "renewConfirm": "Replace link",
+      "turnOff": "Turn off link",
+      "failed": "Couldn't change the link: {{message}}"
+    }
   }
 }

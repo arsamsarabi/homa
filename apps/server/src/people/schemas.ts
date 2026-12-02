@@ -102,3 +102,17 @@ export const CirclePatch = z
 export const CircleMembers = z
   .object({ memberIds: z.array(z.string().min(1)).max(PEOPLE_LIMITS.membersPerCircle) })
   .openapi('CircleMembers');
+
+export const PersonId = z.object({ personId: z.string().min(1).max(200) });
+
+const PersonLevel = z.enum(['none', 'freebusy', 'read']).openapi({
+  description: 'None, free/busy or details across all your calendars. Never edit',
+});
+
+export const PersonGrantInput = z.object({ level: PersonLevel }).openapi('PersonGrantInput');
+
+export const PersonGrant = z
+  .object({ person: z.object({ id: z.string(), name: z.string() }), level: PersonLevel })
+  .openapi('PersonGrant', {
+    description: 'Your sharing level for one person. A grant on a single calendar overrides it',
+  });

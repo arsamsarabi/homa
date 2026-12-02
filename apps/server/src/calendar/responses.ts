@@ -6,7 +6,8 @@ import type { AvailabilityOut } from './availability-service';
 import type { OccurrenceView } from './occurrences-service';
 import type { Availability, Calendar, CalendarGrants, Event, Occurrence } from './schemas';
 
-export const calendarOut = (c: AccessibleCalendar): z.infer<typeof Calendar> => ({
+/** `followed` is set only where it's looked up (the calendar list); elsewhere the owner reads as not followed. */
+export const calendarOut = (c: AccessibleCalendar & { followed?: boolean }): z.infer<typeof Calendar> => ({
   id: c.calendar.id,
   name: c.calendar.name,
   color: c.color,
@@ -15,7 +16,7 @@ export const calendarOut = (c: AccessibleCalendar): z.infer<typeof Calendar> => 
   hidden: c.hidden,
   remoteMissing: c.calendar.remoteMissing,
   access: c.access,
-  owner: c.owner,
+  owner: { ...c.owner, followed: c.followed ?? false },
   createdAt: c.calendar.createdAt.toISOString(),
   updatedAt: c.calendar.updatedAt.toISOString(),
 });

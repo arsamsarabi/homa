@@ -1,4 +1,4 @@
-// The HTTP app: the /api routes, Better Auth's handler and (in production) the built web app.
+// The HTTP app: the /api routes, Better Auth's handler, the /feeds ICS links and (in production) the built web app.
 import type { Db } from '@homa/db';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { Context } from 'hono';
@@ -8,6 +8,7 @@ import { calendarApi } from '@/calendar';
 import type { OidcSettings } from '@/config';
 import { connectionsApi, type SyncSettings } from '@/connections';
 import { demoGuard } from '@/demo';
+import { feedsApi, feedsChanged, followsApi } from '@/follows';
 import { importExportApi } from '@/import-export';
 import { instanceApi } from '@/instance';
 import { peopleApi } from '@/people';
@@ -53,6 +54,7 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   api.route('/', channelsApi(deps));
   api.route('/', tasksApi(deps));
   api.route('/', peopleApi(deps));
+  api.route('/', followsApi(deps));
   api.route('/', pollsApi(deps));
   api.route('/', guestPollsApi(deps));
   api.doc31('/openapi.json', openApiConfig);
@@ -69,9 +71,16 @@ export function createApp(deps?: AppDeps, webDir?: string): OpenAPIHono {
   const app = newApi();
   const auth = deps?.auth;
   if (deps?.demo) app.use('/api/*', demoGuard());
+  // Any write may change what a follow feed shows (grants, levels, follows, events): drop cached feeds.
+  app.use('/api/*', async (c, next) => {
+    await next();
+    if (c.req.method !== 'GET' && c.req.method !== 'HEAD') feedsChanged();
+  });
   if (auth) app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
   app.route('/api', createApi(deps));
   app.all('/api/*', notFound);
+  // Private follow feeds (7g): outside /api and its session middleware, the token is the credential.
+  if (deps) app.route('/', feedsApi(deps));
   app.onError(handleError);
   if (webDir) {
     app.use(

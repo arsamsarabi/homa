@@ -22,7 +22,9 @@ export const Calendar = z
       description: 'Deleted at the source, or no longer shared with the account; it can be deleted here',
     }),
     access: AccessLevel,
-    owner: CalendarOwner,
+    owner: CalendarOwner.extend({
+      followed: z.boolean().openapi({ description: 'You follow this owner (always false on your own calendars)' }),
+    }).openapi('CalendarOwnerFollowed'),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })
