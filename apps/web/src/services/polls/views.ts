@@ -1,0 +1,111 @@
+// Poll views (calendar heatmap and people Gantt): who gets which colour, and how full each cell is.
+import { paintCells } from '@homa/core/polls';
+import type { Poll } from '@/schemas';
+import { marksOf, paintDefOf } from './polls';
+
+export const PERSON_PALETTE = [
+  'blue',
+  'orange',
+  'teal',
+  'grape',
+  'lime',
+  'red',
+  'cyan',
+  'pink',
+  'yellow',
+  'indigo',
+] as const;
+export type PersonColor = { color: (typeof PERSON_PALETTE)[number]; initials: string };
+
+/** Up to two first letters of a label's words; works for Persian too, which has no case. */
+const initialsOf = (label: string): string =>
+  label
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => Array.from(w)[0]?.toUpperCase() ?? '')
+    .join('') || '?';
+
+/** Each participant's colour and initials, in the poll's people order (organizer first). */
+export function personColors(poll: Poll): Map<string, PersonColor> {
+  const people = poll.participants;
+  // Members match by account id; a guest's view hides it (organizer.id is null, userIds are null), so match the name.
+  const org =
+    people.find((p) => !p.guest && p.userId !== null && p.userId === poll.organizer.id) ??
+    people.find((p) => !p.guest && p.name === poll.organizer.name) ??
+    people.find((p) => !p.guest);
+  const ordered = org ? [org, ...people.filter((p) => p !== org)] : people;
+  return new Map(
+    ordered.map((p, i) => [
+      p.id,
+      {
+        color: PERSON_PALETTE[i % PERSON_PALETTE.length] as PersonColor['color'],
+        initials: initialsOf(p.name || p.email || ''),
+      },
+    ]),
+  );
+}
+
+export type HeatCell = {
+  /** Cell start (ms): a slot start, a day's midnight in the poll zone, or a half-hour. */
+  at: number;
+  end: number;
+  /** For slot polls. */
+  slotId: string | null;
+  free: string[];
+  maybe: string[];
+  cannot: string[];
+  unknown: string[];
+  points: number;
+};
+
+const HALF_HOUR = 30 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+
+/** Per-cell availability: a cell per slot, per day (trips) or per half hour (windows). */
+export function pollHeat(poll: Poll): { cells: HeatCell[]; total: number } {
+  const ids = poll.participants.map((p) => p.id);
+  const total = ids.length;
+  const def = paintDefOf(poll);
+  if (!def)
+    return {
+      total,
+      cells: poll.slots.map((s) => {
+        const free = ids.filter((id) => poll.answers.find((a) => a.participantId === id)?.ranked.includes(s.id));
+        const cannot = ids.filter((id) => poll.answers.find((a) => a.participantId === id)?.cannot.includes(s.id));
+        return {
+          at: Date.parse(s.start),
+          end: Date.parse(s.end),
+          slotId: s.id,
+          free,
+          maybe: [],
+          cannot,
+          unknown: ids.filter((id) => !free.includes(id) && !cannot.includes(id)),
+          points: free.length,
+        };
+      }),
+    };
+  const marks = new Map(poll.marks.map((m) => [m.participantId, marksOf(def, m.levels)]));
+  const starts = paintCells(def).map((d) => d.getTime());
+  return {
+    total,
+    cells: starts.map((at, i) => {
+      const by = { free: [] as string[], maybe: [] as string[], cannot: [] as string[], unknown: [] as string[] };
+      for (const id of ids) by[marks.get(id)?.get(at) ?? 'unknown'].push(id);
+      return {
+        at,
+        end: def.mode === 'window' ? at + HALF_HOUR : (starts[i + 1] ?? at + DAY_MS),
+        slotId: null,
+        ...by,
+        points: by.free.length + by.maybe.length / 2,
+      };
+    }),
+  };
+}
+
+/** The heat ramp step for a cell: 0 only when nobody can come, 5 only when everybody can. */
+export function heatStep(points: number, total: number): 0 | 1 | 2 | 3 | 4 | 5 {
+  if (points <= 0 || total <= 0) return 0;
+  if (points >= total) return 5;
+  return (1 + Math.floor((points / total) * 4)) as 1 | 2 | 3 | 4;
+}

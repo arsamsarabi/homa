@@ -21,3 +21,4 @@ export {
   unrank,
   weekColumn,
 } from './polls';
+export { type HeatCell, heatStep, PERSON_PALETTE, type PersonColor, personColors, pollHeat } from './views';
