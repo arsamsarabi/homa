@@ -12,6 +12,8 @@ An umbrelOS app package: [`deploy/templates/umbrel/homa/`](../../deploy/template
 
 `HOMA_URL` is `http://<device>.local:3880`, so sign in from that address. Opening Homa by IP address or over HTTPS will refuse the sign-in.
 
+The template sets `HOMA_TRUSTED_PROXY=true`: Umbrel's app gateway is the only way in and replaces `X-Forwarded-For` with the client's address, so poll guest rate limits count each client instead of the gateway.
+
 Each release needs a new image tag and digest in `docker-compose.yml` and a new `version` in `umbrel-app.yml`: `docker buildx imagetools inspect ghcr.io/arsamsarabi/homa:<version>` prints the digest.
 
 Submitting to the official Umbrel App Store also needs a pull request to [getumbrel/umbrel-apps](https://github.com/getumbrel/umbrel-apps), a unique port, gallery images and a check of the license terms (Homa is PolyForm Noncommercial).
