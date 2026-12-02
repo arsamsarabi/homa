@@ -3,8 +3,9 @@ import type { Db } from '@homa/db';
 import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
 import { type Auth, requireUser, type UserVars } from '@/auth';
 import { errorResponses as errors, jsonContent, newApi } from '@/http/openapi';
+import type { NotifySettings } from '@/reminders';
 import * as follows from './follows-service';
-import { Follow, Follower, PersonId } from './schemas';
+import { FeedLink, Follow, Follower, PersonId } from './schemas';
 
 const tags = ['Follows'];
 const r = {
@@ -34,6 +35,24 @@ const r = {
     request: { params: PersonId },
     responses: { 204: { description: 'Unfollowed' }, 401: errors[401], 404: errors[404] },
   }),
+  makeFeed: createRoute({
+    method: 'post',
+    path: '/follows/{personId}/feed',
+    operationId: 'makeFollowFeed',
+    tags,
+    summary: 'Make a private ICS link for this follow, replacing any earlier one',
+    request: { params: PersonId },
+    responses: { 200: jsonContent(FeedLink, 'The new link'), 401: errors[401], 404: errors[404] },
+  }),
+  dropFeed: createRoute({
+    method: 'delete',
+    path: '/follows/{personId}/feed',
+    operationId: 'dropFollowFeed',
+    tags,
+    summary: 'Turn off the private ICS link for this follow',
+    request: { params: PersonId },
+    responses: { 204: { description: 'Turned off' }, 401: errors[401], 404: errors[404] },
+  }),
   listFollowers: createRoute({
     method: 'get',
     path: '/followers',
@@ -60,7 +79,7 @@ const iso = <T extends { createdAt: Date }>(v: T): Omit<T, 'createdAt'> & { crea
 });
 
 /** Follow routes. Without `deps` (the OpenAPI dump) they're described but answer 401. */
-export function followsApi(deps?: { db: Db; auth: Auth }): OpenAPIHono<UserVars> {
+export function followsApi(deps?: { db: Db; auth: Auth; notify?: NotifySettings }): OpenAPIHono<UserVars> {
   const app = newApi<UserVars>();
   for (const path of PATHS) app.use(path, requireUser(deps?.auth));
 
@@ -77,6 +96,16 @@ export function followsApi(deps?: { db: Db; auth: Auth }): OpenAPIHono<UserVars>
     .openapi(r.follow, async (c) => c.json(iso(await follows.follow(db(), c.var.userId, personId(c))), 200))
     .openapi(r.unfollow, async (c) => {
       await follows.unfollow(db(), c.var.userId, personId(c));
+      return c.body(null, 204);
+    })
+    .openapi(r.makeFeed, async (c) => {
+      // HOMA_URL; the server always passes notify settings, only some tests leave them out.
+      const appUrl = deps?.notify?.appUrl;
+      if (!appUrl) throw new Error('feed links need HOMA_URL');
+      return c.json({ url: await follows.makeFeed(db(), c.var.userId, personId(c), appUrl) }, 200);
+    })
+    .openapi(r.dropFeed, async (c) => {
+      await follows.dropFeed(db(), c.var.userId, personId(c));
       return c.body(null, 204);
     })
     .openapi(r.listFollowers, async (c) => c.json((await follows.listFollowers(db(), c.var.userId)).map(iso), 200))

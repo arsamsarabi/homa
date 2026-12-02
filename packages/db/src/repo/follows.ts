@@ -50,3 +50,31 @@ export async function followeeIds(db: Executor, followerId: string): Promise<Set
   const rows = await db.select({ id: follows.followeeId }).from(follows).where(eq(follows.followerId, followerId));
   return new Set(rows.map((r) => r.id));
 }
+
+/** Sets or clears the follow's feed token hash. Returns false when there is no such follow. */
+export async function setFeedTokenHash(
+  db: Executor,
+  followerId: string,
+  followeeId: string,
+  hash: string | null,
+): Promise<boolean> {
+  const rows = await db
+    .update(follows)
+    .set({ feedTokenHash: hash })
+    .where(and(eq(follows.followerId, followerId), eq(follows.followeeId, followeeId)))
+    .returning({ followerId: follows.followerId });
+  return rows.length > 0;
+}
+
+/** The follow a feed token hash belongs to, with the followed person's name. */
+export async function findFollowByFeedHash(
+  db: Executor,
+  hash: string,
+): Promise<{ followerId: string; followee: { id: string; name: string } } | undefined> {
+  const [row] = await db
+    .select({ followerId: follows.followerId, followee: { id: users.id, name: users.name } })
+    .from(follows)
+    .innerJoin(users, eq(users.id, follows.followeeId))
+    .where(eq(follows.feedTokenHash, hash));
+  return row;
+}

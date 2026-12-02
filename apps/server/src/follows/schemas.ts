@@ -22,3 +22,7 @@ export const Follower = z
     createdAt: z.iso.datetime(),
   })
   .openapi('Follower', { description: 'A person who follows you' });
+
+export const FeedLink = z
+  .object({ url: z.string().openapi({ description: 'The private feed URL; shown once, only its hash is kept' }) })
+  .openapi('FeedLink', { description: "A private ICS link to a followed person's calendars" });

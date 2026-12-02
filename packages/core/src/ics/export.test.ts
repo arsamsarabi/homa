@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { type SerializableEvent, serializeEvent } from './export';
+import { type SerializableEvent, serializeEvent, serializeFeed } from './export';
 import { parseIcs } from './import';
 
 const d = (s: string): Date => new Date(s);
@@ -125,5 +125,49 @@ describe('alarms', () => {
     expect(text.match(/BEGIN:VALARM/g)).toHaveLength(4);
     expect(text).toContain('TRIGGER:-PT10M');
     expect(text).toContain('TRIGGER:-P1D');
+  });
+});
+
+describe('serializeFeed', () => {
+  const text = serializeFeed(
+    'Ada (Homa)',
+    [
+      {
+        uid: 'e1-1@homa',
+        summary: 'Busy',
+        location: null,
+        start: d('2026-07-06T08:00:00Z'),
+        end: d('2026-07-06T09:00:00Z'),
+        allDay: false,
+        private: true,
+      },
+      {
+        uid: 'e2-1@homa',
+        summary: 'Trip',
+        location: 'Rome',
+        start: d('2026-07-10T00:00:00Z'),
+        end: d('2026-07-12T00:00:00Z'),
+        allDay: true,
+        private: false,
+      },
+    ],
+    d('2026-07-01T00:00:00Z'),
+  );
+
+  test('one calendar with its name and refresh hints', () => {
+    expect(text).toContain('X-WR-CALNAME:Ada (Homa)');
+    expect(text).toContain('REFRESH-INTERVAL;VALUE=DURATION:PT1H');
+    expect(text).toContain('X-PUBLISHED-TTL:PT1H');
+    expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+  });
+
+  test('timed events in UTC, all-day as dates, private blocks marked, no description', () => {
+    expect(text).toContain('DTSTART:20260706T080000Z');
+    expect(text).toContain('CLASS:PRIVATE');
+    expect(text).toContain('DTSTART;VALUE=DATE:20260710');
+    expect(text).toContain('DTEND;VALUE=DATE:20260712');
+    expect(text).toContain('LOCATION:Rome');
+    expect(text).not.toContain('DESCRIPTION');
+    expect(parseIcs(text, opts).events.map((e) => e.summary)).toEqual(['Busy', 'Trip']);
   });
 });

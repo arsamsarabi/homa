@@ -3128,6 +3128,19 @@
         ],
         "description": "A person you follow"
       },
+      "FeedLink": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The private feed URL; shown once, only its hash is kept"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "description": "A private ICS link to a followed person's calendars"
+      },
       "Follower": {
         "type": "object",
         "properties": {
@@ -9119,6 +9132,103 @@
         "responses": {
           "204": {
             "description": "Unfollowed"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/follows/{personId}/feed": {
+      "post": {
+        "operationId": "makeFollowFeed",
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Make a private ICS link for this follow, replacing any earlier one",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "personId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The new link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "dropFollowFeed",
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Turn off the private ICS link for this follow",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "personId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Turned off"
           },
           "401": {
             "description": "Not signed in",

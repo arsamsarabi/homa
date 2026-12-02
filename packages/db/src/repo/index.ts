@@ -95,10 +95,12 @@ export {
   deleteFollow,
   type FollowerView,
   type FollowView,
+  findFollowByFeedHash,
   followeeIds,
   insertFollow,
   listFollowers,
   listFollows,
+  setFeedTokenHash,
 } from './follows';
 export {
   type CalendarGrantRow,

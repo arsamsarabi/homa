@@ -4,6 +4,7 @@
 import { type GrantLevel, maxGrantLevel, NotFoundError, ValidationError } from '@homa/core';
 import { type Db, repo } from '@homa/db';
 import { accessibleCalendars } from '@/calendar';
+import { newFeedToken } from './feed';
 
 export type FollowerOut = repo.FollowerView & { level: GrantLevel };
 
@@ -42,4 +43,16 @@ export async function listFollowers(db: Db, userId: string): Promise<FollowerOut
 
 export async function removeFollower(db: Db, userId: string, personId: string): Promise<void> {
   if (!(await repo.deleteFollow(db, personId, userId))) throw new NotFoundError();
+}
+
+/** Makes (or replaces) the follow's feed link and returns its URL; the old link stops working. */
+export async function makeFeed(db: Db, userId: string, personId: string, appUrl: string): Promise<string> {
+  const { token, hash } = newFeedToken();
+  if (!(await repo.setFeedTokenHash(db, userId, personId, hash))) throw new NotFoundError();
+  return `${appUrl.replace(/\/$/, '')}/feeds/${token}.ics`;
+}
+
+/** Turns the follow's feed link off. */
+export async function dropFeed(db: Db, userId: string, personId: string): Promise<void> {
+  if (!(await repo.setFeedTokenHash(db, userId, personId, null))) throw new NotFoundError();
 }
