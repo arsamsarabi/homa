@@ -914,7 +914,7 @@ export type PaintGridProps = {
 
 - [ ] **Step 3: Components.**
   - **`PaintBallot`:** `{ poll, busy?: string[], saving, onSave(marks) }`.
-    - It holds `Map<number, Level>` state, initialised from `poll.marks` for `poll.me.participantId`. When unanswered, `busy` cells are pre-filled as `cannot`.
+    - It holds `Map<number, Level>` state, initialised from `poll.marks` for `poll.me.participantId`. Each entry is `{ participantId, levels }`, where `levels` has one character per cell of `paintCells(def)` in order: `f` free, `m` maybe, `c` can't, `-` unknown. When unanswered, `busy` cells are pre-filled as `cannot`.
     - It renders the level `SegmentedControl` (accessible name "Paint as"), the `PaintGrid`, **Mark the rest free** (it sets every unknown cell to free), **Clear** (it empties the map) and **Save my answer**.
     - It builds the def with a `paintDefOf(poll)` helper in `services/polls/polls.ts`, which mirrors the server's `paintDef`.
   - **`MemberBallot`:** render `PaintBallot` when `poll.mode !== 'slots'`, with `busy = prefill.data?.cells`; otherwise render the existing `BallotForm`.
