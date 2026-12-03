@@ -18,6 +18,8 @@ export type SettingsRow = {
   planSuggestUndated: boolean;
   /** The public booking link's name (9c); null only for accounts made outside sign-up. */
   username: string | null;
+  /** CalDAV also serves the Tasks collection (9d). */
+  davTasks: boolean;
 };
 
 // biome-ignore lint/nursery/useExplicitType: Drizzle infers the selected row type from these columns.
@@ -32,6 +34,7 @@ const columns = {
   planningHours: users.planningHours,
   planSuggestUndated: users.planSuggestUndated,
   username: users.username,
+  davTasks: users.davTasks,
 };
 
 /** The user's settings, or undefined if there is no such user. */

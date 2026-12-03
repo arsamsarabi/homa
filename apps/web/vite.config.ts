@@ -29,7 +29,15 @@ export default defineConfig({
       // The API is never cached by the service worker. push-sw.js adds web push (reminders).
       // /b/{username}/{slug} is an SPA page (booking, 9c), but the server answers a booking's links.
       workbox: {
-        navigateFallbackDenylist: [/^\/api\//, /^\/feeds\//, /^\/r\//, /^\/b\/(cancel|approve|decline)\//, /^\/mcp$/],
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/feeds\//,
+          /^\/r\//,
+          /^\/b\/(cancel|approve|decline)\//,
+          /^\/mcp$/,
+          /^\/dav(\/|$)/,
+          /^\/\.well-known\/caldav/,
+        ],
         importScripts: ['/push-sw.js'],
       },
     }),
@@ -45,6 +53,8 @@ export default defineConfig({
       '/r/': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
       '^/b/(cancel|approve|decline)/': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
       '/mcp': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
+      '^/dav(/|$)': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
+      '/.well-known/caldav': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
     },
     ...(process.env.CHOKIDAR_USEPOLLING === 'true' && { watch: { usePolling: true } }),
   },

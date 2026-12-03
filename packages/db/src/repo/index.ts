@@ -54,6 +54,19 @@ export {
   setConnectionNotice,
   updateConnectionCredentials,
 } from './connections';
+export {
+  type DavCalendarRow,
+  type DavLogin,
+  type DavScope,
+  davChangesSince,
+  davEtags,
+  davEventUidsInRange,
+  davTasksCtag,
+  findDavLogin,
+  listDavCalendars,
+  listEventsByUid,
+  lockDavEtag,
+} from './dav';
 export { wipeAllAccounts } from './demo';
 export {
   type CachedOccurrence,
@@ -274,6 +287,7 @@ export {
   listCompletedTasks,
   listOpenTasks,
   listOwnerTasks,
+  listOwnerTasksByUid,
   type NewTask,
   reopenSubtasks,
   replaceTaskTags,

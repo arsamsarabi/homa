@@ -50,6 +50,8 @@ export const users = pgTable(
       .default('private'),
     /** The public booking link's name, /b/{username}/{slug} (9c). Set at sign-up; null only for rows made outside it. */
     username: text('username').unique(),
+    /** CalDAV also serves a Tasks collection of VTODOs (9d, Settings → Developer). */
+    davTasks: boolean('dav_tasks').notNull().default(false),
     ...timestamps,
   },
   (t) => [check('users_username', sql`${t.username} ~ '^[a-z0-9-]{3,30}$'`)],

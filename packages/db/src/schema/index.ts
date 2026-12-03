@@ -3,6 +3,7 @@ export * from './booking';
 export * from './calendar';
 export * from './channels';
 export * from './connections';
+export * from './dav';
 export * from './follows';
 export * from './grants';
 export * from './instance';

@@ -1,4 +1,4 @@
-// The HTTP app: the /api routes, Better Auth's handler, the /feeds ICS links, the /mcp server and
+// The HTTP app: the /api routes, Better Auth's handler, the /feeds ICS links, the /mcp server, /dav and
 // (in production) the built web app.
 import type { Db } from '@homa/db';
 import type { OpenAPIHono } from '@hono/zod-openapi';
@@ -11,6 +11,7 @@ import { bookingApi, bookingLinksApi, bookingMail, publicBookingApi } from '@/bo
 import { calendarApi } from '@/calendar';
 import type { OidcSettings } from '@/config';
 import { connectionsApi, type SyncSettings } from '@/connections';
+import { davApi } from '@/dav';
 import { demoGuard } from '@/demo';
 import { feedsApi, feedsChanged, followsApi } from '@/follows';
 import { importExportApi } from '@/import-export';
@@ -105,6 +106,8 @@ export function createApp(deps?: AppDeps, webDir?: string): OpenAPIHono {
   if (deps) app.route('/', feedsApi(deps));
   // MCP (9b): outside /api; the API key is the credential, and tools call /api with it.
   if (deps) app.route('/', mcpApi({ db: deps.db, auth: deps.auth, fetch: (req: Request) => app.fetch(req) }));
+  // CalDAV (9d): outside /api; Basic auth with an app password (a `dav` key).
+  if (deps) app.route('/', davApi({ db: deps.db, auth: deps.auth, trustedProxy: deps.trustedProxy }));
   // A nudge's one-tap Done and Skip links (8a), likewise.
   if (deps?.secret) app.route('/', routineLinksApi({ db: deps.db, secret: deps.secret }));
   // A booking's cancel link and the owner's Approve and Decline links (9c), likewise.

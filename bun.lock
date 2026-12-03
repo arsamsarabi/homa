@@ -18,6 +18,7 @@
         "@better-auth/api-key": "1.7.22",
         "@better-auth/passkey": "1.7.22",
         "@homa/core": "workspace:*",
+        "@homa/dav": "workspace:*",
         "@homa/db": "workspace:*",
         "@homa/sync": "workspace:*",
         "@hono/zod-openapi": "1.6.3",
