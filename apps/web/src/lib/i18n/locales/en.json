@@ -208,6 +208,7 @@
       "people": "People",
       "sharing": "Sharing",
       "security": "Security",
+      "developer": "Developer",
       "data": "Import and export"
     },
     "planning": {
@@ -923,6 +924,51 @@
     "staleTitle": "Please sign in again",
     "stale": "For your security, changing passkeys needs a recent sign-in. Sign out, sign back in, then try again.",
     "signInAgain": "Sign out and sign in again"
+  },
+  "developer": {
+    "title": "API keys",
+    "hint": "Keys let scripts and AI assistants use Homa's API and MCP server as you. A key does only what its scopes allow, and never reaches your account or security settings.",
+    "docs": "API reference",
+    "guide": "How to connect",
+    "empty": "No API keys yet.",
+    "createKey": "Create key",
+    "made": "Created {{date}}",
+    "lastUsed": "Last used {{date}}",
+    "neverUsed": "Never used",
+    "expires": "Expires {{date}}",
+    "noExpiry": "Never expires",
+    "revoke": "Revoke",
+    "revokeWarning": "Anything using this key stops working at once.",
+    "revokeConfirm": "Revoke key",
+    "failed": "Something went wrong: {{message}}",
+    "scope": {
+      "read": "Read",
+      "write": "Write",
+      "dav": "Calendar apps"
+    },
+    "scopeHint": {
+      "read": "See your calendars, tasks and routines",
+      "write": "Also create, change and delete them"
+    },
+    "expiry": {
+      "never": "Never",
+      "30": "After 30 days",
+      "90": "After 90 days",
+      "365": "After a year"
+    },
+    "create": {
+      "title": "Create API key",
+      "name": "Name",
+      "nameHint": "To tell your keys apart, like “Laptop scripts”.",
+      "scopes": "What it may do",
+      "expiry": "Expires",
+      "submit": "Create key",
+      "onlyOnce": "Copy this key now. Homa won't show it again.",
+      "keyLabel": "API key",
+      "copy": "Copy",
+      "copied": "Key copied",
+      "copyByHand": "Select the key and copy it."
+    }
   },
   "addCalendar": {
     "title": "Add a calendar",

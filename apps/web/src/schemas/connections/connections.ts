@@ -54,6 +54,7 @@ export const SETTINGS_TABS = [
   'people',
   'sharing',
   'security',
+  'developer',
   'data',
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
