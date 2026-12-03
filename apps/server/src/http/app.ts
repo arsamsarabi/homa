@@ -1,4 +1,5 @@
-// The HTTP app: the /api routes, Better Auth's handler, the /feeds ICS links and (in production) the built web app.
+// The HTTP app: the /api routes, Better Auth's handler, the /feeds ICS links, the /mcp server and
+// (in production) the built web app.
 import type { Db } from '@homa/db';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
@@ -13,6 +14,7 @@ import { demoGuard } from '@/demo';
 import { feedsApi, feedsChanged, followsApi } from '@/follows';
 import { importExportApi } from '@/import-export';
 import { instanceApi } from '@/instance';
+import { mcpApi } from '@/mcp';
 import { peopleApi } from '@/people';
 import { planApi } from '@/plan';
 import { guestPollsApi, pollsApi } from '@/polls';
@@ -98,6 +100,8 @@ export function createApp(deps?: AppDeps, webDir?: string): OpenAPIHono {
   app.all('/api/*', notFound);
   // Private follow feeds (7g): outside /api and its session middleware, the token is the credential.
   if (deps) app.route('/', feedsApi(deps));
+  // MCP (9b): outside /api; the API key is the credential, and tools call /api with it.
+  if (deps) app.route('/', mcpApi({ db: deps.db, auth: deps.auth, fetch: (req: Request) => app.fetch(req) }));
   // A nudge's one-tap Done and Skip links (8a), likewise.
   if (deps?.secret) app.route('/', routineLinksApi({ db: deps.db, secret: deps.secret }));
   app.onError(handleError);

@@ -9,6 +9,12 @@ describe('API key scopes (9b)', () => {
       expect(keyAccess(['read'], m, '/api/events/1')).toBe('forbidden');
   });
 
+  test('read may also POST the queries that only read', () => {
+    expect(keyAccess(['read'], 'POST', '/api/availability')).toBe('ok');
+    expect(keyAccess(['read'], 'POST', '/api/plan/preview')).toBe('ok');
+    expect(keyAccess(['read'], 'POST', '/api/plan/confirm')).toBe('forbidden');
+  });
+
   test('write allows every method', () => {
     for (const m of ['GET', 'POST', 'PATCH', 'PUT', 'DELETE']) expect(keyAccess(['write'], m, '/api/tasks')).toBe('ok');
   });
