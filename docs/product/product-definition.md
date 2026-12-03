@@ -81,7 +81,7 @@ Sync is incremental (Google sync tokens, Graph delta, CalDAV sync-collection and
 
 ### 3. Homa as a CalDAV server
 
-Homa exposes its native calendars (and later tasks as VTODO) over CalDAV, so phone and desktop calendar apps can sync with it directly. This is the bridge until the mobile app exists.
+Homa exposes its native calendars (and, when the user turns it on, tasks as VTODO) over CalDAV, so phone and desktop calendar apps can sync with it directly. This is the bridge until the mobile app exists.
 
 ### 4. Tasks
 

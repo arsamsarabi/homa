@@ -1,6 +1,6 @@
 # Phase 9: platform and integrations
 
-Status: approved, 2026-12-03. One PR for the whole phase, as Arsam asked ("as many parts as possible in one PR"), built in four parts that each work on their own.
+Status: built, 2026-12-03, on `feat/platform`; what changed from this design is under [Deviations](#deviations). One PR for the whole phase, as Arsam asked ("as many parts as possible in one PR"), built in four parts that each work on their own.
 
 | Part | What |
 |---|---|
@@ -160,8 +160,39 @@ One PR on `feat/platform`, containing:
 
 - migrations for search indexes, usernames, booking types, bookings and the DAV change log;
 - one CHANGELOG paragraph per part;
-- QA guides: `docs/qa/phase-9a-search.md`, `docs/qa/phase-9b-api-mcp.md`, `docs/qa/phase-9c-booking.md` and `docs/qa/phase-9d-caldav.md`;
+- QA guides: `docs/qa/phase-9-0-calendar-lanes.md`, `docs/qa/phase-9a-search.md`, `docs/qa/phase-9b-api-mcp.md`, `docs/qa/phase-9c-booking.md` and `docs/qa/phase-9d-caldav.md`;
 - updated self-hosting docs for `/dav` and `/mcp` behind proxies.
+
+## Deviations
+
+What the build changed from the design above, by part.
+
+**9-0, calendar overlap fixes**
+- The open event's dashed draft takes a lane of its own in the layout, so its neighbour keeps its half. The event being edited used to leave the layout and a full-width draft was drawn over everything.
+
+**9a, search**
+- Shared calendars are searched by title only at every access level, `edit` included, not only at `read`.
+- Opening a task from search needed its drawer in the URL: the open task is now `?task=` on `/tasks`. Events open through `?event=&at=` on the calendar, dropped once used.
+
+**9b, API keys, REST docs, MCP**
+- Keys come from Better Auth's `@better-auth/api-key` plugin (its own `apikeys` table, migration `0032_api_keys`), with Homa's scopes kept in the key's permissions. The plugin's own HTTP endpoints are off; keys are managed through `/api/api-keys` with a session only.
+- "Last used" is updated on every request, not sampled.
+- MCP tools aren't generated from the zod schemas: each tool calls the REST API in-process with the caller's key, so validation, access rules and scopes are exactly the REST ones.
+- Read keys may also `POST /api/availability` and `POST /api/plan/preview`, which only read.
+
+**9c, booking pages**
+- Booking re-checks the slot under a per-owner advisory lock (not per type), so two types of one owner can't double-book the same time.
+- The username is set in Settings → General, not Settings → Account.
+- Extra columns beyond the list above: `booking_types.tz`, and on `bookings` `guest_tz`, `guest_language`, `start_at`, `end_at` and `decided_at`. A pending booking has no event (`event_id` is null until it's approved).
+- Pending bookings are tentative holds, like poll holds: busy for availability, drawn dashed on the calendar, and opening the Booking page.
+
+**9d, CalDAV server**
+- The change log (`dav_changes`, and `dav_task_changes` for tasks) is written by Postgres triggers on events, overrides, event reminders, tasks, task tags and project and tag names, not by the event service, so every write path logs inside its transaction.
+- An object's ETag is its change-log sequence number; a collection's ctag and sync-token are its highest.
+- Events are served with `TZID`s and no `VTIMEZONE` blocks.
+- Paths use the user's id (`/dav/calendars/<user id>/<calendar id>/<uid>.ics`), not the email or username. A PUT's file name must equal the event's UID.
+- PROPPATCH is refused property by property (207 with 403s): names and colours are set in Homa.
+- Only native calendars are served; connected and subscribed ones are left out.
 
 ## Open questions
 
