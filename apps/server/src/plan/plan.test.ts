@@ -1,6 +1,6 @@
 // The planning wizard's API (8b) on a throwaway database: candidates, busy time, the proposal,
 // suggestions, and an all-or-nothing, idempotent confirm.
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { schema } from '@homa/db';
 import { eq } from 'drizzle-orm';
 import { createEvent } from '@/calendar/events-service';
@@ -69,6 +69,8 @@ describe.skipIf(!testDatabaseUrl)('plan (8b)', () => {
   const eventCount = () => t.db.$count(schema.events, eq(schema.events.ownerUserId, adaId));
 
   beforeAll(async () => {
+    // Confirm only takes blocks from now to 32 days ahead, and the HTTP route uses the clock.
+    setSystemTime(NOW);
     t = await freshDb();
     app = createApp({ db: t.db, auth: testAuth(t.db) });
     const a = await signUp('ada-plan@example.com');
@@ -87,7 +89,10 @@ describe.skipIf(!testDatabaseUrl)('plan (8b)', () => {
       .set({ planningHours: null, planSuggestUndated: true })
       .where(eq(schema.users.id, adaId));
   });
-  afterAll(() => t.drop());
+  afterAll(async () => {
+    setSystemTime();
+    await t.drop();
+  });
 
   test('preview ticks tasks due in the range, plans around busy time and suggests undated ones', async () => {
     const due = await task({ title: 'Report', dueDate: '2030-01-08', estimateMinutes: 60, priority: 2 });
@@ -237,7 +242,7 @@ describe.skipIf(!testDatabaseUrl)('plan (8b)', () => {
     expect((await confirm({ blocks: [block(theirs)] })).status).toBe(404);
     expect((await confirm({ blocks: [block(mine)], estimates: { [theirs]: 30 } })).status).toBe(404);
     const foreign = await confirm({ blocks: [block(mine)], calendarId: bobCalendar });
-    expect(foreign.status).toBe(400);
+    expect(foreign).toMatchObject({ status: 400, body: { error: 'Pick one of your own calendars' } });
     expect((await taskRow(mine))?.scheduledEventId).toBeNull();
     expect(
       (
@@ -246,5 +251,76 @@ describe.skipIf(!testDatabaseUrl)('plan (8b)', () => {
         })
       ).status,
     ).toBe(400);
+  });
+
+  test('blocks go only in your own calendars; a block on a shared calendar is not re-planned', async () => {
+    await call(
+      'PUT',
+      `/calendars/${bobCalendar}/grants`,
+      { defaultAccess: null, grants: [{ userId: adaId, level: 'edit' }] },
+      bob,
+    );
+    try {
+      const block = { start: '2030-01-07T09:00:00Z', end: '2030-01-07T10:00:00Z' };
+      const free = await task({ title: 'Free' });
+      const shared = await confirm({ calendarId: bobCalendar, blocks: [{ taskId: free, ...block }] });
+      expect(shared).toMatchObject({ status: 400, body: { error: 'Pick one of your own calendars' } });
+
+      const theirs = await task({ title: 'On Bob', dueDate: '2030-01-08' });
+      expect((await call('PUT', `/tasks/${theirs}/block`, { calendarId: bobCalendar, ...block })).status).toBe(200);
+      expect((await preview({ replanBlocked: true })).tasks.map((x) => x.id)).toEqual([free]);
+      const moved = await confirm({ blocks: [{ taskId: theirs, ...block }] });
+      expect(moved).toMatchObject({ status: 400, body: { error: "A task's block is in someone else's calendar" } });
+    } finally {
+      await call('PUT', `/calendars/${bobCalendar}/grants`, { defaultAccess: null, grants: [] }, bob);
+    }
+  });
+
+  test('the same key with another plan is a 422 and writes nothing', async () => {
+    const a = await task({ title: 'A' });
+    const key = crypto.randomUUID();
+    const block = { taskId: a, start: '2030-01-07T09:00:00Z', end: '2030-01-07T10:00:00Z' };
+    expect((await confirm({ idempotencyKey: key, blocks: [block] })).status).toBe(200);
+    const changed = await confirm({ idempotencyKey: key, blocks: [{ ...block, end: '2030-01-07T09:30:00Z' }] });
+    expect(changed).toMatchObject({ status: 422, body: { error: 'This plan changed; try again' } });
+    // The same plan, its times written another way, still replays.
+    const same = await confirm({ idempotencyKey: key, blocks: [{ ...block, start: '2030-01-07T10:00:00+01:00' }] });
+    expect(same.status).toBe(200);
+    expect(await eventCount()).toBe(1);
+  });
+
+  test('confirm takes blocks from just before now to 32 days ahead', async () => {
+    const a = await task({ title: 'A' });
+    const at = (start: string, end: string) => confirm({ blocks: [{ taskId: a, start, end }] });
+    expect((await at('2030-01-07T07:50:00Z', '2030-01-07T08:30:00Z')).status).toBe(400);
+    expect((await at('2030-02-08T09:00:00Z', '2030-02-08T10:00:00Z')).status).toBe(400);
+    expect((await at('2030-01-07T07:56:00Z', '2030-01-07T08:30:00Z')).status).toBe(200);
+  });
+
+  test('by default the 50 most urgent are ticked, wherever they are in the list', async () => {
+    const project = String((await call('POST', '/projects', { name: 'Zed' })).body.id);
+    for (let i = 0; i < 50; i++) await task({ title: `Due ${i}`, dueDate: '2030-01-10' });
+    const overdue = await task({ title: 'Old', dueDate: '2030-01-01', projectId: project });
+    const p = await preview();
+    expect(p.tasks.filter((x) => x.ticked)).toHaveLength(50);
+    expect(p.tasks.find((x) => x.id === overdue)?.ticked).toBe(true);
+  });
+
+  test('suggestions leave out tasks that already have a block', async () => {
+    const blocked = await task({ title: 'Blocked' });
+    const loose = await task({ title: 'Loose' });
+    await call('PUT', `/tasks/${blocked}/block`, {
+      calendarId: adaCalendar,
+      start: '2030-01-07T09:00:00Z',
+      end: '2030-01-07T09:30:00Z',
+    });
+    const p = await preview({ replanBlocked: true, taskIds: [] });
+    expect(p.suggestions.flatMap((x) => x.taskIds)).not.toContain(blocked);
+    expect(p.suggestions[0]?.taskIds).toEqual([loose]);
+  });
+
+  test('free minutes are whole when busy time ends mid-minute', async () => {
+    await busy('2030-01-07T09:00:00Z', '2030-01-07T12:00:30Z');
+    expect((await preview()).freeMinutes).toBe(5 * 9 * 60 - 181);
   });
 });

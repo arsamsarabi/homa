@@ -92,6 +92,24 @@ function fit(
 }
 
 /**
+ * The tasks in placing order: overdue first, then by due (undated last), then priority (highest
+ * first), then `order`.
+ *
+ * @example
+ * byUrgency(tasks, now).slice(0, 50)
+ */
+export function byUrgency<T extends PlanTask>(tasks: readonly T[], now: Date): T[] {
+  const overdue = (t: PlanTask): boolean => t.due !== null && t.due < now;
+  return [...tasks].sort(
+    (a, b) =>
+      Number(overdue(b)) - Number(overdue(a)) ||
+      (a.due?.getTime() ?? Number.POSITIVE_INFINITY) - (b.due?.getTime() ?? Number.POSITIVE_INFINITY) ||
+      b.priority - a.priority ||
+      a.order - b.order,
+  );
+}
+
+/**
  * Proposed blocks, in placing order, and the tasks that didn't fit.
  *
  * - Order: overdue first, then by due, then priority (highest first), then `order`. Undated tasks
@@ -111,14 +129,7 @@ export function planTasks(input: PlanInput): PlanResult {
   const { tz, now } = input;
   const wins = windows(input.hours, input.range, tz, now).flatMap((x) => (x.w ? [x.w] : []));
   const rangeEnd = at(input.range.to.add({ days: 1 }), 0, tz);
-  const overdue = (t: PlanTask): boolean => t.due !== null && t.due < now;
-  const sorted = [...input.tasks].sort(
-    (a, b) =>
-      Number(overdue(b)) - Number(overdue(a)) ||
-      (a.due?.getTime() ?? Number.POSITIVE_INFINITY) - (b.due?.getTime() ?? Number.POSITIVE_INFINITY) ||
-      b.priority - a.priority ||
-      a.order - b.order,
-  );
+  const sorted = byUrgency(input.tasks, now);
 
   const blocks: PlannedBlock[] = [];
   const unplaced: Unplaced[] = [];
@@ -143,7 +154,7 @@ export function planTasks(input: PlanInput): PlanResult {
 }
 
 /**
- * Free minutes and the longest free stretch for each planning day in the range, around `busy` and
+ * Free minutes (whole) and the longest free stretch for each planning day in the range, around `busy` and
  * the proposed `blocks`. Days outside `hours.days` are left out; time before `now` (rounded up to
  * the quarter hour) isn't free.
  *
@@ -161,7 +172,8 @@ export function freeByDay(
   const all = [...busy, ...blocks];
   return windows(hours, range, tz, now).map(({ day, w }) => {
     const free = w ? freeSlots(mergeBusy(all, w.start, w.end), w.start, w.end, 0) : [];
-    const lengths = free.map((f) => (f.end.getTime() - f.start.getTime()) / MINUTE);
+    // Whole minutes: busy edges can fall mid-minute.
+    const lengths = free.map((f) => Math.floor((f.end.getTime() - f.start.getTime()) / MINUTE));
     return { day, freeMinutes: lengths.reduce((s, m) => s + m, 0), longestStretch: Math.max(0, ...lengths) };
   });
 }

@@ -67,9 +67,11 @@ The wizard opens from a **Plan** button on the Tasks page and the calendar toolb
 
 - **`POST /api/plan/preview`** takes `{ range, hours, taskIds?, replanBlocked }` and returns `{ tasks, busy, proposal, unplaced, freeMinutes }`.
   - The server builds busy times and runs `planTasks`, so the web and the server agree.
-  - The web can re-run `planTasks` locally after edits; it is the same core function.
+  - The preview is re-planned in the browser when estimates were changed in the Tasks step; it is the same core function.
 - **`POST /api/plan/confirm`** takes `{ calendarId, blocks: [{taskId, start, end}], estimates: {taskId: minutes}, idempotencyKey }`.
   - It runs in one transaction. Each block uses the 5b block path (make, or move with Re-plan).
+  - Blocks go only in your own calendars (400 "Pick one of your own calendars"), and start no earlier than 5 minutes ago and end within 32 days (400).
+  - The same key with a different body answers 422 "This plan changed; try again".
   - It checks each block against busy times again, and answers 409 with the clashing tasks if anything now overlaps.
   - It returns the created blocks.
 - **`PATCH /api/tasks/{id}`** accepts `estimateMinutes` (15–240 or null).
@@ -82,7 +84,7 @@ The wizard opens from a **Plan** button on the Tasks page and the calendar toolb
   - `tasks.estimate_minutes`: a nullable smallint, with a check of 15–240.
   - `users.planning_hours`: jsonb, nullable; the default applies when it's null.
   - `users.plan_suggest_undated`: boolean, not null, default true.
-  - `plan_confirmations (user_id, key, created_at)`: for idempotency, purged after a day.
+  - `plan_confirmations (user_id, key, result, body_hash, created_at)`: for idempotency, purged after a day.
 
 ## Tests
 
@@ -113,8 +115,9 @@ None.
 ## Deviations
 
 - The preview has no drag or resize. You move a task with the keyboard list (15 minutes earlier or later, a day and time, place manually, drop) and change its length with the estimate.
-- The preview re-plans locally when an estimate changes, so the other proposed times can shift.
-- The calendar picker in the confirm step includes writable shared calendars, not only your own.
+- The preview is re-planned in the browser when estimates were changed in the Tasks step, so the other proposed times can shift.
+- Blocks live only in your own calendars, as routine sessions do: the confirm step offers your own calendars only, and Re-plan leaves out a task whose block is in someone else's calendar (confirm refuses to move it).
+- **Remember these hours** saves the hours only when they differ from the saved ones.
 - "This month" is the Gregorian calendar month.
 - The Tasks step has no project or tag filter.
 - Known gap: tasks blocked on a shared calendar don't count as busy time when planning.

@@ -123,6 +123,8 @@ export const planConfirmations = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     key: text('key').notNull(),
     result: jsonb('result').notNull(),
+    /** A hash of the confirm's body, so the same key with a different plan is refused. */
+    bodyHash: text('body_hash').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] })],

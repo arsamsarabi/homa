@@ -1007,18 +1007,22 @@
             "description": "Show keyboard shortcut hints beside buttons"
           },
           "planningHours": {
-            "allOf": [
+            "anyOf": [
               {
-                "$ref": "#/components/schemas/PlanningHours"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PlanningHours"
+                  },
+                  {
+                    "description": "When tasks may be planned: minutes from midnight, and days as a bitmask (bit 0 = Sunday)"
+                  }
+                ]
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ],
-                "description": "null resets to the default hours"
+                "type": "null"
               }
-            ]
+            ],
+            "description": "null resets to the default hours"
           },
           "planSuggestUndated": {
             "type": "boolean",
@@ -12291,6 +12295,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlanClash"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "This key was already used for another plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

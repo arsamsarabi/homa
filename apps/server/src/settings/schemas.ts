@@ -70,6 +70,8 @@ export const Settings = z
   .openapi('Settings');
 
 export const SettingsPatch = Settings.partial()
-  .extend({ planningHours: PlanningHours.nullable().openapi({ description: 'null resets to the default hours' }) })
+  .extend({
+    planningHours: z.union([PlanningHours, z.null()]).openapi({ description: 'null resets to the default hours' }),
+  })
   .partial()
   .openapi('SettingsPatch');

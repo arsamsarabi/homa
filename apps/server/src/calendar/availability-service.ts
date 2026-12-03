@@ -43,7 +43,9 @@ export async function getAvailability(
   const found = await repo.existingUserIds(db, userIds);
   if (userIds.some((id) => !found.has(id))) throw new ValidationError('Unknown person');
 
-  const [own, access] = await Promise.all([repo.listCalendars(db, callerId), accessibleCalendars(db, callerId)]);
+  // One after another: `db` may be a transaction, whose one pg client can't run two queries at once.
+  const own = await repo.listCalendars(db, callerId);
+  const access = await accessibleCalendars(db, callerId);
 
   const calendarsByUser = new Map<string, string[]>();
   const ownerByCalendar = new Map<string, string>();

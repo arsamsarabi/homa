@@ -1962,7 +1962,8 @@ export interface components {
             sharingPreset?: "private" | "freebusy" | "read";
             /** @description Show keyboard shortcut hints beside buttons */
             showShortcutHints?: boolean;
-            planningHours?: components["schemas"]["PlanningHours"] & (Record<string, never> | null);
+            /** @description null resets to the default hours */
+            planningHours?: (components["schemas"]["PlanningHours"] & unknown) | null;
             /** @description Offer tasks without a due date when planning */
             planSuggestUndated?: boolean;
         };
@@ -8531,6 +8532,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanClash"];
+                };
+            };
+            /** @description This key was already used for another plan */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

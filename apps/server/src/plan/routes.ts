@@ -2,7 +2,7 @@
 import type { Db } from '@homa/db';
 import { createRoute, type OpenAPIHono } from '@hono/zod-openapi';
 import { type Auth, requireUser, type UserVars } from '@/auth';
-import { errorResponses as errors, jsonBody, jsonContent, newApi } from '@/http/openapi';
+import { ApiError, errorResponses as errors, jsonBody, jsonContent, newApi } from '@/http/openapi';
 import { confirmPlan, previewPlan } from './plan-service';
 import { PlanClash, PlanConfirmed, PlanConfirmInput, PlanPreview, PlanPreviewInput } from './schemas';
 
@@ -36,6 +36,7 @@ const r = {
       403: errors[403],
       404: errors[404],
       409: jsonContent(PlanClash, 'Some blocks now overlap busy time or each other; nothing was written'),
+      422: jsonContent(ApiError, 'This key was already used for another plan'),
     },
   }),
 };
@@ -55,6 +56,7 @@ export function planApi(deps?: { db: Db; auth: Auth }): OpenAPIHono<UserVars> {
     .openapi(r.previewPlan, async (c) => c.json(await previewPlan(db(), c.var.userId, c.req.valid('json')), 200))
     .openapi(r.confirmPlan, async (c) => {
       const out = await confirmPlan(db(), c.var.userId, c.req.valid('json'));
+      if ('changed' in out) return c.json({ error: 'This plan changed; try again' }, 422);
       if ('clashes' in out)
         return c.json({ error: 'Some of these times are no longer free', clashes: out.clashes }, 409);
       return c.json(out.ok, 200);

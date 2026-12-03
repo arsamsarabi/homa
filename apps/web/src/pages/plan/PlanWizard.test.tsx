@@ -8,6 +8,7 @@ const TZ = 'UTC';
 const TOMORROW = isoDate(addDays(today(TZ), 1));
 const at = (hhmm: string): string => `${TOMORROW}T${hhmm}:00.000Z`;
 const ALL_DAY = { from: 0, to: 1440, days: 127 };
+const FROM_ONE = { ...ALL_DAY, from: 60 };
 
 const candidate = (id: string, title: string, extra: Partial<PlanCandidate> = {}): PlanCandidate => ({
   id,
@@ -43,7 +44,10 @@ const preview = (extra: Partial<PlanPreview> = {}): PlanPreview => ({
 type Sent = { path: string; body: Record<string, unknown> };
 
 /** The app signed in with all-day planning hours, a calendar, and the plan API answering `answers`. */
-function fakePlan(answers: { preview?: (body: Record<string, unknown>) => Response; confirm?: () => Response } = {}) {
+function fakePlan(
+  answers: { preview?: (body: Record<string, unknown>) => Response; confirm?: (n: number) => Response } = {},
+) {
+  let confirms = 0;
   const sent: Sent[] = [];
   const user = signedInWith({ homeTz: TZ, secondaryCalendar: 'none' });
   const api = async (url: URL, req: Request): Promise<Response> => {
@@ -66,12 +70,25 @@ function fakePlan(answers: { preview?: (body: Record<string, unknown>) => Respon
           createdAt: '2026-11-01T00:00:00Z',
           updatedAt: '2026-11-01T00:00:00Z',
         },
+        {
+          id: 'c2',
+          name: 'Family',
+          color: '#7d7fa3',
+          connectionId: null,
+          readOnly: false,
+          hidden: false,
+          remoteMissing: false,
+          access: 'edit',
+          owner: { id: 'u2', name: 'Bob' },
+          createdAt: '2026-11-01T00:00:00Z',
+          updatedAt: '2026-11-01T00:00:00Z',
+        },
       ]);
     if (p.startsWith('/api/plan/')) {
       const body = (await req.json()) as Record<string, unknown>;
       sent.push({ path: p, body });
       if (p === '/api/plan/preview') return answers.preview?.(body) ?? json(preview());
-      return answers.confirm?.() ?? json({ blocks: [] });
+      return answers.confirm?.(++confirms) ?? json({ blocks: [] });
     }
     return user(url, req);
   };
@@ -117,6 +134,7 @@ describe('plan wizard', () => {
     for (const name of ['Today', 'This week', 'This month', 'Custom dates'])
       expect(within(dialog()).getByRole('radio', { name })).toBeTruthy();
     expect((within(dialog()).getByRole('combobox', { name: 'Plan between' }) as HTMLSelectElement).value).toBe('0');
+    fireEvent.change(within(dialog()).getByRole('combobox', { name: 'Plan between' }), { target: { value: '60' } });
     expect((within(dialog()).getByRole('checkbox', { name: 'Remember these hours' }) as HTMLInputElement).checked).toBe(
       true,
     );
@@ -129,7 +147,7 @@ describe('plan wizard', () => {
     expect(await screen.findByRole('heading', { name: 'Which tasks?' })).toBeTruthy();
     expect(sent[0]).toEqual({
       path: '/api/plan/preview',
-      body: { range: { from: TOMORROW, to: TOMORROW }, hours: ALL_DAY, tz: TZ, replanBlocked: false },
+      body: { range: { from: TOMORROW, to: TOMORROW }, hours: FROM_ONE, tz: TZ, replanBlocked: false },
     });
     const box = (name: string): HTMLInputElement =>
       within(dialog()).getByRole('checkbox', { name }) as HTMLInputElement;
@@ -160,7 +178,10 @@ describe('plan wizard', () => {
     // Confirm.
     expect(await screen.findByRole('heading', { name: 'Add to your calendar' })).toBeTruthy();
     expect(within(dialog()).getByText(/^Block 2 tasks, 1 hr 30 min, on /)).toBeTruthy();
-    expect((within(dialog()).getByRole('combobox', { name: /Calendar/ }) as HTMLSelectElement).value).toBe('c1');
+    const picker = within(dialog()).getByRole('combobox', { name: /Calendar/ }) as HTMLSelectElement;
+    expect(picker.value).toBe('c1');
+    // Only your own calendars: not Bob's, though you can edit it.
+    expect([...picker.options].map((o) => o.value)).toEqual(['c1']);
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Add to calendar' }));
     await waitFor(() => expect(sent[2]?.path).toBe('/api/plan/confirm'));
     expect(sent[2]?.body).toEqual({
@@ -169,7 +190,7 @@ describe('plan wizard', () => {
         { taskId: 'b', start: at('10:00'), end: at('10:30') },
         { taskId: 'a', start: at('12:00'), end: at('13:00') },
       ],
-      hours: ALL_DAY,
+      hours: FROM_ONE,
       idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
     expect((await screen.findAllByText('2 tasks added to your calendar')).length).toBeGreaterThan(0);
@@ -204,7 +225,7 @@ describe('plan wizard', () => {
     expect(sent[2]?.body.blocks).toContainEqual({ taskId: 'a', start: at('00:40'), end: at('02:40') });
   });
 
-  test('a clash goes back to the preview with the tasks marked, and a retry keeps the key', async () => {
+  test('a clash goes back to the preview with the tasks marked; the changed plan gets a new key', async () => {
     let refuse = true;
     const { api, sent } = fakePlan({
       confirm: () =>
@@ -225,6 +246,22 @@ describe('plan wizard', () => {
     refuse = false;
     next();
     fireEvent.click(await within(dialog()).findByRole('button', { name: 'Add to calendar' }));
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(sent[3]?.body.idempotencyKey).not.toBe(sent[2]?.body.idempotencyKey);
+    // Hours the same as the saved ones aren't sent, though Remember is on.
+    expect(sent[2]?.body).not.toHaveProperty('hours');
+  });
+
+  test('a retry of the same plan keeps the key', async () => {
+    const { api, sent } = fakePlan({
+      confirm: (n) => (n === 1 ? json({ error: 'Database is down' }, 500) : json({ blocks: [] })),
+    });
+    renderApp('/tasks', api);
+    await toPreview();
+    next();
+    fireEvent.click(await within(dialog()).findByRole('button', { name: 'Add to calendar' }));
+    expect(await within(dialog()).findByRole('alert')).toBeTruthy();
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Add to calendar' }));
     await waitFor(() => expect(sent).toHaveLength(4));
     expect(sent[3]?.body.idempotencyKey).toBe(sent[2]?.body.idempotencyKey);
   });

@@ -2,6 +2,7 @@ CREATE TABLE "plan_confirmations" (
 	"user_id" text NOT NULL,
 	"key" text NOT NULL,
 	"result" jsonb NOT NULL,
+	"body_hash" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "plan_confirmations_user_id_key_pk" PRIMARY KEY("user_id","key")
 );

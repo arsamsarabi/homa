@@ -7,9 +7,8 @@ import { settingsQuery } from './settings-query';
 export function useUpdateSettings(): UseMutationResult<Settings, Error, Partial<Settings>> {
   const qc = useQueryClient();
   return useMutation({
-    // The generated PATCH type types planningHours as only an empty object or null, so it is cast.
     mutationFn: async (patch: Partial<Settings>): Promise<Settings> =>
-      SettingsSchema.parse(await unwrap(homaClient.PATCH('/settings', { body: patch as never }))),
+      SettingsSchema.parse(await unwrap(homaClient.PATCH('/settings', { body: patch }))),
     onSuccess: (s: Settings): void => {
       qc.setQueryData(settingsQuery.queryKey, s);
     },

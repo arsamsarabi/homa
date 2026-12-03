@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  byUrgency,
   type FreeDay,
   freeByDay,
   type PlanInput,
@@ -287,6 +288,31 @@ describe('freeByDay', () => {
     const days = freeByDay([], [], HOURS, range, TZ, d('2026-12-08T16:50:00Z'));
     expect(days[0]?.freeMinutes).toBe(0);
     expect(days[1]).toEqual({ day: MON.add({ days: 1 }), freeMinutes: 60, longestStretch: 60 });
+  });
+
+  test('whole minutes when busy time ends mid-minute', () => {
+    const busy = [iv('2026-12-07T09:00:00Z', '2026-12-07T12:00:30Z')];
+    expect(freeByDay(busy, [], HOURS, range, TZ, now)[0]).toEqual({
+      day: MON,
+      freeMinutes: 6 * 60 - 1,
+      longestStretch: 6 * 60 - 1,
+    });
+  });
+});
+
+describe('byUrgency', () => {
+  test('overdue first, then by due, undated last, then priority and order', () => {
+    const now = d('2026-12-07T08:00:00Z');
+    const undated = task({ priority: 3 });
+    const later = task({ due: d('2026-12-09T00:00:00Z') });
+    const soon = task({ due: d('2026-12-08T00:00:00Z') });
+    const overdue = task({ due: d('2026-12-01T00:00:00Z') });
+    expect(byUrgency([undated, later, soon, overdue], now).map((t) => t.id)).toEqual([
+      overdue.id,
+      soon.id,
+      later.id,
+      undated.id,
+    ]);
   });
 });
 

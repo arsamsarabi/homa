@@ -1,7 +1,10 @@
 // The planning wizard (8b): preview proposes blocks for open tasks in the user's free time;
-// confirm writes them as 5b time blocks, all or nothing, once per idempotency key.
+// confirm writes them as 5b time blocks in the user's own calendars, all or nothing, once per
+// idempotency key.
 // See docs/design/phase-8b-plan-wizard.md ("Which tasks", "API").
+import { createHash } from 'node:crypto';
 import {
+  byUrgency,
   DEFAULT_PLANNING_HOURS,
   freeByDay,
   type Interval,
@@ -61,6 +64,15 @@ async function openTasks(db: Executor, userId: string): Promise<repo.TaskWithTag
 
 const overlaps = (a: Interval, b: Interval): boolean => a.start < b.end && b.start < a.end;
 
+/** Ids of the calendars the user owns: plan blocks are only made or moved there. */
+async function ownCalendarIds(db: Executor, userId: string): Promise<Set<string>> {
+  return new Set((await repo.listCalendars(db, userId)).map((c) => c.id));
+}
+
+/** Confirm blocks may start at most this long ago (a slow click) and end at most this far ahead. */
+const CONFIRM_PAST_MS = 5 * 60_000;
+const CONFIRM_AHEAD_MS = 32 * 24 * 3_600_000;
+
 /**
  * The preview: every task that can be planned (open, and without a block unless re-planning),
  * the user's busy time in the range, and `planTasks`' proposal for the ticked ones. A repeating
@@ -87,7 +99,11 @@ export async function previewPlan(
   const hours = input.hours ?? settings?.planningHours ?? DEFAULT_PLANNING_HOURS;
 
   const open = await openTasks(db, userId);
-  const list = open.filter((t) => input.replanBlocked || !t.scheduledEventId);
+  const own = await ownCalendarIds(db, userId);
+  // A blocked task is re-planned only when its block is in one of your own calendars.
+  const list = open.filter(
+    (t) => !t.scheduledEventId || (input.replanBlocked && t.blockCalendarId !== null && own.has(t.blockCalendarId)),
+  );
   const plan = list.map(
     (t, order): PlanTask => ({
       id: t.id,
@@ -107,9 +123,12 @@ export async function previewPlan(
     }
     ticked = new Set(input.taskIds);
   } else {
+    // The most urgent first, so a cut at the limit drops the least urgent.
     ticked = new Set(
-      plan
-        .filter((p) => p.due && p.due <= rangeEnd)
+      byUrgency(
+        plan.filter((p) => p.due && p.due <= rangeEnd),
+        now,
+      )
         .slice(0, PLAN_MAX_TASKS)
         .map((p) => p.id),
     );
@@ -124,12 +143,13 @@ export async function previewPlan(
 
   const result = planTasks({ tasks: plan.filter((p) => ticked.has(p.id)), busy, hours, range, tz, now });
   const freeMinutes = freeByDay(busy, [], hours, range, tz, now).reduce((s, d) => s + d.freeMinutes, 0);
+  const blocked = new Set(list.flatMap((t) => (t.scheduledEventId ? [t.id] : [])));
   const suggestions =
     settings?.planSuggestUndated === false
       ? []
       : suggestUndated(
           freeByDay(busy, result.blocks, hours, range, tz, now),
-          plan.filter((p) => !ticked.has(p.id)),
+          plan.filter((p) => !ticked.has(p.id) && !blocked.has(p.id)),
         );
 
   const iso = (i: Interval): { start: string; end: string } => ({
@@ -159,27 +179,53 @@ export async function previewPlan(
   };
 }
 
+/** A hash of everything a confirm writes, so a reused key with another plan can be told apart. */
+export function confirmHash(input: ConfirmInput): string {
+  const body = {
+    calendarId: input.calendarId,
+    blocks: input.blocks.map((b) => [b.taskId, b.start.toISOString(), b.end.toISOString()]),
+    estimates: Object.entries(input.estimates ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+    hours: input.hours ? [input.hours.from, input.hours.to, input.hours.days] : null,
+  };
+  return createHash('sha256').update(JSON.stringify(body)).digest('hex');
+}
+
 /**
  * Writes the plan: each block through the 5b block path (made, or moved for a blocked task), the
- * estimates, and the hours if given, in one transaction. Re-checks busy time first (without the
- * moved tasks' own blocks) and returns the clashing tasks instead of writing anything. A repeat
- * with the same key returns the first result; a per-user lock makes two confirms wait in turn.
+ * estimates, and the hours if given, in one transaction. Blocks go only in, and move only within,
+ * the user's own calendars. Re-checks busy time first (without the moved tasks' own blocks) and
+ * returns the clashing tasks instead of writing anything. A repeat with the same key and body
+ * returns the first result, and with another body `changed`; a per-user lock makes two confirms
+ * wait in turn.
  */
 export function confirmPlan(
   db: Db,
   userId: string,
   input: ConfirmInput,
-): Promise<{ ok: Confirmed } | { clashes: string[] }> {
+  now: Date = new Date(),
+): Promise<{ ok: Confirmed } | { clashes: string[] } | { changed: true }> {
+  const hash = confirmHash(input);
   return db.transaction(async (tx) => {
     await repo.lockUserPlan(tx, userId);
     const prior = await repo.findPlanConfirmation(tx, userId, input.idempotencyKey);
+    if (prior && prior.bodyHash !== hash) return { changed: true as const };
     // Stored by this function below, so it has the confirmed shape.
-    if (prior) return { ok: prior as Confirmed };
+    if (prior) return { ok: prior.result as Confirmed };
 
     const ids = input.blocks.map((b) => b.taskId);
     if (new Set(ids).size !== ids.length) throw new ValidationError('Each task can have one block');
+    const earliest = now.getTime() - CONFIRM_PAST_MS;
+    const latest = now.getTime() + CONFIRM_AHEAD_MS;
+    if (input.blocks.some((b) => b.start.getTime() < earliest || b.end.getTime() > latest))
+      throw new ValidationError('Blocks must be from now to 32 days ahead');
+    const own = await ownCalendarIds(tx, userId);
+    if (!own.has(input.calendarId)) throw new ValidationError('Pick one of your own calendars');
     const open = new Map((await repo.listOpenTasks(tx, userId)).map((t) => [t.id, t]));
     for (const id of [...ids, ...Object.keys(input.estimates ?? {})]) if (!open.has(id)) throw new NotFoundError();
+    for (const id of ids) {
+      const cal = open.get(id)?.blockCalendarId;
+      if (cal && !own.has(cal)) throw new ValidationError("A task's block is in someone else's calendar");
+    }
 
     const moving = new Set(ids.flatMap((id) => open.get(id)?.scheduledEventId ?? []));
     const from = new Date(Math.min(...input.blocks.map((b) => b.start.getTime())));
@@ -207,7 +253,7 @@ export function confirmPlan(
     if (input.hours) await repo.updateSettings(tx, userId, { planningHours: input.hours });
 
     const ok: Confirmed = { blocks };
-    await repo.insertPlanConfirmation(tx, userId, input.idempotencyKey, ok);
+    await repo.insertPlanConfirmation(tx, userId, input.idempotencyKey, hash, ok);
     return { ok };
   });
 }

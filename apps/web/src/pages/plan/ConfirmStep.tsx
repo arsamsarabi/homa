@@ -18,11 +18,13 @@ export function ConfirmStep(): JSX.Element {
   const calendars = useCalendars();
   const lastId = useLastCalendar((s) => s.id);
   const [picked, setPicked] = useState<string>();
-  // Your own calendars first, then ones shared with you that you can edit.
+  // Blocks are your own time: only your own calendars, never one shared with you.
   const groups = useMemo(
     () =>
-      writableCalendarPickerGroups(calendars.data ?? [], t('calendars.mine'), (name: string) =>
-        t('calendars.sharedBy', { name }),
+      writableCalendarPickerGroups(
+        (calendars.data ?? []).filter((c) => c.access === 'owner'),
+        t('calendars.mine'),
+        (name: string) => t('calendars.sharedBy', { name }),
       ),
     [calendars.data, t],
   );

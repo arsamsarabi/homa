@@ -1,7 +1,7 @@
 // The planning wizard's state: the step, the range and hours, the picked tasks and estimates, the
 // two preview calls and the confirm. The proposal's edits live in useProposal.
 import { useNavigate } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCalendarLocale } from '@/hooks/locale';
 import { PlanClashError, useConfirmPlan, usePlanPreview } from '@/hooks/plan';
@@ -79,8 +79,9 @@ export function usePlanModel(settings: Settings): PlanModel {
   const announce = useAnnouncer((s) => s.announce);
   const preview = usePlanPreview();
   const confirmPlan = useConfirmPlan();
-  // One key per wizard: a retry of the same plan can't double-book.
-  const [key] = useState(newKey);
+  // The last plan sent and its key: a retry of the same plan keeps the key, so it can't double-book;
+  // a changed plan (times, calendar, estimates, hours) gets a new one.
+  const sent = useRef<{ body: string; key: string }>(undefined);
 
   const today = isoDate(todayIn(tz));
   const [step, setStep] = useState<Step>(0);
@@ -157,14 +158,19 @@ export function usePlanModel(settings: Settings): PlanModel {
       Object.entries(estimates).filter(([id, v]) => byId.get(id)?.estimateMinutes !== v),
     );
     const blocks = [...proposal.blocks].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+    const saved = settings.planningHours;
+    const newHours = hours.from !== saved.from || hours.to !== saved.to || hours.days !== saved.days;
+    const plan = {
+      calendarId,
+      blocks,
+      ...(Object.keys(changed).length ? { estimates: changed } : {}),
+      // Only hours that differ from the saved ones are worth saving.
+      ...(remember && newHours ? { hours } : {}),
+    };
+    const body = JSON.stringify(plan);
+    if (sent.current?.body !== body) sent.current = { body, key: newKey() };
     confirmPlan.mutate(
-      {
-        calendarId,
-        blocks,
-        ...(Object.keys(changed).length ? { estimates: changed } : {}),
-        ...(remember ? { hours } : {}),
-        idempotencyKey: key,
-      },
+      { ...plan, idempotencyKey: sent.current.key },
       {
         onSuccess: (): void => {
           rememberCalendar(calendarId);

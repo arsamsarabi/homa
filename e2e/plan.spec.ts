@@ -35,13 +35,17 @@ test('plan: two tasks due tomorrow get time blocks from the wizard @smoke', asyn
   // "Custom dates" today..today+6 rather than "This week": on the last day of the week,
   // tomorrow falls outside it. A custom range always holds tomorrow.
   await dialog.getByRole('radio', { name: 'Custom dates' }).check();
-  await dialog.getByLabel('From').fill(localDay(0));
-  await dialog.getByLabel('To').fill(localDay(6));
+  // Exact: "To" alone also matches "Today" and "Custom dates".
+  await dialog.getByLabel('From', { exact: true }).fill(localDay(0));
+  await dialog.getByLabel('To', { exact: true }).fill(localDay(6));
   // Whole days, every day, so the clock of the CI run doesn't matter.
   await dialog.getByRole('combobox', { name: 'Plan between' }).selectOption('0');
   await dialog.getByRole('combobox', { name: 'and', exact: true }).selectOption('1440');
+  // Mantine's Chip input is 0×0, so check() can't click it: dispatch the click instead.
   for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']) {
-    await dialog.getByRole('checkbox', { name: day }).check();
+    const box = dialog.getByRole('checkbox', { name: day });
+    if (!(await box.isChecked())) await box.dispatchEvent('click');
+    await expect(box).toBeChecked();
   }
   await dialog.getByRole('button', { name: 'Next' }).click();
 
@@ -61,7 +65,9 @@ test('plan: two tasks due tomorrow get time blocks from the wizard @smoke', asyn
   await expect(page.locator('.mantine-Notification-root').getByText('2 tasks added to your calendar')).toBeVisible();
   await expect(dialog).toBeHidden();
 
-  // Each task row now says it's blocked (5b row text "Blocked {when}").
+  // Confirm goes to the calendar; back to Tasks, where each row now says it's blocked
+  // (5b row text "Blocked {when}").
+  await page.getByRole('link', { name: 'Tasks', exact: true }).click();
   await page
     .getByRole('navigation', { name: 'Task lists' })
     .getByRole('link', { name: /Upcoming/ })

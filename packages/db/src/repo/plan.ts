@@ -8,21 +8,26 @@ export async function lockUserPlan(tx: Executor, userId: string): Promise<void> 
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`plan:${userId}`}))`);
 }
 
-export async function findPlanConfirmation(db: Executor, userId: string, key: string): Promise<unknown> {
+export async function findPlanConfirmation(
+  db: Executor,
+  userId: string,
+  key: string,
+): Promise<{ result: unknown; bodyHash: string } | undefined> {
   const [row] = await db
-    .select({ result: planConfirmations.result })
+    .select({ result: planConfirmations.result, bodyHash: planConfirmations.bodyHash })
     .from(planConfirmations)
     .where(and(eq(planConfirmations.userId, userId), eq(planConfirmations.key, key)));
-  return row?.result;
+  return row;
 }
 
 export async function insertPlanConfirmation(
   db: Executor,
   userId: string,
   key: string,
+  bodyHash: string,
   result: unknown,
 ): Promise<void> {
-  await db.insert(planConfirmations).values({ userId, key, result });
+  await db.insert(planConfirmations).values({ userId, key, bodyHash, result });
 }
 
 /** Deletes confirmations made before `before`; returns how many. */

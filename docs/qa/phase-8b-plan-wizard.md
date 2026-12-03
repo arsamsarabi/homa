@@ -27,7 +27,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 - [ ] **Plan** is in the Tasks page header and the calendar toolbar. **Plan your tasks** is in the command palette.
 - [ ] The dialog opens on "When do you want to plan?" with Today, This week, This month and Custom dates.
 - [ ] Custom dates: a start in the past, an end before the start, or more than 31 days shows an error and **Next** is disabled.
-- [ ] **Plan between** and **and** set the hours, the day chips toggle each weekday, and **Remember these hours** saves them to Settings when you confirm.
+- [ ] **Plan between** and **and** set the hours, the day chips toggle each weekday, and **Remember these hours** saves them to Settings when you confirm, if they differ from the saved ones.
 - [ ] **Re-plan tasks that already have a block** is off by default.
 - [ ] If today's planning hours are over, a Today range starts tomorrow.
 
@@ -36,7 +36,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 - [ ] The list is overdue first, then by due date, then priority, then undated tasks.
 - [ ] Overdue tasks and tasks due in the range are ticked; undated ones aren't.
 - [ ] **Select all** and **Select none** work. Selecting more than 50 is refused.
-- [ ] Tasks that already have a block aren't listed. With the re-plan switch on, they are.
+- [ ] Tasks that already have a block aren't listed. With the re-plan switch on, they are, except one whose block is in a calendar someone shared with you.
 - [ ] Changing a task's estimate here changes the preview and is saved when you confirm.
 - [ ] With no tasks to plan, the step says so and **Next** is disabled.
 
@@ -64,7 +64,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 
 ## 7. Confirm
 
-- [ ] The summary counts the tasks and total time. **Calendar** lists your writable calendars, including shared ones you can edit.
+- [ ] The summary counts the tasks and total time. **Calendar** lists only your own calendars, not ones shared with you, even at edit.
 - [ ] **Add to calendar** shows "{n} tasks added to your calendar" and closes the dialog.
 - [ ] Each task row says "Blocked {when}", and the block is on the calendar as the task's time block.
 - [ ] Double-clicking **Add to calendar** makes one block per task, not two.
