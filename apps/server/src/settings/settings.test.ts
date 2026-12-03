@@ -39,6 +39,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
       username: expect.any(String),
+      davTasks: false,
     });
   });
 
@@ -57,6 +58,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
       username: expect.any(String),
+      davTasks: false,
     });
     expect(await (await get(a)).json()).toEqual({
       homeTz: 'Asia/Tehran',
@@ -69,6 +71,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
       username: expect.any(String),
+      davTasks: false,
     });
     expect(await (await get(b)).json()).toEqual({
       homeTz: null,
@@ -81,6 +84,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
       username: expect.any(String),
+      davTasks: false,
     });
 
     // A partial change keeps the rest; null goes back to the browser's zone.
@@ -95,6 +99,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
       username: expect.any(String),
+      davTasks: false,
     });
   });
 
@@ -112,6 +117,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
       username: expect.any(String),
+      davTasks: false,
     });
   });
 

@@ -2118,6 +2118,8 @@ export interface components {
             planSuggestUndated: boolean;
             /** @description Your booking links are /b/{username}/… */
             username: string | null;
+            /** @description CalDAV also serves your tasks, as a Tasks list (VTODO) */
+            davTasks: boolean;
         };
         /**
          * @description The default hours when you have not set your own
@@ -2180,6 +2182,8 @@ export interface components {
              * @example ada
              */
             username?: string;
+            /** @description CalDAV also serves your tasks, as a Tasks list (VTODO) */
+            davTasks?: boolean;
         };
         PublicInstance: {
             /**

@@ -908,6 +908,10 @@
               "null"
             ],
             "description": "Your booking links are /b/{username}/…"
+          },
+          "davTasks": {
+            "type": "boolean",
+            "description": "CalDAV also serves your tasks, as a Tasks list (VTODO)"
           }
         },
         "required": [
@@ -920,7 +924,8 @@
           "showShortcutHints",
           "planningHours",
           "planSuggestUndated",
-          "username"
+          "username",
+          "davTasks"
         ]
       },
       "PlanningHours": {
@@ -1054,6 +1059,10 @@
             "pattern": "^[a-z0-9-]{3,30}$",
             "example": "ada",
             "description": "Unique; changing it changes your booking links"
+          },
+          "davTasks": {
+            "type": "boolean",
+            "description": "CalDAV also serves your tasks, as a Tasks list (VTODO)"
           }
         }
       },

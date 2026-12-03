@@ -14,8 +14,8 @@ import {
 } from '@homa/dav';
 import { type Db, type Executor, repo } from '@homa/db';
 import { deleteEvent, putIcsEvent } from '@/calendar/events-service';
-
-export const etagOf = (n: number | null | undefined): string | null => (n == null ? null : `"${n}"`);
+import { etagOf } from './etag';
+import { TASKS_COLLECTION, taskObjects } from './tasks';
 
 /** The one event in a PUT body, which must have the UID its URL names. */
 export function oneEvent(ics: string, uid: string, floatingTz: string): IcsEvent {
@@ -91,16 +91,33 @@ function eventObjects(db: Db, userId: string): Omit<DavStore, 'user' | 'collecti
   };
 }
 
+/** Everything served to `user`: native calendars, and the Tasks list when it's turned on. */
 export function davStore(db: Db, user: repo.DavLogin): DavStore {
   const events = eventObjects(db, user.id);
+  const tasks = taskObjects(db, user.id);
+  const of = (c: DavCollection): Omit<DavStore, 'user' | 'collections'> => (c.component === 'VTODO' ? tasks : events);
   return {
     user: { id: user.id, name: user.name, email: user.email },
-    collections: async (): Promise<DavCollection[]> =>
-      (await repo.listDavCalendars(db, user.id)).map((c): DavCollection => ({ ...c, component: 'VEVENT' })),
-    list: events.list,
-    get: events.get,
-    changes: events.changes,
-    put: events.put,
-    remove: events.remove,
+    async collections(): Promise<DavCollection[]> {
+      const calendars = (await repo.listDavCalendars(db, user.id)).map(
+        (c): DavCollection => ({ ...c, component: 'VEVENT' }),
+      );
+      if (!user.davTasks) return calendars;
+      const ctag = await repo.davTasksCtag(db, user.id);
+      return [
+        ...calendars,
+        { id: TASKS_COLLECTION, name: 'Tasks', color: null, readOnly: false, component: 'VTODO', ctag },
+      ];
+    },
+    list: (c: DavCollection, range: TimeRange | null): Promise<DavEtag[]> => of(c).list(c, range),
+    get: (c: DavCollection, uids: readonly string[]): Promise<DavObject[]> => of(c).get(c, uids),
+    changes: (c: DavCollection, since: number): Promise<DavChange[]> => of(c).changes(c, since),
+    put: (
+      c: DavCollection,
+      uid: string,
+      ics: string,
+      pre: Preconditions,
+    ): Promise<{ etag: string; created: boolean }> => of(c).put(c, uid, ics, pre),
+    remove: (c: DavCollection, uid: string, pre: Preconditions): Promise<void> => of(c).remove(c, uid, pre),
   };
 }

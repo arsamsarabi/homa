@@ -355,4 +355,97 @@ describe.skipIf(!testDatabaseUrl)('CalDAV (9d)', () => {
       expect(await t.db.$count(schema.davTaskChanges, eq(schema.davTaskChanges.userId, zed.id))).toBe(0);
     });
   });
+
+  describe('tasks', () => {
+    const tasks = () => `/dav/calendars/${ada.id}/tasks/`;
+    const vtodo = (uid: string, lines: string[]) =>
+      ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTODO', `UID:${uid}`, ...lines, 'END:VTODO', 'END:VCALENDAR', ''].join(
+        '\r\n',
+      );
+    const taskList = async () => (await api('GET', '/tasks')).body as unknown as Json[];
+
+    test('off by default: no Tasks collection', async () => {
+      const home = await (await dav('PROPFIND', `/dav/calendars/${ada.id}/`, { headers: { depth: '1' } })).text();
+      expect(home).not.toContain('/tasks/');
+      expect((await dav('PROPFIND', tasks(), { headers: { depth: '0' } })).status).toBe(404);
+      expect((await dav('PUT', `${tasks()}t.ics`, { body: vtodo('t', ['SUMMARY:x']) })).status).toBe(404);
+    });
+
+    test('turned on in settings: VTODOs map both ways and go through the tasks service', async () => {
+      const on = await api('PATCH', '/settings', { davTasks: true });
+      expect(on.status).toBe(200);
+      expect(on.body.davTasks).toBe(true);
+      const props = await (
+        await dav('PROPFIND', tasks(), {
+          headers: { depth: '0' },
+          body: '<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:supported-calendar-component-set/></d:prop></d:propfind>',
+        })
+      ).text();
+      expect(props).toContain('<c:comp name="VTODO"/>');
+
+      const project = await api('POST', '/projects', { name: 'Home' });
+      const parent = await api('POST', '/tasks', { title: 'Trip', tz: 'UTC' });
+      const made = await api('POST', '/tasks', {
+        title: 'Book train',
+        tz: 'Europe/London',
+        notes: 'Return',
+        priority: 3,
+        dueDate: '2026-12-05',
+        dueTime: '17:30',
+        parentId: parent.body.id,
+        tags: ['travel'],
+      });
+      expect(made.status).toBe(201);
+      const got = await (await dav('GET', `${tasks()}${encodeURIComponent(String(made.body.uid))}.ics`)).text();
+      expect(got).toContain('SUMMARY:Book train');
+      expect(got).toContain('DUE;TZID=Europe/London:20261205T173000');
+      expect(got).toContain('PRIORITY:1');
+      expect(got).toContain(`RELATED-TO:${parent.body.uid}`);
+      expect(got).toContain('CATEGORIES:travel');
+
+      const token = tokenIn(await (await dav('REPORT', tasks(), { body: SYNC('') })).text());
+      // A new task from the client, in a project, done at once.
+      const put = await dav('PUT', `${tasks()}rem-1.ics`, {
+        body: vtodo('rem-1', [
+          'SUMMARY:Water plants',
+          'PRIORITY:9',
+          'CATEGORIES:Home,green',
+          'DUE;VALUE=DATE:20261206',
+        ]),
+        headers: { 'if-none-match': '*' },
+      });
+      expect(put.status).toBe(201);
+      const row = (await taskList()).find((x) => x.uid === 'rem-1');
+      expect(row).toMatchObject({
+        title: 'Water plants',
+        priority: 1,
+        projectId: project.body.id,
+        tags: ['green'],
+        dueDate: '2026-12-06',
+      });
+      // Ticked in the app; no CATEGORIES in the body keeps project and tags.
+      const done = await dav('PUT', `${tasks()}rem-1.ics`, {
+        body: vtodo('rem-1', ['SUMMARY:Water plants', 'STATUS:COMPLETED', 'COMPLETED:20261203T100000Z']),
+        headers: { 'if-match': put.headers.get('etag') ?? '' },
+      });
+      expect(done.status).toBe(204);
+      const completed = ((await api('GET', '/tasks?completed=true')).body as unknown as Json[]).find(
+        (x) => x.uid === 'rem-1',
+      );
+      expect(completed).toMatchObject({ projectId: project.body.id, tags: ['green'] });
+      expect(completed?.completedAt).toBeString();
+
+      const delta = await (await dav('REPORT', tasks(), { body: SYNC(token) })).text();
+      expect(delta).toContain('rem-1.ics');
+      expect((await dav('PUT', `${tasks()}x.ics`, { body: vtodo('y', ['SUMMARY:x']) })).status).toBe(400);
+      expect((await dav('PUT', `${tasks()}rem-1.ics`, { body: ics('rem-1') })).status).toBe(400);
+
+      expect((await dav('DELETE', `${tasks()}rem-1.ics`)).status).toBe(204);
+      expect((await api('GET', '/tasks?completed=true')).body).not.toContainEqual(
+        expect.objectContaining({ uid: 'rem-1' }),
+      );
+      const gone = await (await dav('REPORT', tasks(), { body: SYNC(tokenIn(delta)) })).text();
+      expect(gone).toMatch(/rem-1\.ics<\/d:href><d:status>HTTP\/1.1 404/);
+    });
+  });
 });

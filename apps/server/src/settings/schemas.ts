@@ -67,6 +67,7 @@ export const Settings = z
     planningHours: PlanningHours.openapi({ description: 'The default hours when you have not set your own' }),
     planSuggestUndated: z.boolean().openapi({ description: 'Offer tasks without a due date when planning' }),
     username: z.string().nullable().openapi({ description: 'Your booking links are /b/{username}/…' }),
+    davTasks: z.boolean().openapi({ description: 'CalDAV also serves your tasks, as a Tasks list (VTODO)' }),
   })
   .openapi('Settings');
 
