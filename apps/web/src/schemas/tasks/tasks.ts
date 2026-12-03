@@ -54,6 +54,8 @@ export const TasksSearchSchema = z.object({
   list: z.enum(TASK_LISTS).optional().catch(undefined),
   project: z.string().max(100).optional().catch(undefined),
   tag: z.string().max(100).optional().catch(undefined),
+  /** The task open in the drawer. */
+  task: z.string().max(100).optional().catch(undefined),
 });
 export type TasksSearch = z.infer<typeof TasksSearchSchema>;
 

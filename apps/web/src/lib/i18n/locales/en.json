@@ -228,8 +228,8 @@
     "yalda": "Yalda Night"
   },
   "palette": {
-    "placeholder": "Type a command…",
-    "nothingFound": "No matching command",
+    "placeholder": "Search or type a command…",
+    "nothingFound": "Nothing found",
     "calendar": "Calendar",
     "app": "App",
     "showView": "Show {{view}}",
@@ -1516,5 +1516,19 @@
     "added_one": "{{count}} task added to your calendar",
     "added_other": "{{count}} tasks added to your calendar",
     "settingsFailed": "Couldn't load your planning hours"
+  },
+  "search": {
+    "title": "Search",
+    "searchFor": "Search for “{{q}}”",
+    "label": "Search your events, tasks and routines",
+    "events": "Events",
+    "tasks": "Tasks",
+    "routines": "Routines",
+    "types": "Show",
+    "prompt": "Type at least 2 letters to search.",
+    "empty": "Nothing matches “{{q}}”.",
+    "failed": "Search didn't work",
+    "done": "Done",
+    "searching": "Searching…"
   }
 }

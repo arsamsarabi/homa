@@ -22,7 +22,7 @@ test('sign up, onboard, see the calendar, switch to Farsi, sign out @smoke', asy
   await page.keyboard.press('m');
   await expect(page.getByRole('region', { name: 'Month', exact: true })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+k');
-  await page.getByPlaceholder('Type a command…').fill('settings');
+  await page.getByPlaceholder('Search or type a command…').fill('settings');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/settings$/);
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Calendar' }).click();

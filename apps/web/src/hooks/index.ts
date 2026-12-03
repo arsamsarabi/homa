@@ -9,6 +9,7 @@ export * from './plan';
 export * from './polls';
 export * from './reminders';
 export * from './routines';
+export * from './search';
 export * from './session';
 export * from './settings';
 export * from './tasks';

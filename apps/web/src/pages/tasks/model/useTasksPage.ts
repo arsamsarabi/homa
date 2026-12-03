@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHomeZone } from '@/hooks/settings';
 import { useCompletedTasks, useProjects, useTags, useTaskMutations, useTasks } from '@/hooks/tasks';
-import type { Project, Tag, Task } from '@/schemas';
+import type { Project, Tag, Task, TasksSearch } from '@/schemas';
 import { isoDate, today as todayIn } from '@/services/dates';
 import { sectionsFor, type TaskCounts, type TaskSection, type TaskView, taskCounts, viewOf } from '@/services/tasks';
 import { useAnnouncer } from '@/stores';
@@ -64,7 +64,6 @@ export function useTasksPage(): TasksPageModel {
   const projects = useProjects();
   const tags = useTags();
   const { complete, reopen } = useTaskMutations();
-  const [editingId, openTask] = useState<string>();
   const [projectDraft, setProjectDraft] = useState<ProjectDraft>();
   const [tagEditing, setTagEditing] = useState<Tag>();
 
@@ -99,6 +98,10 @@ export function useTasksPage(): TasksPageModel {
     });
   };
 
+  // The open task lives in the URL (?task=…), so search results and links can open it.
+  const openTask = (id: string | undefined): void =>
+    void navigate({ to: '/tasks', search: (s: TasksSearch): TasksSearch => ({ ...s, task: id }), replace: true });
+
   const active = view.kind === 'completed' ? completed : open;
   return {
     view,
@@ -121,7 +124,7 @@ export function useTasksPage(): TasksPageModel {
     tz,
     labels,
     toggle,
-    editing: editingId ? byId.get(editingId) : undefined,
+    editing: search.task ? byId.get(search.task) : undefined,
     openTask,
     projectDraft,
     setProjectDraft,

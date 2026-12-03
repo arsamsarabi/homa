@@ -20,6 +20,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppRemindersRouteImport } from './routes/_app/reminders'
+import { Route as AppSearchRouteImport } from './routes/_app/search'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as PTokenRouteImport } from './routes/p.$token'
@@ -83,6 +84,11 @@ const AppRemindersRoute = AppRemindersRouteImport.update({
   path: '/reminders',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSearchRoute = AppSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRoute
   '/onboarding': typeof AppOnboardingRoute
   '/reminders': typeof AppRemindersRoute
+  '/search': typeof AppSearchRoute
   '/settings': typeof AppSettingsRoute
   '/tasks': typeof AppTasksRoute
   '/p/$token': typeof PTokenRoute
@@ -154,6 +161,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminRoute
   '/onboarding': typeof AppOnboardingRoute
   '/reminders': typeof AppRemindersRoute
+  '/search': typeof AppSearchRoute
   '/settings': typeof AppSettingsRoute
   '/tasks': typeof AppTasksRoute
   '/p/$token': typeof PTokenRoute
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRoute
   '/_app/onboarding': typeof AppOnboardingRoute
   '/_app/reminders': typeof AppRemindersRoute
+  '/_app/search': typeof AppSearchRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/tasks': typeof AppTasksRoute
   '/p/$token': typeof PTokenRoute
@@ -199,6 +208,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/onboarding'
     | '/reminders'
+    | '/search'
     | '/settings'
     | '/tasks'
     | '/p/$token'
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/onboarding'
     | '/reminders'
+    | '/search'
     | '/settings'
     | '/tasks'
     | '/p/$token'
@@ -239,6 +250,7 @@ export interface FileRouteTypes {
     | '/_app/admin'
     | '/_app/onboarding'
     | '/_app/reminders'
+    | '/_app/search'
     | '/_app/settings'
     | '/_app/tasks'
     | '/p/$token'
@@ -341,6 +353,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRemindersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/search': {
+      id: '/_app/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AppSearchRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -404,6 +423,7 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppRemindersRoute: typeof AppRemindersRoute
+  AppSearchRoute: typeof AppSearchRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTasksRoute: typeof AppTasksRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -417,6 +437,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppRemindersRoute: AppRemindersRoute,
+  AppSearchRoute: AppSearchRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTasksRoute: AppTasksRoute,
   AppIndexRoute: AppIndexRoute,

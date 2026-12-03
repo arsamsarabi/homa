@@ -2,10 +2,10 @@ import { AppShell, useComputedColorScheme, useMantineColorScheme } from '@mantin
 import { useDisclosure, useHotkeys } from '@mantine/hooks';
 import { spotlight } from '@mantine/spotlight';
 import { Outlet } from '@tanstack/react-router';
-import type { JSX } from 'react';
+import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppHeader, CommandPalette, LiveRegion, ShortcutsHelp } from '@/components';
-import { useAppCommands } from '@/hooks/commands';
+import { SEARCH_ACTION_PREFIX, useAppCommands, useSearchCommands } from '@/hooks/commands';
 import { useSession, useSignOut } from '@/hooks/session';
 import { type Language, setLanguage } from '@/lib/i18n';
 import { PlanWizard } from '@/pages/plan';
@@ -28,7 +28,9 @@ export function AppLayout(): JSX.Element {
   useHotkeys([['shift+slash', help.open, { usePhysicalKeys: true }]]);
 
   const onSignOut = (): void => void signOut().catch((err: unknown) => console.error('sign out failed', err));
-  const actions = useAppCommands({
+  const [query, setQuery] = useState('');
+  const found = useSearchCommands(query);
+  const commands = useAppCommands({
     dark,
     onToggleColorScheme: toggleColorScheme,
     onLanguage: setLanguage,
@@ -56,7 +58,12 @@ export function AppLayout(): JSX.Element {
       <AppShell.Main>
         <Outlet />
       </AppShell.Main>
-      <CommandPalette actions={actions} />
+      <CommandPalette
+        actions={[...commands, ...found]}
+        query={query}
+        onQueryChange={setQuery}
+        keepPrefix={SEARCH_ACTION_PREFIX}
+      />
       <ShortcutsHelp opened={helpOpen} onClose={help.close} />
       <PlanWizard />
       <LiveRegion message={message} id={id} toast={toast} kind={kind} />
