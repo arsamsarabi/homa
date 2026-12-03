@@ -17,6 +17,20 @@ describe('api', () => {
     expect(Object.keys(doc.paths)).toContain('/health');
   });
 
+  test('the OpenAPI document names the Bearer key scheme, and /api/docs is public (9b)', async () => {
+    const doc = (await (await app.request('/api/openapi.json')).json()) as {
+      components: { securitySchemes: Record<string, { type: string; scheme: string }> };
+      security: unknown[];
+    };
+    expect(doc.components.securitySchemes.bearerAuth).toMatchObject({ type: 'http', scheme: 'bearer' });
+    expect(doc.security).toEqual([{ bearerAuth: [] }]);
+    const docs = await app.request('/api/docs');
+    expect(docs.status).toBe(200);
+    const html = await docs.text();
+    expect(html).toContain('/api/openapi.json');
+    expect(html).toContain('@scalar/api-reference@1.80.0');
+  });
+
   test('unknown /api paths are JSON 404s', async () => {
     const res = await app.request('/api/nope');
     expect(res.status).toBe(404);

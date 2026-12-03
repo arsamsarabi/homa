@@ -1,8 +1,10 @@
 // The HTTP app: the /api routes, Better Auth's handler, the /feeds ICS links and (in production) the built web app.
 import type { Db } from '@homa/db';
 import type { OpenAPIHono } from '@hono/zod-openapi';
+import { Scalar } from '@scalar/hono-api-reference';
 import type { Context } from 'hono';
 import { serveStatic } from 'hono/bun';
+import { apiKeyAuth, apiKeysApi } from '@/api-keys';
 import type { Auth } from '@/auth';
 import { calendarApi } from '@/calendar';
 import type { OidcSettings } from '@/config';
@@ -21,8 +23,10 @@ import { settingsApi } from '@/settings';
 import { tasksApi } from '@/tasks';
 import { handleError, notFound } from './errors';
 import { healthApi } from './health';
-import { newApi, openApiConfig } from './openapi';
+import { addSecuritySchemes, newApi, openApiConfig } from './openapi';
 import { readyApi } from './ready';
+
+const SCALAR_CDN = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.80.0';
 
 /**
  * `sync` is the connected-calendar settings, `push` web push and `notify` the notification channels;
@@ -62,8 +66,13 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   api.route('/', routinesApi(deps));
   api.route('/', planApi(deps));
   api.route('/', searchApi(deps));
+  api.route('/', apiKeysApi(deps));
   api.route('/', guestPollsApi(deps));
+  addSecuritySchemes(api);
+  // Public: they describe the API, not anyone's data (9b).
   api.doc31('/openapi.json', openApiConfig);
+  // shortcut: the page loads Scalar's script from jsDelivr (pinned); bundle it if offline docs matter.
+  api.get('/docs', Scalar({ url: '/api/openapi.json', pageTitle: 'Homa API', cdn: SCALAR_CDN }));
   api.onError(handleError);
   return api;
 }
@@ -82,6 +91,8 @@ export function createApp(deps?: AppDeps, webDir?: string): OpenAPIHono {
     await next();
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD') feedsChanged();
   });
+  // API keys (9b): before the auth handler, so no key reaches /api/auth.
+  if (deps) app.use('/api/*', apiKeyAuth(deps));
   if (auth) app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
   app.route('/api', createApi(deps));
   app.all('/api/*', notFound);
