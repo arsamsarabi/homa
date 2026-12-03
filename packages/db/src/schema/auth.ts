@@ -1,6 +1,7 @@
 // Tables Better Auth needs (core + admin plugin), named for Postgres. The adapter maps
 // its models to these by key (`usePlural: true` in apps/server/src/auth.ts).
-import { boolean, index, integer, jsonb, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { boolean, check, index, integer, jsonb, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -10,43 +11,49 @@ const timestamps = {
     .$onUpdate(() => new Date()),
 };
 
-export const users = pgTable('users', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  email: text('email').notNull().unique(),
-  emailVerified: boolean('email_verified').notNull().default(false),
-  image: text('image'),
-  role: text('role').notNull().default('user'),
-  banned: boolean('banned').notNull().default(false),
-  banReason: text('ban_reason'),
-  banExpires: timestamp('ban_expires', { withTimezone: true }),
-  // Homa settings. home_tz null means "use the browser's zone"; secondary_calendar is 'none' or 'jalali'.
-  homeTz: text('home_tz'),
-  secondaryCalendar: text('secondary_calendar').notNull().default('none'),
-  /** First day of the week, 0 = Sunday … 6 = Saturday; null follows the UI language. */
-  weekStart: smallint('week_start'),
-  /**
-   * Days shown in the work-week view, 0 = Sunday … 6 = Saturday; null means Monday–Friday.
-   * Length 1–7, unique values.
-   */
-  workWeekDays: smallint('work_week_days').array(),
-  /** Show keyboard shortcut hints (key caps beside buttons) in the web app. */
-  showShortcutHints: boolean('show_shortcut_hints').notNull().default(true),
-  /** Hours the planner may place tasks in: minutes from midnight, days bit0 = Sunday; null is the default. */
-  planningHours: jsonb('planning_hours').$type<{ from: number; to: number; days: number }>(),
-  /** Offer undated tasks as suggestions in the plan wizard. */
-  planSuggestUndated: boolean('plan_suggest_undated').notNull().default(true),
-  /** The reminder the event form adds to new timed events, in minutes before; null for none. */
-  defaultReminderMinutes: integer('default_reminder_minutes').default(10),
-  /**
-   * Sharing preset for calendars whose `default_access` is null: `private` (none), `freebusy`
-   * or `read`. Existing accounts start private so upgrading shares nothing (decision 11).
-   */
-  sharingPreset: text('sharing_preset', { enum: ['private', 'freebusy', 'read'] })
-    .notNull()
-    .default('private'),
-  ...timestamps,
-});
+export const users = pgTable(
+  'users',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull().unique(),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    image: text('image'),
+    role: text('role').notNull().default('user'),
+    banned: boolean('banned').notNull().default(false),
+    banReason: text('ban_reason'),
+    banExpires: timestamp('ban_expires', { withTimezone: true }),
+    // Homa settings. home_tz null means "use the browser's zone"; secondary_calendar is 'none' or 'jalali'.
+    homeTz: text('home_tz'),
+    secondaryCalendar: text('secondary_calendar').notNull().default('none'),
+    /** First day of the week, 0 = Sunday … 6 = Saturday; null follows the UI language. */
+    weekStart: smallint('week_start'),
+    /**
+     * Days shown in the work-week view, 0 = Sunday … 6 = Saturday; null means Monday–Friday.
+     * Length 1–7, unique values.
+     */
+    workWeekDays: smallint('work_week_days').array(),
+    /** Show keyboard shortcut hints (key caps beside buttons) in the web app. */
+    showShortcutHints: boolean('show_shortcut_hints').notNull().default(true),
+    /** Hours the planner may place tasks in: minutes from midnight, days bit0 = Sunday; null is the default. */
+    planningHours: jsonb('planning_hours').$type<{ from: number; to: number; days: number }>(),
+    /** Offer undated tasks as suggestions in the plan wizard. */
+    planSuggestUndated: boolean('plan_suggest_undated').notNull().default(true),
+    /** The reminder the event form adds to new timed events, in minutes before; null for none. */
+    defaultReminderMinutes: integer('default_reminder_minutes').default(10),
+    /**
+     * Sharing preset for calendars whose `default_access` is null: `private` (none), `freebusy`
+     * or `read`. Existing accounts start private so upgrading shares nothing (decision 11).
+     */
+    sharingPreset: text('sharing_preset', { enum: ['private', 'freebusy', 'read'] })
+      .notNull()
+      .default('private'),
+    /** The public booking link's name, /b/{username}/{slug} (9c). Set at sign-up; null only for rows made outside it. */
+    username: text('username').unique(),
+    ...timestamps,
+  },
+  (t) => [check('users_username', sql`${t.username} ~ '^[a-z0-9-]{3,30}$'`)],
+);
 
 export const sessions = pgTable(
   'sessions',
