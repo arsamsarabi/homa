@@ -3,7 +3,7 @@ import { Text, UnstyledButton } from '@mantine/core';
 import type { CSSProperties, JSX, MouseEvent, PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EventChip } from '@/components';
-import { HoldChip } from '@/pages/calendar/hold-chip';
+import { HoldChip, holdKey } from '@/pages/calendar/hold-chip';
 import { useCalendarPageModel, useDayHolds } from '@/pages/calendar/model';
 import { occurrenceTitle } from '@/services/calendar-sharing';
 import { isoDate, sameDay } from '@/services/dates';
@@ -97,7 +97,7 @@ export function MonthView(): JSX.Element {
               );
             })}
             {shownHolds.map((h) => (
-              <HoldChip key={`${h.pollId}${h.start.toISOString()}`} hold={h} time={formats.time} />
+              <HoldChip key={holdKey(h)} hold={h} time={formats.time} />
             ))}
             {hidden > 0 && (
               <UnstyledButton className={classes.more} onClick={() => m.pickDay(d)}>

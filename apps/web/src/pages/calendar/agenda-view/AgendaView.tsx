@@ -3,7 +3,7 @@ import { Stack, Text, Title, UnstyledButton, VisuallyHidden } from '@mantine/cor
 import type { CSSProperties, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SessionTitle } from '@/components';
-import { HoldChip } from '@/pages/calendar/hold-chip';
+import { HoldChip, holdKey } from '@/pages/calendar/hold-chip';
 import { useCalendarPageModel, useTravelLabel } from '@/pages/calendar/model';
 import { occurrenceTitle } from '@/services/calendar-sharing';
 import { sameDay } from '@/services/dates';
@@ -68,7 +68,7 @@ export function AgendaView(): JSX.Element {
               );
             })}
             {holds.map((h) => (
-              <HoldChip key={`${h.pollId}${h.start.toISOString()}`} hold={h} time={formats.time} />
+              <HoldChip key={holdKey(h)} hold={h} time={formats.time} />
             ))}
           </Stack>
         </section>

@@ -12,6 +12,7 @@ import { PlanningFields } from '@/pages/settings/PlanningFields';
 import { PeopleSection } from '@/pages/settings/people';
 import { SecuritySection } from '@/pages/settings/security';
 import { SharingTab } from '@/pages/settings/sharing';
+import { UsernameSection } from '@/pages/settings/username';
 import { SETTINGS_TABS, type SettingsTab } from '@/schemas';
 import { browserTimeZone } from '@/services/zones';
 import { useAnnouncer } from '@/stores';
@@ -64,6 +65,7 @@ export function SettingsPage(): JSX.Element {
                   {t('settings.save')}
                 </Button>
               </Group>
+              <UsernameSection />
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="calendars">

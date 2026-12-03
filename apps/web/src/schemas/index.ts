@@ -1,5 +1,6 @@
 export * from './api-keys';
 export * from './auth';
+export * from './booking';
 export * from './calendar';
 export * from './connections';
 export * from './instance';

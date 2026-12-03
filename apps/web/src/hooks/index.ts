@@ -1,3 +1,4 @@
+export * from './booking';
 export * from './calendar';
 export * from './commands';
 export * from './confirm-close';

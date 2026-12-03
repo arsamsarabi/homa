@@ -1,9 +1,9 @@
 import { VisuallyHidden } from '@mantine/core';
 import { IconCar } from '@tabler/icons-react';
-import { Link } from '@tanstack/react-router';
 import { type CSSProperties, Fragment, type JSX, type MouseEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SessionTitle } from '@/components';
+import { HoldLink, holdKey } from '@/pages/calendar/hold-chip';
 import { addedByName, useCalendarPageModel, useMyId, useTravelLabel } from '@/pages/calendar/model';
 import type { Placed, TimedItem } from '@/services/calendar-layout';
 import { occurrenceTitle } from '@/services/calendar-sharing';
@@ -56,10 +56,9 @@ export function DayColumn({ grid, day, index, items, ghost, draftTitle, colors, 
         if (p.kind === 'hold') {
           const h = p.hold;
           return (
-            <Link
-              key={`${h.pollId}${h.start.toISOString()}`}
-              to="/polls/$pollId"
-              params={{ pollId: h.pollId }}
+            <HoldLink
+              key={holdKey(h)}
+              hold={h}
               className={classes.hold}
               style={{ ...box, ...column }}
               aria-label={t('polls.holdLabel', {
@@ -69,7 +68,7 @@ export function DayColumn({ grid, day, index, items, ghost, draftTitle, colors, 
               onPointerDown={(e: PointerEvent<HTMLAnchorElement>): void => e.stopPropagation()}
             >
               {t('polls.hold', { title: h.title })}
-            </Link>
+            </HoldLink>
           );
         }
         const dragging = drag !== undefined && drag.kind !== 'create' && drag.moved && drag.o === p.o;

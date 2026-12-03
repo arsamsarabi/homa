@@ -10,7 +10,12 @@ export type RouterContext = { queryClient: QueryClient };
 type GuardArgs = { context: RouterContext };
 
 /** Every page: switch to the instance's default language unless this browser chose one. */
-export async function applyInstanceLanguage({ context }: GuardArgs): Promise<void> {
+export async function applyInstanceLanguage({
+  context,
+  location,
+}: GuardArgs & { location: { pathname: string } }): Promise<void> {
+  // A public booking page (9c) is for guests: it stays in their browser's language.
+  if (location.pathname.startsWith('/b/')) return;
   try {
     applyDefaultLanguage((await context.queryClient.ensureQueryData(instanceQuery)).defaultLanguage);
   } catch (err: unknown) {

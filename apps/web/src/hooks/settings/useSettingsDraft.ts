@@ -21,6 +21,7 @@ const DEFAULTS: Settings = {
   showShortcutHints: true,
   planningHours: DEFAULT_PLANNING_HOURS,
   planSuggestUndated: true,
+  username: null,
 };
 
 export function useSettingsDraft(): SettingsDraft {

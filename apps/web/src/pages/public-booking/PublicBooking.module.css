@@ -1,0 +1,27 @@
+.day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: var(--mantine-radius-md);
+  font-weight: 600;
+  background: var(--mantine-color-primary-light);
+  color: var(--mantine-color-primary-light-color);
+}
+
+.day:disabled {
+  background: transparent;
+  color: var(--mantine-color-dimmed);
+  font-weight: 400;
+  cursor: default;
+}
+
+.day[data-selected] {
+  background: var(--mantine-color-primary-filled);
+  color: var(--mantine-color-white);
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--mantine-color-primary-filled);
+  outline-offset: 2px;
+}
