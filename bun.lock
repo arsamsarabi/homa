@@ -98,6 +98,13 @@
         "rrule": "2.8.1",
       },
     },
+    "packages/dav": {
+      "name": "@homa/dav",
+      "dependencies": {
+        "@homa/core": "workspace:*",
+        "@xmldom/xmldom": "0.9.12",
+      },
+    },
     "packages/db": {
       "name": "@homa/db",
       "dependencies": {
@@ -434,6 +441,8 @@
     "@homa/api-client": ["@homa/api-client@workspace:packages/api-client"],
 
     "@homa/core": ["@homa/core@workspace:packages/core"],
+
+    "@homa/dav": ["@homa/dav@workspace:packages/dav"],
 
     "@homa/db": ["@homa/db@workspace:packages/db"],
 
