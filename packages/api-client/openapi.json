@@ -901,6 +901,13 @@
           "planSuggestUndated": {
             "type": "boolean",
             "description": "Offer tasks without a due date when planning"
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Your booking links are /b/{username}/…"
           }
         },
         "required": [
@@ -912,7 +919,8 @@
           "sharingPreset",
           "showShortcutHints",
           "planningHours",
-          "planSuggestUndated"
+          "planSuggestUndated",
+          "username"
         ]
       },
       "PlanningHours": {
@@ -1040,6 +1048,12 @@
           "planSuggestUndated": {
             "type": "boolean",
             "description": "Offer tasks without a due date when planning"
+          },
+          "username": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{3,30}$",
+            "example": "ada",
+            "description": "Unique; changing it changes your booking links"
           }
         }
       },
@@ -4524,8 +4538,20 @@
         "type": "object",
         "properties": {
           "pollId": {
-            "type": "string",
-            "format": "uuid"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The poll's slot this holds; null for a pending booking"
+          },
+          "bookingId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The pending booking this holds (9c); null for a poll"
           },
           "title": {
             "type": "string"
@@ -4541,10 +4567,12 @@
         },
         "required": [
           "pollId",
+          "bookingId",
           "title",
           "start",
           "end"
-        ]
+        ],
+        "description": "A tentative block: a slot of an open poll, or a booking waiting for approval"
       },
       "Routine": {
         "type": "object",
@@ -5931,6 +5959,476 @@
           "organizer",
           "status"
         ]
+      },
+      "BookingType": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,60}$",
+            "example": "30-min-call",
+            "description": "The last part of the public link, unique among your types"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 240
+          },
+          "hours": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanningHours"
+              },
+              {
+                "description": "When tasks may be planned: minutes from midnight, and days as a bitmask (bit 0 = Sunday)"
+              }
+            ]
+          },
+          "bufferBefore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 240
+          },
+          "bufferAfter": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 240
+          },
+          "minNoticeMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 43200
+          },
+          "maxDaysAhead": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "calendarId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of your own writable calendars"
+          },
+          "tz": {
+            "type": "string",
+            "example": "Europe/London",
+            "description": "The zone the hours are in"
+          },
+          "requiresApproval": {
+            "type": "boolean",
+            "description": "Bookings wait for your Approve or Decline"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "title",
+          "slug",
+          "description",
+          "durationMinutes",
+          "hours",
+          "bufferBefore",
+          "bufferAfter",
+          "minNoticeMinutes",
+          "maxDaysAhead",
+          "calendarId",
+          "tz",
+          "requiresApproval",
+          "enabled",
+          "id",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "BookingTypeInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,60}$",
+            "example": "30-min-call",
+            "description": "The last part of the public link, unique among your types"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "default": null
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 240
+          },
+          "hours": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanningHours"
+              },
+              {
+                "description": "Defaults to your planning hours"
+              }
+            ]
+          },
+          "bufferBefore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 240,
+            "default": 0
+          },
+          "bufferAfter": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 240,
+            "default": 0
+          },
+          "minNoticeMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 43200,
+            "default": 240
+          },
+          "maxDaysAhead": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365,
+            "default": 30
+          },
+          "calendarId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of your own writable calendars"
+          },
+          "tz": {
+            "type": "string",
+            "example": "Europe/London",
+            "description": "The zone the hours are in"
+          },
+          "requiresApproval": {
+            "type": "boolean",
+            "default": false,
+            "description": "Bookings wait for your Approve or Decline"
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "title",
+          "slug",
+          "durationMinutes",
+          "calendarId",
+          "tz"
+        ]
+      },
+      "BookingTypePatch": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,60}$",
+            "example": "30-min-call",
+            "description": "The last part of the public link, unique among your types"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 240
+          },
+          "hours": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanningHours"
+              },
+              {
+                "description": "When tasks may be planned: minutes from midnight, and days as a bitmask (bit 0 = Sunday)"
+              }
+            ]
+          },
+          "bufferBefore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 240
+          },
+          "bufferAfter": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 240
+          },
+          "minNoticeMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 43200
+          },
+          "maxDaysAhead": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "calendarId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of your own writable calendars"
+          },
+          "tz": {
+            "type": "string",
+            "example": "Europe/London",
+            "description": "The zone the hours are in"
+          },
+          "requiresApproval": {
+            "type": "boolean",
+            "description": "Bookings wait for your Approve or Decline"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Booking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "typeTitle": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The event, once confirmed; null once deleted"
+          },
+          "guestName": {
+            "type": "string"
+          },
+          "guestEmail": {
+            "type": "string"
+          },
+          "guestTz": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed",
+              "declined",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "bookingTypeId",
+          "typeTitle",
+          "eventId",
+          "guestName",
+          "guestEmail",
+          "guestTz",
+          "note",
+          "start",
+          "end",
+          "status",
+          "createdAt"
+        ]
+      },
+      "PublicBookingType": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationMinutes": {
+            "type": "integer"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "requiresApproval": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "durationMinutes",
+          "ownerName",
+          "requiresApproval"
+        ],
+        "description": "All a guest sees of a booking type and its owner"
+      },
+      "BookingSlots": {
+        "type": "object",
+        "properties": {
+          "tz": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "slots": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              },
+              "required": [
+                "date",
+                "slots"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tz",
+          "days"
+        ],
+        "description": "Free start times only, by date in `tz`; days without any are left out"
+      },
+      "BookResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "pending"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "start",
+          "end"
+        ],
+        "description": "confirmed: booked; pending: waits for the owner to approve"
+      },
+      "BookInput": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "tz": {
+            "type": "string",
+            "example": "Europe/London"
+          }
+        },
+        "required": [
+          "start",
+          "name",
+          "email",
+          "tz"
+        ]
       }
     },
     "parameters": {}
@@ -6142,6 +6640,16 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6555,6 +7063,16 @@
               }
             }
           },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too many requests",
             "content": {
@@ -6645,6 +7163,16 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6952,6 +7480,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -7151,6 +7689,16 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11906,7 +12454,7 @@
         "tags": [
           "Polls"
         ],
-        "summary": "Your tentative holds from open polls in a range",
+        "summary": "Your tentative holds from open polls and pending bookings in a range",
         "parameters": [
           {
             "schema": {
@@ -13322,6 +13870,712 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/booking-types": {
+      "get": {
+        "operationId": "listBookingTypes",
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Your booking types",
+        "responses": {
+          "200": {
+            "description": "Oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookingType"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createBookingType",
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Make a booking type, bookable at /b/{username}/{slug}",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingTypeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingType"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/booking-types/{id}": {
+      "patch": {
+        "operationId": "updateBookingType",
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Change a booking type",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingTypePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingType"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBookingType",
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Delete a booking type and its bookings (their events stay)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings": {
+      "get": {
+        "operationId": "listBookings",
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Your pending and confirmed bookings that have not ended, soonest first",
+        "responses": {
+          "200": {
+            "description": "Upcoming bookings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Booking"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{id}/approve": {
+      "post": {
+        "operationId": "approveBooking",
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Approve a pending booking: it goes in your calendar and the guest is emailed",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{id}/decline": {
+      "post": {
+        "operationId": "declineBooking",
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Decline a pending booking: the time is free again and the guest is emailed",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Declined",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{id}/cancel": {
+      "post": {
+        "operationId": "cancelBooking",
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Cancel a booking: its event is deleted and the guest is emailed",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/booking/{username}/{slug}": {
+      "get": {
+        "operationId": "getPublicBookingType",
+        "tags": [
+          "Booking (public)"
+        ],
+        "summary": "What a booking page shows: the title, description, length and owner name",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,30}$"
+            },
+            "required": true,
+            "name": "username",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,60}$",
+              "example": "30-min-call",
+              "description": "The last part of the public link, unique among your types"
+            },
+            "required": true,
+            "description": "The last part of the public link, unique among your types",
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The booking type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBookingType"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/booking/{username}/{slug}/slots": {
+      "get": {
+        "operationId": "getPublicBookingSlots",
+        "tags": [
+          "Booking (public)"
+        ],
+        "summary": "Free start times between two dates, grouped by date in the guest’s zone",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,30}$"
+            },
+            "required": true,
+            "name": "username",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,60}$",
+              "example": "30-min-call",
+              "description": "The last part of the public link, unique among your types"
+            },
+            "required": true,
+            "description": "The last part of the public link, unique among your types",
+            "name": "slug",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First date, in `tz`"
+            },
+            "required": true,
+            "description": "First date, in `tz`",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Last date, in `tz`, at most 42 days after `from`"
+            },
+            "required": true,
+            "description": "Last date, in `tz`, at most 42 days after `from`",
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "Europe/London",
+              "description": "The guest's zone, which days and times are grouped in"
+            },
+            "required": true,
+            "description": "The guest's zone, which days and times are grouped in",
+            "name": "tz",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Free times",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingSlots"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/booking/{username}/{slug}/book": {
+      "post": {
+        "operationId": "book",
+        "tags": [
+          "Booking (public)"
+        ],
+        "summary": "Book a free start time; it is confirmed, or pending when the owner approves bookings",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,30}$"
+            },
+            "required": true,
+            "name": "username",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,60}$",
+              "example": "30-min-call",
+              "description": "The last part of the public link, unique among your types"
+            },
+            "required": true,
+            "description": "The last part of the public link, unique among your types",
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Booked or requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
             "content": {
               "application/json": {
                 "schema": {

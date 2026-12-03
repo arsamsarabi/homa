@@ -6,6 +6,7 @@ export {
   userNames,
 } from './access';
 export { countUsers, deleteExpiredAuth, findUserRole } from './auth';
+export * from './booking';
 export {
   type CalendarRow,
   type CalendarValues,

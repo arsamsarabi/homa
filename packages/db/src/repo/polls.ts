@@ -19,6 +19,7 @@ import {
 } from 'drizzle-orm';
 import type { Executor } from '../client';
 import { pollAnswers, pollEvents, pollMarks, pollParticipants, pollSlots, polls, users } from '../schema';
+import { listPendingBookingHolds } from './booking';
 
 export type PollRow = typeof polls.$inferSelect;
 export type NewPoll = typeof polls.$inferInsert;
@@ -338,11 +339,20 @@ export const listPollsClosingSoon = (db: Executor, now: Date, withinMs: number):
       ),
     );
 
-export type HoldRow = { userId: string; pollId: string; title: string; start: Date; end: Date };
+/** A tentative block: a poll slot (`pollId`) or a pending booking (`bookingId`, 9c). */
+export type HoldRow = {
+  userId: string;
+  pollId: string | null;
+  bookingId: string | null;
+  title: string;
+  start: Date;
+  end: Date;
+};
 
 /**
  * Tentative holds of these users overlapping [from, to): every slot of an open poll they organize
- * with holds on, and the slots they ranked in open polls where their holds are on.
+ * with holds on, the slots they ranked in open polls where their holds are on, and their pending
+ * bookings.
  */
 export async function listHolds(db: Executor, userIds: readonly string[], from: Date, to: Date): Promise<HoldRow[]> {
   if (!userIds.length) return [];
@@ -380,14 +390,16 @@ export async function listHolds(db: Executor, userIds: readonly string[], from: 
         inRange,
       ),
     );
+  const pending = await listPendingBookingHolds(db, userIds, from, to);
   // The organizer holding every slot and also ranking one would count it twice.
   const seen = new Set<string>();
-  return [...organized, ...ranked].filter((h) => {
+  const polled = [...organized, ...ranked].filter((h) => {
     const k = `${h.userId}|${h.pollId}|${h.start.getTime()}`;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
+  return [...polled.map((h) => ({ ...h, bookingId: null })), ...pending.map((h) => ({ ...h, pollId: null }))];
 }
 
 export async function insertPollEvents(db: Executor, rows: readonly (typeof pollEvents.$inferInsert)[]): Promise<void> {

@@ -1381,7 +1381,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your tentative holds from open polls in a range */
+        /** Your tentative holds from open polls and pending bookings in a range */
         get: operations["listHolds"];
         put?: never;
         post?: never;
@@ -1666,6 +1666,161 @@ export interface paths {
         put?: never;
         /** Join a poll from its share link as a new guest; returns the personal link token */
         post: operations["joinPoll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/booking-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your booking types */
+        get: operations["listBookingTypes"];
+        put?: never;
+        /** Make a booking type, bookable at /b/{username}/{slug} */
+        post: operations["createBookingType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/booking-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a booking type and its bookings (their events stay) */
+        delete: operations["deleteBookingType"];
+        options?: never;
+        head?: never;
+        /** Change a booking type */
+        patch: operations["updateBookingType"];
+        trace?: never;
+    };
+    "/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your pending and confirmed bookings that have not ended, soonest first */
+        get: operations["listBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a pending booking: it goes in your calendar and the guest is emailed */
+        post: operations["approveBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a pending booking: the time is free again and the guest is emailed */
+        post: operations["declineBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a booking: its event is deleted and the guest is emailed */
+        post: operations["cancelBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/booking/{username}/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a booking page shows: the title, description, length and owner name */
+        get: operations["getPublicBookingType"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/booking/{username}/{slug}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Free start times between two dates, grouped by date in the guest’s zone */
+        get: operations["getPublicBookingSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/booking/{username}/{slug}/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book a free start time; it is confirmed, or pending when the owner approves bookings */
+        post: operations["book"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1961,6 +2116,8 @@ export interface components {
             planningHours: components["schemas"]["PlanningHours"];
             /** @description Offer tasks without a due date when planning */
             planSuggestUndated: boolean;
+            /** @description Your booking links are /b/{username}/… */
+            username: string | null;
         };
         /**
          * @description The default hours when you have not set your own
@@ -2018,6 +2175,11 @@ export interface components {
             planningHours?: (components["schemas"]["PlanningHours"] & unknown) | null;
             /** @description Offer tasks without a due date when planning */
             planSuggestUndated?: boolean;
+            /**
+             * @description Unique; changing it changes your booking links
+             * @example ada
+             */
+            username?: string;
         };
         PublicInstance: {
             /**
@@ -3009,9 +3171,18 @@ export interface components {
             /** Format: uri */
             url: string;
         };
+        /** @description A tentative block: a slot of an open poll, or a booking waiting for approval */
         Hold: {
-            /** Format: uuid */
-            pollId: string;
+            /**
+             * Format: uuid
+             * @description The poll's slot this holds; null for a pending booking
+             */
+            pollId: string | null;
+            /**
+             * Format: uuid
+             * @description The pending booking this holds (9c); null for a poll
+             */
+            bookingId: string | null;
             title: string;
             /** Format: date-time */
             start: string;
@@ -3422,6 +3593,165 @@ export interface components {
             /** @enum {string} */
             status: "draft" | "open" | "closed" | "finalized" | "cancelled";
         };
+        BookingType: {
+            title: string;
+            /**
+             * @description The last part of the public link, unique among your types
+             * @example 30-min-call
+             */
+            slug: string;
+            description: string | null;
+            durationMinutes: number;
+            hours: components["schemas"]["PlanningHours"] & unknown;
+            bufferBefore: number;
+            bufferAfter: number;
+            minNoticeMinutes: number;
+            maxDaysAhead: number;
+            /**
+             * Format: uuid
+             * @description One of your own writable calendars
+             */
+            calendarId: string;
+            /**
+             * @description The zone the hours are in
+             * @example Europe/London
+             */
+            tz: string;
+            /** @description Bookings wait for your Approve or Decline */
+            requiresApproval: boolean;
+            enabled: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        BookingTypeInput: {
+            title: string;
+            /**
+             * @description The last part of the public link, unique among your types
+             * @example 30-min-call
+             */
+            slug: string;
+            /** @default null */
+            description: string | null;
+            durationMinutes: number;
+            hours?: components["schemas"]["PlanningHours"] & unknown;
+            /** @default 0 */
+            bufferBefore: number;
+            /** @default 0 */
+            bufferAfter: number;
+            /** @default 240 */
+            minNoticeMinutes: number;
+            /** @default 30 */
+            maxDaysAhead: number;
+            /**
+             * Format: uuid
+             * @description One of your own writable calendars
+             */
+            calendarId: string;
+            /**
+             * @description The zone the hours are in
+             * @example Europe/London
+             */
+            tz: string;
+            /**
+             * @description Bookings wait for your Approve or Decline
+             * @default false
+             */
+            requiresApproval: boolean;
+            /** @default true */
+            enabled: boolean;
+        };
+        BookingTypePatch: {
+            title?: string;
+            /**
+             * @description The last part of the public link, unique among your types
+             * @example 30-min-call
+             */
+            slug?: string;
+            description?: string | null;
+            durationMinutes?: number;
+            hours?: components["schemas"]["PlanningHours"] & unknown;
+            bufferBefore?: number;
+            bufferAfter?: number;
+            minNoticeMinutes?: number;
+            maxDaysAhead?: number;
+            /**
+             * Format: uuid
+             * @description One of your own writable calendars
+             */
+            calendarId?: string;
+            /**
+             * @description The zone the hours are in
+             * @example Europe/London
+             */
+            tz?: string;
+            /** @description Bookings wait for your Approve or Decline */
+            requiresApproval?: boolean;
+            enabled?: boolean;
+        };
+        Booking: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            bookingTypeId: string;
+            typeTitle: string;
+            /**
+             * Format: uuid
+             * @description The event, once confirmed; null once deleted
+             */
+            eventId: string | null;
+            guestName: string;
+            guestEmail: string;
+            guestTz: string;
+            note: string | null;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @enum {string} */
+            status: "pending" | "confirmed" | "declined" | "cancelled" | "expired";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description All a guest sees of a booking type and its owner */
+        PublicBookingType: {
+            title: string;
+            description: string | null;
+            durationMinutes: number;
+            ownerName: string;
+            requiresApproval: boolean;
+        };
+        /** @description Free start times only, by date in `tz`; days without any are left out */
+        BookingSlots: {
+            tz: string;
+            days: {
+                /** Format: date */
+                date: string;
+                slots: string[];
+            }[];
+        };
+        /** @description confirmed: booked; pending: waits for the owner to approve */
+        BookResult: {
+            /** @enum {string} */
+            status: "confirmed" | "pending";
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        BookInput: {
+            /** Format: date-time */
+            start: string;
+            name: string;
+            /** Format: email */
+            email: string;
+            note?: string;
+            /** @example Europe/London */
+            tz: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3651,6 +3981,15 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3911,6 +4250,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
@@ -3979,6 +4327,15 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4203,6 +4560,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getInstance: {
@@ -4367,6 +4733,15 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9188,6 +9563,526 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listBookingTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingType"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createBookingType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingTypeInput"];
+            };
+        };
+        responses: {
+            /** @description Made */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingType"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteBookingType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateBookingType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingTypePatch"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingType"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listBookings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upcoming bookings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    approveBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Confirmed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    declineBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Declined */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    cancelBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPublicBookingType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+                /** @description The last part of the public link, unique among your types */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The booking type */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBookingType"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPublicBookingSlots: {
+        parameters: {
+            query: {
+                /** @description First date, in `tz` */
+                from: string;
+                /** @description Last date, in `tz`, at most 42 days after `from` */
+                to: string;
+                /** @description The guest's zone, which days and times are grouped in */
+                tz: string;
+            };
+            header?: never;
+            path: {
+                username: string;
+                /** @description The last part of the public link, unique among your types */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Free times */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSlots"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+                /** @description The last part of the public link, unique among your types */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookInput"];
+            };
+        };
+        responses: {
+            /** @description Booked or requested */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookResult"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

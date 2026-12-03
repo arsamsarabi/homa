@@ -7,6 +7,7 @@ import type { Context } from 'hono';
 import { serveStatic } from 'hono/bun';
 import { apiKeyAuth, apiKeysApi } from '@/api-keys';
 import type { Auth } from '@/auth';
+import { bookingApi, bookingLinksApi, bookingMail, publicBookingApi } from '@/booking';
 import { calendarApi } from '@/calendar';
 import type { OidcSettings } from '@/config';
 import { connectionsApi, type SyncSettings } from '@/connections';
@@ -43,7 +44,7 @@ export type AppDeps = {
   notify?: NotifySettings;
   demo?: boolean;
   oidc?: OidcSettings | null;
-  /** BETTER_AUTH_SECRET, which also signs poll guest links and nudge links. */
+  /** BETTER_AUTH_SECRET, which also signs poll guest links, nudge links and booking answer links. */
   secret?: string;
   /** HOMA_TRUSTED_PROXY: take the client address from X-Forwarded-For (see clientIp). */
   trustedProxy?: boolean;
@@ -70,6 +71,8 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   api.route('/', searchApi(deps));
   api.route('/', apiKeysApi(deps));
   api.route('/', guestPollsApi(deps));
+  api.route('/', bookingApi(deps));
+  api.route('/', publicBookingApi(deps));
   addSecuritySchemes(api);
   // Public: they describe the API, not anyone's data (9b).
   api.doc31('/openapi.json', openApiConfig);
@@ -104,6 +107,9 @@ export function createApp(deps?: AppDeps, webDir?: string): OpenAPIHono {
   if (deps) app.route('/', mcpApi({ db: deps.db, auth: deps.auth, fetch: (req: Request) => app.fetch(req) }));
   // A nudge's one-tap Done and Skip links (8a), likewise.
   if (deps?.secret) app.route('/', routineLinksApi({ db: deps.db, secret: deps.secret }));
+  // A booking's cancel link and the owner's Approve and Decline links (9c), likewise.
+  if (deps?.secret)
+    app.route('/', bookingLinksApi({ db: deps.db, secret: deps.secret, mail: () => bookingMail(deps) }));
   app.onError(handleError);
   if (webDir) {
     app.use(

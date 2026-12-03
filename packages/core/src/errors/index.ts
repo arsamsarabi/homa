@@ -1,4 +1,5 @@
 export {
+  ConflictError,
   ForbiddenError,
   NotFoundError,
   ReadOnlyError,

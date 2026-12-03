@@ -213,7 +213,7 @@ const r = {
     path: '/holds',
     operationId: 'listHolds',
     tags,
-    summary: 'Your tentative holds from open polls in a range',
+    summary: 'Your tentative holds from open polls and pending bookings in a range',
     request: { query: HoldQuery },
     responses: { 200: jsonContent(z.array(Hold), 'Holds'), 400: errors[400], 401: errors[401] },
   }),

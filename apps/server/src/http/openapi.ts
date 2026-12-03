@@ -54,6 +54,7 @@ export const errorResponses = {
   401: jsonContent(ApiError, 'Not signed in'),
   403: jsonContent(ApiError, 'Not allowed (or a read-only calendar)'),
   404: jsonContent(ApiError, 'Not found'),
+  409: jsonContent(ApiError, 'Clashes with the current state (taken)'),
   429: jsonContent(ApiError, 'Too many requests'),
 };
 

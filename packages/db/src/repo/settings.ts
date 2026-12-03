@@ -16,6 +16,8 @@ export type SettingsRow = {
   /** null means the default planning hours. */
   planningHours: { from: number; to: number; days: number } | null;
   planSuggestUndated: boolean;
+  /** The public booking link's name (9c); null only for accounts made outside sign-up. */
+  username: string | null;
 };
 
 // biome-ignore lint/nursery/useExplicitType: Drizzle infers the selected row type from these columns.
@@ -29,6 +31,7 @@ const columns = {
   showShortcutHints: users.showShortcutHints,
   planningHours: users.planningHours,
   planSuggestUndated: users.planSuggestUndated,
+  username: users.username,
 };
 
 /** The user's settings, or undefined if there is no such user. */

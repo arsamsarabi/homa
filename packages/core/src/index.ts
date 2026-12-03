@@ -1,4 +1,5 @@
 export * from './availability';
+export * from './booking';
 export * from './calendars';
 export * from './errors';
 export * from './events';

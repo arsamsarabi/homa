@@ -24,7 +24,12 @@ const r = {
     tags,
     summary: 'Change your settings',
     request: jsonBody(SettingsPatch),
-    responses: { 200: jsonContent(Settings, 'The settings after the change'), 400: errors[400], 401: errors[401] },
+    responses: {
+      200: jsonContent(Settings, 'The settings after the change'),
+      400: errors[400],
+      401: errors[401],
+      409: errors[409],
+    },
   }),
 };
 

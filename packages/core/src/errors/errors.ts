@@ -38,3 +38,8 @@ export class TooManyRequestsError extends Error {
     super(message);
   }
 }
+
+/** The request clashes with the current state (a slot someone just booked, a name that's taken). */
+export class ConflictError extends Error {
+  override name = 'ConflictError';
+}

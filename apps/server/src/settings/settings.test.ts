@@ -38,6 +38,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       showShortcutHints: true,
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
+      username: expect.any(String),
     });
   });
 
@@ -55,6 +56,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       showShortcutHints: true,
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
+      username: expect.any(String),
     });
     expect(await (await get(a)).json()).toEqual({
       homeTz: 'Asia/Tehran',
@@ -66,6 +68,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       showShortcutHints: true,
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
+      username: expect.any(String),
     });
     expect(await (await get(b)).json()).toEqual({
       homeTz: null,
@@ -77,6 +80,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       showShortcutHints: true,
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
+      username: expect.any(String),
     });
 
     // A partial change keeps the rest; null goes back to the browser's zone.
@@ -90,6 +94,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       showShortcutHints: true,
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
+      username: expect.any(String),
     });
   });
 
@@ -106,6 +111,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       showShortcutHints: true,
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
+      username: expect.any(String),
     });
   });
 

@@ -20,11 +20,12 @@ import { type BetterAuthOptions, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { admin, genericOAuth } from 'better-auth/plugins';
+import { assignUsername } from '@/booking/usernames';
 import { createCalendar } from '@/calendar/calendars-service';
 import type { OidcSettings, PasskeySettings } from '@/config';
 import { admitNewUser, applyNewUserDefaults, getInstanceSettings } from '@/instance/instance-service';
 import { SETUP_CODE_HEADER, type SetupGate } from '@/instance/setup-code';
-import { log } from '@/log';
+import { errorFields, log } from '@/log';
 import { claimInviteForSignUp, INVITE_HEADER, recordInviteUse } from '@/people/invites-service';
 import { guestLinks } from '@/polls/guest-links';
 import { claimGuestSignUp } from '@/polls/guests-service';
@@ -198,12 +199,19 @@ function authConfig(db: Db, opts: AuthOptions) {
             }
             return { data: { ...user, role } };
           },
-          after: async (user: { id: string }, ctx: { path: string; headers?: Headers } | null): Promise<void> => {
+          after: async (
+            user: { id: string; name?: string; email?: string },
+            ctx: { path: string; headers?: Headers } | null,
+          ): Promise<void> => {
             const selfSignUp = ctx !== null && ctx.path !== '/admin/create-user';
             const inviteToken = selfSignUp ? ctx.headers?.get(INVITE_HEADER) : null;
             const guestToken = inviteToken && links.looksLike(inviteToken) ? inviteToken : null;
             if (inviteToken && !guestToken) await recordInviteUse(db, inviteToken, user.id);
             await applyNewUserDefaults(db, user.id);
+            // The booking links' name (9c); without one, the person picks it in Settings.
+            await assignUsername(db, user.id, user.name ?? '', user.email ?? '').catch((err: unknown) =>
+              log.warn('assigning a username failed', { userId: user.id, ...errorFields(err) }),
+            );
             // Before the guest claim: a finalized poll's event is copied into this calendar.
             await createCalendar(db, user.id, { name: 'Personal' });
             if (guestToken)

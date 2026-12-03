@@ -271,8 +271,14 @@ export const Prefill = z.object({ cannot: z.array(z.uuid()), cells: z.array(z.is
 
 export const HoldQuery = z.object({ from: When, to: When });
 export const Hold = z
-  .object({ pollId: z.uuid(), title: z.string(), start: z.iso.datetime(), end: z.iso.datetime() })
-  .openapi('Hold');
+  .object({
+    pollId: z.uuid().nullable().openapi({ description: "The poll's slot this holds; null for a pending booking" }),
+    bookingId: z.uuid().nullable().openapi({ description: 'The pending booking this holds (9c); null for a poll' }),
+    title: z.string(),
+    start: z.iso.datetime(),
+    end: z.iso.datetime(),
+  })
+  .openapi('Hold', { description: 'A tentative block: a slot of an open poll, or a booking waiting for approval' });
 
 export const GuestToken = z.object({ token: z.string().min(1).max(200) });
 export const GuestPoll = Poll.extend({
