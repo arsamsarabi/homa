@@ -143,6 +143,8 @@ Split into 8a, routines ([spec](../design/phase-8a-routines.md)), built, and 8b,
 
 ## Phase 9: platform and integrations
 
+One PR in four parts: 9a search, 9b API keys and MCP, 9c booking pages, 9d CalDAV server ([spec](../design/phase-9-platform.md)).
+
 - CalDAV server for native calendars.
 - Public booking page.
 - API keys and public REST docs; MCP server.
