@@ -1,9 +1,10 @@
 # Phase 9: platform and integrations
 
-Status: design, 2026-12-03. One PR for the whole phase, as Arsam asked ("as many parts as possible in one PR"), built in four parts that each work on their own.
+Status: approved, 2026-12-03. One PR for the whole phase, as Arsam asked ("as many parts as possible in one PR"), built in four parts that each work on their own.
 
 | Part | What |
 |---|---|
+| 9-0 | **Calendar overlap fixes** (bugs Arsam reported on 2026-12-03), done first |
 | 9a | **Search** across events, tasks and routines |
 | 9b | **API keys**, public REST docs and an **MCP server** |
 | 9c | **Booking pages**: a public link where others book time with you |
@@ -13,7 +14,7 @@ They go in that order. Each part has its own commits and tests, so if one runs l
 
 ## Decisions
 
-All of these are calls made without Arsam. Any can be overturned.
+Arsam approved the design on 2026-12-03 and settled 8 and 9. The rest are calls made without him; any can be overturned.
 
 1. **One PR, four parts, in the order above.** Search is the smallest and the most used. API keys come before CalDAV because CalDAV signs in with an app password, which is a key with the `dav` scope. CalDAV comes last because it is the largest and the riskiest.
 2. **Search is Postgres full-text, with no new service** (architecture: `tsvector` plus `pg_trgm`). Persian text gets the `simple` configuration and trigram matching, so stemming never drops it.
@@ -29,7 +30,25 @@ All of these are calls made without Arsam. Any can be overturned.
    - You make **booking types**, such as "30-min call".
    - Guests pick a free slot, give a name and email, and get a confirmation email with an `.ics` and a cancel link.
    - It's free: no payments, no approval step, no reschedule (cancel and book again).
-7. **CalDAV serves your own native calendars, read and write.** It serves events only (`VEVENT`). Tasks as `VTODO`, shared calendars and synced (Google, iCloud and so on) calendars stay out of 9d.
+7. **CalDAV serves your own native calendars, read and write.** Shared calendars and synced (Google, iCloud and so on) calendars stay out of 9d.
+8. **Bookings confirm straight away by default, with an optional approval step per booking type.** This is the norm: Calendly confirms instantly, and Cal.com does too but offers "Requires confirmation" per event type. When **Ask me to approve** is on, a booking is **pending**. It holds the slot as a tentative block, emails you with Approve and Decline, and emails the guest "Requested". It confirms or frees the slot when you answer, and frees it automatically after 48 hours with no answer.
+9. **Tasks over CalDAV are your choice.** Settings → Developer → Connect a calendar app has **Also sync my tasks** (off by default). When it's on, `/dav` serves a **Tasks** collection of `VTODO`s, so Apple Reminders and Thunderbird tasks can read, add, tick and edit them. Subtasks, projects and tags map to `RELATED-TO` and `CATEGORIES` where clients support them; anything else stays Homa-only.
+
+## 9-0: Calendar overlap fixes
+
+Arsam reported these on 2026-12-03, with screenshots kept outside the repo because they show his own meetings:
+
+1. **Events on top of each other.** In the week view, two events at the same time draw on top of each other with their text overlapping, instead of side by side. One of them is drawn dashed: a tentative block or an optional or unanswered meeting.
+2. **Tentative poll holds overlap each other and the events under them.** Two holds of the same poll draw on top of one another. Their text also spills out of the box, and the selected one sits over the other.
+3. **Short events crowd together.** Back-to-back short meetings stack with clipped titles, and a block's title can sit over the one below it.
+
+**The fix:**
+- Every block in a day column (events, poll holds, task blocks, routine sessions, and the selected or dragged block) goes through one overlap layout, so blocks that overlap in time always get their own lanes.
+- Block content is clipped to the block.
+- Very short blocks show only the title, on one line.
+- There is a minimum visible height that never paints over the next block's start.
+- The same rules apply to the day view, the 7f poll calendar's week grid and the 8b preview grid where they share the layout.
+- **Tests:** unit tests for the layout (same start, nested, chained, holds plus events, zero-length) and component tests that the blocks get distinct lanes.
 
 ## 9a: Search
 
@@ -86,6 +105,13 @@ All of these are calls made without Arsam. Any can be overturned.
   - `booking_types`
   - `bookings` (type, event_id, guest name, email, note, cancel token hash, status)
 
+## 9c addition: approval
+
+- The booking type switch **Ask me to approve** is off by default.
+- A pending booking is a tentative block, listed under Bookings with **Approve** and **Decline**. The one-tap email links are signed, as for 8a nudges.
+- Pending bookings expire after 48 hours, and the `bookings.expire` job frees the slot and emails the guest.
+- Bookings go through these statuses: `pending`, `confirmed`, `declined`, `cancelled` and `expired`.
+
 ## 9d: CalDAV server
 
 - **`/dav`, served from a new `packages/dav`:**
@@ -101,6 +127,18 @@ All of these are calls made without Arsam. Any can be overturned.
   - Read-only calendars are served read-only.
   - Events include recurrences and overrides (`RECURRENCE-ID`), written with the same `ical.js` code as export.
   - A `PUT` goes through the event service, so reminders, routine-session hooks and access rules apply. A `PUT` that adds a repeat rule to a routine session is refused.
+- **Tasks (when Also sync my tasks is on):**
+  - It serves a `tasks` collection with `supported-calendar-component-set` VTODO.
+  - Fields map as follows:
+    - title → SUMMARY
+    - notes → DESCRIPTION
+    - due → DUE
+    - done → STATUS COMPLETED and COMPLETED
+    - priority → PRIORITY (Homa 3, 2, 1 → iCal 1, 5, 9)
+    - parent → RELATED-TO
+    - project and tags → CATEGORIES
+    - repeat → RRULE
+  - A PUT from the client goes through the tasks service.
 - **Sync tokens:** each calendar gets a `ctag` and change log (`dav_changes(calendar_id, seq, uid, deleted)`), written by the event service on every create, update and delete.
 - **Conformance:**
   - Integration tests run against our own server with a small CalDAV client: the one in `packages/sync`, already used against Radicale, pointed at Homa.
@@ -114,6 +152,7 @@ All of these are calls made without Arsam. Any can be overturned.
   - Make an API key, then `GET /api/events` with it, then revoke it and get a 401.
   - A guest books a slot on a booking page, and the owner sees the booking.
   - The CalDAV test uses PROPFIND on `/dav` with an app password, then PUT and GET of an event.
+  - A booking type with approval goes to pending, and approving it gives a confirmed event.
 
 ## Delivery
 
@@ -126,5 +165,4 @@ One PR on `feat/platform`, containing:
 
 ## Open questions
 
-1. Should booking pages need your approval before a booking is final? It's off in 9c; bookings confirm straight away.
-2. Should CalDAV also serve tasks as `VTODO`, so Apple Reminders could sync? It's left out of 9d.
+None.
