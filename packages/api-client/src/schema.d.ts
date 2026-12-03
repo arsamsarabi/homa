@@ -1517,6 +1517,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find your events, tasks and routines, and event titles on calendars shared with you */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/guest/polls/{token}": {
         parameters: {
             query?: never;
@@ -3228,6 +3245,77 @@ export interface components {
              * @description A retry with the same key returns the first result
              */
             idempotencyKey: string;
+        };
+        SearchResults: {
+            results: components["schemas"]["SearchHit"][];
+        };
+        SearchHit: components["schemas"]["EventSearchHit"] | components["schemas"]["TaskSearchHit"] | components["schemas"]["RoutineSearchHit"];
+        EventSearchHit: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "event";
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description Where the words were found; null for shared events */
+            snippet: string | null;
+            /**
+             * Format: date-time
+             * @description The next occurrence that hasn't ended, else the last one
+             */
+            when: string;
+            /** @description `when` is a UTC midnight naming a date */
+            allDay: boolean;
+            /** Format: uuid */
+            calendarId: string;
+            /**
+             * Format: date-time
+             * @description That occurrence, to open it in the calendar
+             */
+            start: string;
+        };
+        TaskSearchHit: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "task";
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description Where the words were found; null for shared events */
+            snippet: string | null;
+            /**
+             * Format: date-time
+             * @description The due date (all day) or due time
+             */
+            when: string | null;
+            /** @description `when` is a UTC midnight naming a date */
+            allDay: boolean;
+            /** Format: uuid */
+            projectId: string | null;
+            done: boolean;
+        };
+        RoutineSearchHit: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "routine";
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description Where the words were found; null for shared events */
+            snippet: string | null;
+            /**
+             * Format: date-time
+             * @description The next session
+             */
+            when: string | null;
+            /** @description `when` is a UTC midnight naming a date */
+            allDay: boolean;
         };
         GuestPoll: components["schemas"]["Poll"] & {
             organizer?: {
@@ -8536,6 +8624,50 @@ export interface operations {
             };
             /** @description This key was already used for another plan */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                /** @description Words to find; each matches as a prefix */
+                q: string;
+                /** @description Default: all three */
+                types?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Best matches first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

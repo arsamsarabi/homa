@@ -253,6 +253,15 @@ export {
   syncRunTimes,
   updateOwnedRoutine,
 } from './routines';
+export {
+  type EventHit,
+  type RoutineHit,
+  searchEvents,
+  searchRoutines,
+  searchTasks,
+  setTypoThreshold,
+  type TaskHit,
+} from './search';
 export { findSettings, type SettingsRow, updateSettings } from './settings';
 export {
   completeSubtasks,

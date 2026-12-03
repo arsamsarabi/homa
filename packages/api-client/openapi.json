@@ -5406,6 +5406,196 @@
           "idempotencyKey"
         ]
       },
+      "SearchResults": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "SearchHit": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/EventSearchHit"
+          },
+          {
+            "$ref": "#/components/schemas/TaskSearchHit"
+          },
+          {
+            "$ref": "#/components/schemas/RoutineSearchHit"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "event": "#/components/schemas/EventSearchHit",
+            "task": "#/components/schemas/TaskSearchHit",
+            "routine": "#/components/schemas/RoutineSearchHit"
+          }
+        }
+      },
+      "EventSearchHit": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "event"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the words were found; null for shared events"
+          },
+          "when": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The next occurrence that hasn't ended, else the last one"
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "`when` is a UTC midnight naming a date"
+          },
+          "calendarId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "That occurrence, to open it in the calendar"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "title",
+          "snippet",
+          "when",
+          "allDay",
+          "calendarId",
+          "start"
+        ]
+      },
+      "TaskSearchHit": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "task"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the words were found; null for shared events"
+          },
+          "when": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The due date (all day) or due time"
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "`when` is a UTC midnight naming a date"
+          },
+          "projectId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "title",
+          "snippet",
+          "when",
+          "allDay",
+          "projectId",
+          "done"
+        ]
+      },
+      "RoutineSearchHit": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "routine"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the words were found; null for shared events"
+          },
+          "when": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The next session"
+          },
+          "allDay": {
+            "type": "boolean",
+            "description": "`when` is a UTC midnight naming a date"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "title",
+          "snippet",
+          "when",
+          "allDay"
+        ]
+      },
       "GuestPoll": {
         "allOf": [
           {
@@ -12301,6 +12491,84 @@
           },
           "422": {
             "description": "This key was already used for another plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search": {
+      "get": {
+        "operationId": "search",
+        "tags": [
+          "Search"
+        ],
+        "summary": "Find your events, tasks and routines, and event titles on calendars shared with you",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Words to find; each matches as a prefix"
+            },
+            "required": true,
+            "description": "Words to find; each matches as a prefix",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(events|tasks|routines)(,(events|tasks|routines))*$",
+              "description": "Default: all three",
+              "example": "events,tasks"
+            },
+            "required": false,
+            "description": "Default: all three",
+            "name": "types",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Best matches first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
             "content": {
               "application/json": {
                 "schema": {

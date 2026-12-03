@@ -16,6 +16,7 @@ import { planApi } from '@/plan';
 import { guestPollsApi, pollsApi } from '@/polls';
 import { channelsApi, type NotifySettings, type PushSettings, remindersApi } from '@/reminders';
 import { routineLinksApi, routinesApi } from '@/routines';
+import { searchApi } from '@/search';
 import { settingsApi } from '@/settings';
 import { tasksApi } from '@/tasks';
 import { handleError, notFound } from './errors';
@@ -60,6 +61,7 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   api.route('/', pollsApi(deps));
   api.route('/', routinesApi(deps));
   api.route('/', planApi(deps));
+  api.route('/', searchApi(deps));
   api.route('/', guestPollsApi(deps));
   api.doc31('/openapi.json', openApiConfig);
   api.onError(handleError);
