@@ -1,6 +1,6 @@
 # Phase 8b: the planning wizard
 
-Status: approved, 2026-12-02. Builds on 5b time blocks ([phase-5-tasks.md](./phase-5-tasks.md)), 6c availability ([phase-6-sharing.md](./phase-6-sharing.md)) and 8a routines ([phase-8a-routines.md](./phase-8a-routines.md)).
+Status: built, 2026-12-03. Builds on 5b time blocks ([phase-5-tasks.md](./phase-5-tasks.md)), 6c availability ([phase-6-sharing.md](./phase-6-sharing.md)) and 8a routines ([phase-8a-routines.md](./phase-8a-routines.md)).
 
 **Plan my day / week / month** takes the tasks you haven't scheduled and proposes when to do them, in your free time and before they're due. You adjust the proposal on a preview calendar, then confirm. Each confirmed slot becomes the task's 5b time block.
 
@@ -109,3 +109,12 @@ One PR on `feat/plan-wizard`, containing migration `0030_plan`, a CHANGELOG entr
 ## Open questions
 
 None.
+
+## Deviations
+
+- The preview has no drag or resize. You move a task with the keyboard list (15 minutes earlier or later, a day and time, place manually, drop) and change its length with the estimate.
+- The preview re-plans locally when an estimate changes, so the other proposed times can shift.
+- The calendar picker in the confirm step includes writable shared calendars, not only your own.
+- "This month" is the Gregorian calendar month.
+- The Tasks step has no project or tag filter.
+- Known gap: tasks blocked on a shared calendar don't count as busy time when planning.

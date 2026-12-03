@@ -136,10 +136,10 @@ Status: designed in [phase-7-polls.md](../design/phase-7-polls.md); 7a (slot pol
 
 ## Phase 8: routines and planning
 
-Split into 8a, routines ([spec](../design/phase-8a-routines.md)), built, and 8b, the planning wizard ([spec](../design/phase-8b-plan-wizard.md)).
+Split into 8a, routines ([spec](../design/phase-8a-routines.md)), built, and 8b, the planning wizard ([spec](../design/phase-8b-plan-wizard.md)), built. Phase 8 is complete.
 
 - Routines with metadata; routine runs and streaks.
-- Plan my day / week / month / year wizard on the availability engine.
+- Plan my day / week / month wizard on the availability engine (built in 8b; "year" dropped).
 
 ## Phase 9: platform and integrations
 
