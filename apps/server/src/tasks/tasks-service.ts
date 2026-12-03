@@ -16,6 +16,7 @@ export type TaskFields = {
   priority: number;
   dueDate: string | null;
   dueTime: string | null;
+  estimateMinutes: number | null;
   tz: string;
   rrule: string | null;
   reminders: number[];
@@ -29,6 +30,7 @@ const EMPTY: Omit<TaskFields, 'title' | 'tz'> = {
   priority: 0,
   dueDate: null,
   dueTime: null,
+  estimateMinutes: null,
   rrule: null,
   reminders: [],
 };
@@ -183,13 +185,13 @@ export type BlockFields = { calendarId: string; start: Date; end: Date };
  * Puts a time block for the task on the calendar: an ordinary event named after it, linked by the
  * task's `scheduled_event_id`. A task that has a block gets it moved (and its calendar changed).
  */
-export async function scheduleTask(db: Db, userId: string, id: string, b: BlockFields): Promise<TaskOut> {
+export async function scheduleTask(db: Executor, userId: string, id: string, b: BlockFields): Promise<TaskOut> {
   const t = await found(db, userId, id);
   if (t.scheduledEventId) {
     await updateEvent(db, userId, t.scheduledEventId, { calendarId: b.calendarId, start: b.start, end: b.end });
     return found(db, userId, id);
   }
-  // Two transactions: if linking fails, the event stays on the calendar as a plain event.
+  // Two transactions unless the caller passes its own: if linking fails, the event stays as a plain event.
   const event = await createEvent(db, userId, {
     calendarId: b.calendarId,
     summary: t.title,

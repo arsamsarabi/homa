@@ -881,6 +881,13 @@
           "showShortcutHints": {
             "type": "boolean",
             "description": "Show keyboard shortcut hints beside buttons"
+          },
+          "planningHours": {
+            "$ref": "#/components/schemas/PlanningHours"
+          },
+          "planSuggestUndated": {
+            "type": "boolean",
+            "description": "Offer tasks without a due date when planning"
           }
         },
         "required": [
@@ -890,8 +897,41 @@
           "workWeekDays",
           "defaultReminderMinutes",
           "sharingPreset",
-          "showShortcutHints"
+          "showShortcutHints",
+          "planningHours",
+          "planSuggestUndated"
         ]
+      },
+      "PlanningHours": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1439
+          },
+          "to": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 127
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "days"
+        ],
+        "example": {
+          "from": 540,
+          "to": 1080,
+          "days": 62
+        },
+        "description": "The default hours when you have not set your own"
       },
       "SettingsPatch": {
         "type": "object",
@@ -965,6 +1005,28 @@
           "showShortcutHints": {
             "type": "boolean",
             "description": "Show keyboard shortcut hints beside buttons"
+          },
+          "planningHours": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PlanningHours"
+                  },
+                  {
+                    "description": "When tasks may be planned: minutes from midnight, and days as a bitmask (bit 0 = Sunday)"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null resets to the default hours"
+          },
+          "planSuggestUndated": {
+            "type": "boolean",
+            "description": "Offer tasks without a due date when planning"
           }
         }
       },
@@ -1534,6 +1596,15 @@
             ],
             "description": "HH:MM, or null for a date-only due"
           },
+          "estimateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 15,
+            "maximum": 240,
+            "description": "Minutes of work, 15–240; null when unknown"
+          },
           "tz": {
             "type": "string"
           },
@@ -1609,6 +1680,7 @@
           "priority",
           "dueDate",
           "dueTime",
+          "estimateMinutes",
           "tz",
           "rrule",
           "reminders",
@@ -2593,6 +2665,14 @@
             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
             "example": "17:30"
           },
+          "estimateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 15,
+            "maximum": 240
+          },
           "tz": {
             "type": "string",
             "example": "Europe/London"
@@ -2684,6 +2764,14 @@
             ],
             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
             "example": "17:30"
+          },
+          "estimateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 15,
+            "maximum": 240
           },
           "tz": {
             "type": "string",
@@ -4929,6 +5017,393 @@
         },
         "required": [
           "placed"
+        ]
+      },
+      "PlanPreview": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanCandidate"
+            },
+            "description": "Every task that can be planned, in the list's order (the index is planTasks' order)"
+          },
+          "busy": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "end": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ]
+            },
+            "description": "Your busy time in the range, merged"
+          },
+          "proposal": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "taskId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "start": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "end": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "late": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "taskId",
+                "start",
+                "end",
+                "late"
+              ]
+            }
+          },
+          "unplaced": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "taskId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "no-time-before-due",
+                    "no-time-in-range"
+                  ]
+                }
+              },
+              "required": [
+                "taskId",
+                "reason"
+              ]
+            }
+          },
+          "freeMinutes": {
+            "type": "integer",
+            "description": "Free minutes in the planning hours, before the proposal"
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date",
+                  "example": "2026-12-07"
+                },
+                "freeMinutes": {
+                  "type": "integer"
+                },
+                "taskIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              "required": [
+                "day",
+                "freeMinutes",
+                "taskIds"
+              ]
+            },
+            "description": "Undated tasks that would fit; empty when the setting is off"
+          }
+        },
+        "required": [
+          "tasks",
+          "busy",
+          "proposal",
+          "unplaced",
+          "freeMinutes",
+          "suggestions"
+        ]
+      },
+      "PlanCandidate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "due": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The due instant; a date-only due is the end of that day"
+          },
+          "estimateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 15,
+            "maximum": 240
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "projectId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "blocked": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "description": "The block it has now"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "ticked": {
+            "type": "boolean",
+            "description": "In this plan"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "due",
+          "estimateMinutes",
+          "priority",
+          "projectId",
+          "blocked",
+          "overdue",
+          "ticked"
+        ]
+      },
+      "PlanPreviewInput": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date",
+                "example": "2026-12-07"
+              },
+              "to": {
+                "type": "string",
+                "format": "date",
+                "example": "2026-12-07"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "description": "Inclusive days in tz, at most 31"
+          },
+          "hours": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanningHours"
+              },
+              {
+                "description": "Default: your planning hours from settings"
+              }
+            ]
+          },
+          "tz": {
+            "type": "string",
+            "example": "Europe/London",
+            "description": "The browser's zone; the range and hours are in it"
+          },
+          "taskIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "description": "The tasks to plan. Default: overdue ones and those due by the end of the range"
+          },
+          "replanBlocked": {
+            "type": "boolean",
+            "description": "Include tasks that already have a block, to move it"
+          }
+        },
+        "required": [
+          "range",
+          "tz",
+          "replanBlocked"
+        ]
+      },
+      "PlanConfirmed": {
+        "type": "object",
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "taskId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "eventId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "start": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "end": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "taskId",
+                "eventId",
+                "start",
+                "end"
+              ]
+            }
+          }
+        },
+        "required": [
+          "blocks"
+        ]
+      },
+      "PlanClash": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "clashes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tasks whose block now overlaps busy time or another block"
+          }
+        },
+        "required": [
+          "error",
+          "clashes"
+        ]
+      },
+      "PlanConfirmInput": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "taskId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "start": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "end": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "taskId",
+                "start",
+                "end"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 50
+          },
+          "estimates": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 15,
+              "maximum": 240
+            },
+            "description": "Estimates to save on the tasks (minutes, or null)"
+          },
+          "hours": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanningHours"
+              },
+              {
+                "description": "Saved as your planning hours (\"Remember\")"
+              }
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A retry with the same key returns the first result"
+          }
+        },
+        "required": [
+          "calendarId",
+          "blocks",
+          "idempotencyKey"
         ]
       },
       "GuestPoll": {
@@ -11674,6 +12149,158 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plan/preview": {
+      "post": {
+        "operationId": "previewPlan",
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Propose blocks for your tasks in your free time; nothing is written",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanPreviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The candidates, busy time and the proposal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plan/confirm": {
+      "post": {
+        "operationId": "confirmPlan",
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Add the planned blocks to the calendar, all or nothing; a retry with the same key replays",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanConfirmInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The blocks made or moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanConfirmed"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (or a read-only calendar)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Some blocks now overlap busy time or each other; nothing was written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanClash"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "This key was already used for another plan",
             "content": {
               "application/json": {
                 "schema": {

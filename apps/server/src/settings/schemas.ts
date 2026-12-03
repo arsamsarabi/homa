@@ -1,5 +1,5 @@
 // Request and response shapes for a user's settings.
-import { isTimeZone, REMINDER_LIMITS } from '@homa/core';
+import { DEFAULT_PLANNING_HOURS, isTimeZone, REMINDER_LIMITS } from '@homa/core';
 import { z } from '@hono/zod-openapi';
 
 export const SECONDARY_CALENDARS = ['none', 'jalali'] as const;
@@ -43,6 +43,18 @@ export const SharingPreset = z.enum(['private', 'freebusy', 'read']).openapi({
   description: 'Default for calendars with no per-calendar default: private shares nothing',
 });
 
+export const PlanningHours = z
+  .object({
+    from: z.number().int().min(0).max(1439),
+    to: z.number().int().min(1).max(1440),
+    days: z.number().int().min(1).max(127),
+  })
+  .refine((h) => h.from < h.to, { message: 'from must be before to', path: ['to'] })
+  .openapi('PlanningHours', {
+    example: DEFAULT_PLANNING_HOURS,
+    description: 'When tasks may be planned: minutes from midnight, and days as a bitmask (bit 0 = Sunday)',
+  });
+
 export const Settings = z
   .object({
     homeTz: HomeTz,
@@ -52,7 +64,14 @@ export const Settings = z
     defaultReminderMinutes: DefaultReminderMinutes,
     sharingPreset: SharingPreset,
     showShortcutHints: z.boolean().openapi({ description: 'Show keyboard shortcut hints beside buttons' }),
+    planningHours: PlanningHours.openapi({ description: 'The default hours when you have not set your own' }),
+    planSuggestUndated: z.boolean().openapi({ description: 'Offer tasks without a due date when planning' }),
   })
   .openapi('Settings');
 
-export const SettingsPatch = Settings.partial().openapi('SettingsPatch');
+export const SettingsPatch = Settings.partial()
+  .extend({
+    planningHours: z.union([PlanningHours, z.null()]).openapi({ description: 'null resets to the default hours' }),
+  })
+  .partial()
+  .openapi('SettingsPatch');

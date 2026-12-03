@@ -119,6 +119,8 @@ describe.skipIf(!testDatabaseUrl)('instance', () => {
       defaultReminderMinutes: 10,
       sharingPreset: 'private',
       showShortcutHints: true,
+      planningHours: { from: 540, to: 1080, days: 62 },
+      planSuggestUndated: true,
     });
   });
 

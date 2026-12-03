@@ -18,6 +18,7 @@ export const taskOut = (t: TaskOut): z.infer<typeof Task> => ({
   dueDate: t.dueDate,
   // Postgres gives HH:MM:SS.
   dueTime: t.dueTime?.slice(0, 5) ?? null,
+  estimateMinutes: t.estimateMinutes,
   tz: t.tz,
   rrule: t.rrule,
   reminders: t.reminders,

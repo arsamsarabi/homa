@@ -12,6 +12,7 @@ import { feedsApi, feedsChanged, followsApi } from '@/follows';
 import { importExportApi } from '@/import-export';
 import { instanceApi } from '@/instance';
 import { peopleApi } from '@/people';
+import { planApi } from '@/plan';
 import { guestPollsApi, pollsApi } from '@/polls';
 import { channelsApi, type NotifySettings, type PushSettings, remindersApi } from '@/reminders';
 import { routineLinksApi, routinesApi } from '@/routines';
@@ -58,6 +59,7 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   api.route('/', followsApi(deps));
   api.route('/', pollsApi(deps));
   api.route('/', routinesApi(deps));
+  api.route('/', planApi(deps));
   api.route('/', guestPollsApi(deps));
   api.doc31('/openapi.json', openApiConfig);
   api.onError(handleError);

@@ -34,13 +34,12 @@ export async function listOccurrences(
   const late = await repo.listEventsPastCacheForCalendars(db, ids, from, to);
   const eventIds = [...new Set([...cached.map((c) => c.eventId), ...late.map((e) => e.id)])];
   if (!eventIds.length) return [];
-  const [events, overrides, blocks, polls, runs] = await Promise.all([
-    repo.listEventsByIds(db, eventIds),
-    repo.listOverrides(db, eventIds),
-    repo.tasksByBlock(db, eventIds),
-    repo.pollIdsByEvent(db, eventIds),
-    repo.runsByEvent(db, userId, eventIds),
-  ]);
+  // One after another: `db` may be a transaction, whose one pg client can't run two queries at once.
+  const events = await repo.listEventsByIds(db, eventIds);
+  const overrides = await repo.listOverrides(db, eventIds);
+  const blocks = await repo.tasksByBlock(db, eventIds);
+  const polls = await repo.pollIdsByEvent(db, eventIds);
+  const runs = await repo.runsByEvent(db, userId, eventIds);
   const creatorIds = [...new Set(events.flatMap((e) => (e.createdByUserId ? [e.createdByUserId] : [])))];
   const names = await repo.userNames(db, creatorIds);
   const creatorOf = (e: repo.EventRow): OccurrenceView['createdBy'] => {

@@ -61,12 +61,11 @@ export async function accessibleCalendars(
 ): Promise<AccessibleCalendar[]> {
   if (calendarIds && !calendarIds.length) return [];
 
-  const [owned, sharedInputs, prefs, names] = await Promise.all([
-    repo.listCalendars(db, userId),
-    repo.listSharedAccessInputs(db, userId, calendarIds),
-    repo.listSharedCalendarPrefs(db, userId),
-    repo.userNames(db, [userId]),
-  ]);
+  // One after another: `db` may be a transaction, whose one pg client can't run two queries at once.
+  const owned = await repo.listCalendars(db, userId);
+  const sharedInputs = await repo.listSharedAccessInputs(db, userId, calendarIds);
+  const prefs = await repo.listSharedCalendarPrefs(db, userId);
+  const names = await repo.userNames(db, [userId]);
   const prefsByCalendar = new Map(prefs.map((p) => [p.calendarId, p]));
   const ownName = names.get(userId) ?? '';
 

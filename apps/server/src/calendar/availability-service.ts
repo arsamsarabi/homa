@@ -30,13 +30,22 @@ function uniqueIds(ids: readonly string[]): string[] {
 export async function getAvailability(
   db: Executor,
   callerId: string,
-  input: { from: Date; to: Date; userIds: readonly string[]; exceptPollId?: string },
+  input: {
+    from: Date;
+    to: Date;
+    userIds: readonly string[];
+    exceptPollId?: string;
+    /** Events that don't count, such as task blocks being re-planned (8b). */
+    exceptEventIds?: ReadonlySet<string>;
+  },
 ): Promise<AvailabilityOut> {
   const userIds = uniqueIds(input.userIds);
   const found = await repo.existingUserIds(db, userIds);
   if (userIds.some((id) => !found.has(id))) throw new ValidationError('Unknown person');
 
-  const [own, access] = await Promise.all([repo.listCalendars(db, callerId), accessibleCalendars(db, callerId)]);
+  // One after another: `db` may be a transaction, whose one pg client can't run two queries at once.
+  const own = await repo.listCalendars(db, callerId);
+  const access = await accessibleCalendars(db, callerId);
 
   const calendarsByUser = new Map<string, string[]>();
   const ownerByCalendar = new Map<string, string>();
@@ -65,7 +74,7 @@ export async function getAvailability(
   const rawBusy = new Map<string, Interval[]>();
   for (const id of userIds) rawBusy.set(id, []);
   for (const o of occs) {
-    if (o.event.allDay) continue;
+    if (o.event.allDay || input.exceptEventIds?.has(o.event.id)) continue;
     const owner = ownerByCalendar.get(o.event.calendarId);
     if (!owner) continue;
     const bucket = rawBusy.get(owner);

@@ -3,6 +3,7 @@ export * from './calendars';
 export * from './errors';
 export * from './events';
 export * from './ics';
+export * from './plan';
 export * from './polls';
 export * from './quick-add';
 export * from './recurrence';

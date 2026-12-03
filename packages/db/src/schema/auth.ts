@@ -1,6 +1,6 @@
 // Tables Better Auth needs (core + admin plugin), named for Postgres. The adapter maps
 // its models to these by key (`usePlural: true` in apps/server/src/auth.ts).
-import { boolean, index, integer, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -32,6 +32,10 @@ export const users = pgTable('users', {
   workWeekDays: smallint('work_week_days').array(),
   /** Show keyboard shortcut hints (key caps beside buttons) in the web app. */
   showShortcutHints: boolean('show_shortcut_hints').notNull().default(true),
+  /** Hours the planner may place tasks in: minutes from midnight, days bit0 = Sunday; null is the default. */
+  planningHours: jsonb('planning_hours').$type<{ from: number; to: number; days: number }>(),
+  /** Offer undated tasks as suggestions in the plan wizard. */
+  planSuggestUndated: boolean('plan_suggest_undated').notNull().default(true),
   /** The reminder the event form adds to new timed events, in minutes before; null for none. */
   defaultReminderMinutes: integer('default_reminder_minutes').default(10),
   /**

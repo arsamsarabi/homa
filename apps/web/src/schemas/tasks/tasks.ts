@@ -20,6 +20,8 @@ export const TaskSchema = z.object({
   dueTime: z.string().nullable(),
   tz: z.string(),
   rrule: z.string().nullable(),
+  /** How long it takes, 15 to 240 minutes; null for no estimate. */
+  estimateMinutes: z.number().int().min(15).max(240).nullable().default(null),
   /** Minutes before the due (09:00 for a date-only due). */
   reminders: z.array(z.number().int()),
   /** The time block on the calendar. */

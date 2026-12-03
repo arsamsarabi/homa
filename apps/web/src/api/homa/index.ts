@@ -5,6 +5,8 @@ export {
   type EventInput,
   type EventPatch,
   homaClient,
+  type PlanConfirmInput,
+  type PlanPreviewInput,
   type RoutineInput,
   type RoutinePatch,
   type TaskInput,
