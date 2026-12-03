@@ -46,6 +46,8 @@ The notification panel starts with "Yesterday" and not "yesterday", and opening 
 
 Moving or deleting an event right after creating it, before the save has finished, no longer fails with an error. The change waits for the new event's id.
 
+Fixed: in the day and week views, events, tentative holds, task blocks, routine sessions and the open event's placeholder that overlap in time now sit side by side in their own lanes instead of on top of each other. Text is clipped to its block, very short events show only their title on one line, and a short block no longer covers the start of the next one. The planning wizard's preview lays out busy time and proposed blocks the same way.
+
 ## [0.3.0] - 2026-11-27
 
 Settings → Security explains when adding or removing a passkey needs a recent sign-in (Better Auth's `SESSION_NOT_FRESH`), with a button to sign out and back in, instead of showing "Session is not fresh".

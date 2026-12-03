@@ -220,6 +220,12 @@
   display: none;
 }
 
+/* Very short events: the title alone, on one line; the time is pushed out and clipped. */
+.block[data-tiny] b {
+  flex: none;
+  max-width: 100%;
+}
+
 .block[data-dragging] {
   opacity: 0.35;
 }
@@ -234,11 +240,15 @@
 
 .draft {
   composes: ghost;
+  /* The selected block sits above its neighbours but keeps its lane. */
   z-index: 2;
+  display: block;
   padding: 2px 6px;
   font-size: 12px;
   font-weight: 500;
   color: var(--mantine-color-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .allDayDraft {
@@ -278,13 +288,12 @@
   }
 }
 
-/* A tentative hold from an open poll: dashed and hatched, behind events, at the inline end. */
+/* A tentative hold from an open poll: dashed and hatched, in its own lane like an event. */
 .hold {
   position: absolute;
-  inset-inline-end: 4px;
-  inline-size: 60%;
-  z-index: 0;
   overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   padding: 2px 4px;
   border: 1px dashed var(--mantine-primary-color-filled);
   border-radius: var(--mantine-radius-sm);
@@ -296,4 +305,8 @@
   color: var(--mantine-color-text);
   font-size: var(--mantine-font-size-xs);
   text-decoration: none;
+}
+
+.hold:focus-visible {
+  z-index: 2;
 }

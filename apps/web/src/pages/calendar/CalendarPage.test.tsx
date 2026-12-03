@@ -85,6 +85,26 @@ describe('calendar page', () => {
     );
   });
 
+  test('overlapping events, holds and the open event each get their own lane in the day view', async () => {
+    const past = (h: number, m: number): string => new Date(new Date(at(h)).getTime() + m * 60_000).toISOString();
+    const standup = { ...dentist, eventId: 'e3', recurrenceId: at(15), summary: 'Standup', end: past(15, 30) };
+    const hold = { pollId: 'p1', title: 'Book club', start: past(15, 15), end: at(17) };
+    renderApp('/?view=day', (url, req) =>
+      url.pathname === '/api/holds' ? json([hold]) : api(() => json([dentist, standup]))(url, req),
+    );
+    const lane = (el: HTMLElement): string => el.style.insetInlineStart;
+    const block = async (name: RegExp): Promise<HTMLElement> => screen.findByRole('button', { name });
+    const holdLink = await screen.findByRole('link', { name: /Tentative hold for Book club/ });
+    const lanes = [lane(await block(/^Dentist/)), lane(await block(/^Standup/)), lane(holdLink)];
+    expect(lanes).toEqual(['0%', `${(1 / 3) * 100}%`, `${(2 / 3) * 100}%`]);
+    // The open event's placeholder keeps a lane of its own instead of covering its neighbours.
+    fireEvent.click(await block(/^Standup/));
+    await screen.findByRole('dialog', { name: 'Edit event' });
+    const draft = document.querySelector<HTMLElement>('[data-draft]');
+    expect(draft).toBeTruthy();
+    expect(new Set([lane(draft as HTMLElement), lane(await block(/^Dentist/)), lane(holdLink)]).size).toBe(3);
+  });
+
   test('hiding a calendar from the filter announces success', async () => {
     const stamp = '2026-11-01T00:00:00Z';
     const [mine, holidays] = calendars;

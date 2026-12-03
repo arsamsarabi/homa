@@ -8,9 +8,9 @@ import { addedByName, useCalendarPageModel, useMyId, useTravelLabel } from '@/pa
 import type { Placed, TimedItem } from '@/services/calendar-layout';
 import { occurrenceTitle } from '@/services/calendar-sharing';
 import { minutesFrom, sameDay } from '@/services/dates';
-import { blockBox, type Ghost, HOUR_PX, TWO_LINE_PX } from '@/services/time-grid';
+import { blockBox, type Ghost, HOUR_PX, ONE_LINE_PX, TWO_LINE_PX } from '@/services/time-grid';
 import classes from './TimeGrid.module.css';
-import type { TimeGridModel } from './useTimeGrid';
+import type { ColumnBlock, TimeGridModel } from './useTimeGrid';
 
 /** Travel blocks shorter than these show no icon, or only the icon. */
 const TRAVEL_ICON_PX = 12;
@@ -20,17 +20,22 @@ type Props = {
   grid: TimeGridModel;
   day: Date;
   index: number;
-  items: Placed<TimedItem>[];
+  items: Placed<TimedItem | ColumnBlock>[];
   ghost: Ghost | undefined;
-  draft: Ghost | undefined;
   /** Live title for the dashed create/edit ghost. */
   draftTitle: string;
   colors: Record<string, string>;
   time: Intl.DateTimeFormat;
 };
 
-/** One day of the time grid: its events, the drag preview and the now line. */
-export function DayColumn({ grid, day, index, items, ghost, draft, draftTitle, colors, time }: Props): JSX.Element {
+/** Where a block's lane sits across the column. */
+const laneOf = (p: { col: number; cols: number }): CSSProperties => ({
+  insetInlineStart: `${(p.col / p.cols) * 100}%`,
+  width: `calc(${100 / p.cols}% - 4px)`,
+});
+
+/** One day of the time grid: its events, holds and draft in lanes, the drag preview and the now line. */
+export function DayColumn({ grid, day, index, items, ghost, draftTitle, colors, time }: Props): JSX.Element {
   const { t } = useTranslation();
   const { accessOf, isReadOnly } = useCalendarPageModel();
   const me = useMyId();
@@ -39,27 +44,34 @@ export function DayColumn({ grid, day, index, items, ghost, draft, draftTitle, c
   const labels = { busy: t('calendar.busy'), untitled: t('calendar.untitled') };
   return (
     <div className={classes.col} onPointerDown={(e: PointerEvent<HTMLDivElement>): void => grid.beginCreate(e, index)}>
-      {grid.holds[index]?.map((h) => {
-        const label = t('polls.hold', { title: h.title });
-        return (
-          <Link
-            key={`${h.pollId}${h.start.toISOString()}`}
-            to="/polls/$pollId"
-            params={{ pollId: h.pollId }}
-            className={classes.hold}
-            style={blockBox(minutesFrom(day, h.start), minutesFrom(day, h.end))}
-            aria-label={t('polls.holdLabel', {
-              title: h.title,
-              time: `${time.format(h.start)} – ${time.format(h.end)}`,
-            })}
-            onPointerDown={(e: PointerEvent<HTMLAnchorElement>): void => e.stopPropagation()}
-          >
-            {label}
-          </Link>
-        );
-      })}
       {items.map((p) => {
-        const box = blockBox(minutesFrom(day, p.start), minutesFrom(day, p.end));
+        const box = blockBox(minutesFrom(day, p.start), minutesFrom(day, p.end), p.next && minutesFrom(day, p.next));
+        const column = laneOf(p);
+        if (p.kind === 'draft')
+          return (
+            <div key="draft" className={classes.draft} style={{ ...box, ...column }} data-draft aria-hidden="true">
+              {draftTitle}
+            </div>
+          );
+        if (p.kind === 'hold') {
+          const h = p.hold;
+          return (
+            <Link
+              key={`${h.pollId}${h.start.toISOString()}`}
+              to="/polls/$pollId"
+              params={{ pollId: h.pollId }}
+              className={classes.hold}
+              style={{ ...box, ...column }}
+              aria-label={t('polls.holdLabel', {
+                title: h.title,
+                time: `${time.format(h.start)} – ${time.format(h.end)}`,
+              })}
+              onPointerDown={(e: PointerEvent<HTMLAnchorElement>): void => e.stopPropagation()}
+            >
+              {t('polls.hold', { title: h.title })}
+            </Link>
+          );
+        }
         const dragging = drag !== undefined && drag.kind !== 'create' && drag.moved && drag.o === p.o;
         const access = accessOf(p.o.calendarId);
         const readOnly = isReadOnly(p.o.calendarId);
@@ -69,10 +81,6 @@ export function DayColumn({ grid, day, index, items, ghost, draft, draftTitle, c
         // Travel sits right above the event, cut at the top of the day.
         const travelTop = (Math.max(minutesFrom(day, p.travelStart), 0) / 60) * HOUR_PX;
         const travelHeight = travel ? box.top - travelTop : 0;
-        const column = {
-          insetInlineStart: `${(p.col / p.cols) * 100}%`,
-          width: `calc(${100 / p.cols}% - 4px)`,
-        };
         const style = {
           '--c': colors[p.o.calendarId],
           top: box.top,
@@ -102,6 +110,7 @@ export function DayColumn({ grid, day, index, items, ghost, draft, draftTitle, c
               className={classes.block}
               data-dragging={dragging || undefined}
               data-compact={box.height < TWO_LINE_PX || undefined}
+              data-tiny={box.height < ONE_LINE_PX || undefined}
               data-freebusy={access === 'freebusy' || undefined}
               data-readonly={readOnly || undefined}
               style={style}
@@ -140,11 +149,6 @@ export function DayColumn({ grid, day, index, items, ghost, draft, draftTitle, c
         );
       })}
       {ghost?.day === index && <div className={classes.ghost} style={blockBox(ghost.from, ghost.to)} />}
-      {draft?.day === index && (
-        <div className={classes.draft} style={blockBox(draft.from, draft.to)} data-draft aria-hidden="true">
-          {draftTitle}
-        </div>
-      )}
       {sameDay(day, grid.now) && (
         <div className={classes.now} style={{ top: (minutesFrom(day, grid.now) / 60) * HOUR_PX }} />
       )}

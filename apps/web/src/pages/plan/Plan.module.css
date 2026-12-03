@@ -75,10 +75,11 @@
 .busy,
 .proposed {
   position: absolute;
-  inset-inline: 2px;
   overflow: hidden;
   border-radius: var(--mantine-radius-sm);
   padding: 2px 4px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--mantine-font-size-xs);
   line-height: 1.2;
 }
@@ -90,7 +91,6 @@
 
 /* Proposed: dashed, so it reads as "not added yet" without colour. */
 .proposed {
-  inset-inline-start: 12px;
   border: 2px dashed var(--mantine-primary-color-filled);
   background: var(--mantine-color-body);
   z-index: 1;

@@ -90,12 +90,18 @@ export function dragGhost(d: Drag | undefined, days: readonly Date[], tz: string
 
 /** Blocks shorter than this can't fit the title and the time on two lines, so they use one. */
 export const TWO_LINE_PX = 36;
+/** Blocks shorter than this show only the title. */
+export const ONE_LINE_PX = 20;
 
-/** Top and height in pixels for minutes [from, to) of a day, never shorter than a line of text. */
-export function blockBox(from: number, to: number): { top: number; height: number } {
+/**
+ * Top and height in pixels for minutes [from, to) of a day, never shorter than a line of text,
+ * unless the next block starts at minute `next`: the minimum height never paints over it.
+ */
+export function blockBox(from: number, to: number, next = DAY_MINUTES): { top: number; height: number } {
   const a = clamp(from, 0, DAY_MINUTES);
   const b = clamp(to, 0, DAY_MINUTES);
-  return { top: (a / 60) * HOUR_PX, height: Math.max(((b - a) / 60) * HOUR_PX, 18) };
+  const px = (m: number): number => (m / 60) * HOUR_PX;
+  return { top: px(a), height: Math.max(px(b - a), Math.min(18, px(next - a))) };
 }
 
 /** Scroll top so `nowOffsetPx` sits in the vertical middle of the viewport, clamped to `[0, maxScroll]`. */
