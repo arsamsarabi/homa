@@ -8,7 +8,8 @@ import { AppHeader, CommandPalette, LiveRegion, ShortcutsHelp } from '@/componen
 import { useAppCommands } from '@/hooks/commands';
 import { useSession, useSignOut } from '@/hooks/session';
 import { type Language, setLanguage } from '@/lib/i18n';
-import { useAnnouncer } from '@/stores';
+import { PlanWizard } from '@/pages/plan';
+import { useAnnouncer, usePlanWizard } from '@/stores';
 import { HeaderBell } from './HeaderBell';
 
 /** The signed-in shell: header, the page, the command palette, shortcut help and the live region. */
@@ -22,6 +23,7 @@ export function AppLayout(): JSX.Element {
   const id = useAnnouncer((s) => s.id);
   const toast = useAnnouncer((s) => s.toast);
   const kind = useAnnouncer((s) => s.kind);
+  const openPlan = usePlanWizard((s) => s.open);
   const [helpOpen, help] = useDisclosure(false);
   useHotkeys([['shift+slash', help.open, { usePhysicalKeys: true }]]);
 
@@ -31,6 +33,7 @@ export function AppLayout(): JSX.Element {
     onToggleColorScheme: toggleColorScheme,
     onLanguage: setLanguage,
     onShowShortcuts: help.open,
+    onPlan: openPlan,
     onSignOut,
   });
 
@@ -55,6 +58,7 @@ export function AppLayout(): JSX.Element {
       </AppShell.Main>
       <CommandPalette actions={actions} />
       <ShortcutsHelp opened={helpOpen} onClose={help.close} />
+      <PlanWizard />
       <LiveRegion message={message} id={id} toast={toast} kind={kind} />
     </AppShell>
   );

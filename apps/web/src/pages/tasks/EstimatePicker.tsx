@@ -1,7 +1,7 @@
 import { IconHourglass } from '@tabler/icons-react';
-import type { JSX } from 'react';
+import type { JSX, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AmountPicker } from '@/components/amount-picker';
+import { AmountPicker, type TriggerProps } from '@/components/amount-picker';
 import { travelDuration } from '@/services/event-form';
 
 export const MIN_ESTIMATE = 15;
@@ -14,9 +14,12 @@ type Unit = 'minutes' | 'hours';
 export function EstimatePicker({
   value,
   onChange,
+  trigger,
 }: {
   value: number | null;
   onChange: (minutes: number | null) => void;
+  /** A compact button in place of the field (the planning wizard's rows). */
+  trigger?: (props: TriggerProps) => ReactElement;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
   const words = (minutes: number): string => travelDuration(minutes, i18n.language);
@@ -48,6 +51,7 @@ export function EstimatePicker({
         return undefined;
       }}
       submitLabel={t('tasks.estimateSet')}
+      trigger={trigger}
     />
   );
 }
