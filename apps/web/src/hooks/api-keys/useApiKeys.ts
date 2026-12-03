@@ -17,7 +17,7 @@ export const useApiKeys = (): UseQueryResult<ApiKey[]> =>
     queryFn: async (): Promise<ApiKey[]> => ApiKeyListSchema.parse(await unwrap(homaClient.GET('/api-keys'))).keys,
   });
 
-export type NewApiKey = { name: string; scopes: ('read' | 'write')[]; expiresInDays: 30 | 90 | 365 | null };
+export type NewApiKey = { name: string; scopes: ('read' | 'write')[] | ['dav']; expiresInDays: 30 | 90 | 365 | null };
 
 export type ApiKeyMutations = {
   create: UseMutationResult<CreatedApiKey, Error, NewApiKey>;

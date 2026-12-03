@@ -40,6 +40,8 @@ Feed links for followed people (`/feeds/<token>.ics`) are built from `HOMA_URL` 
 
 The MCP server for AI assistants is at `/mcp` and the API docs at `/api/docs` (see [API keys and MCP](../guides/api-and-mcp.md)). Like `/feeds`, `/mcp` lives outside `/api`, so a proxy that only forwards some paths must forward `/mcp` as well. It must pass the `Authorization` header through unchanged, since an API key is the only credential `/mcp` takes. Replies are plain JSON (no long-lived streams), so the proxy needs no special buffering or timeout settings.
 
+Calendar apps connect over CalDAV at `/dav/`, and find it from `/.well-known/caldav`, which redirects there (see Settings → Developer → Connect a calendar app). Both live outside `/api`, so a proxy that only forwards some paths must forward `/dav` and `/.well-known/caldav` too. The proxy must pass every HTTP method through, not just GET and POST: calendar apps use `OPTIONS`, `PROPFIND`, `REPORT`, `PUT`, `DELETE` and `PROPPATCH`. It must pass the `Authorization` header through unchanged (an app password over HTTP Basic), and the `Depth`, `If-Match` and `If-None-Match` headers. Serve it over HTTPS: Basic auth sends the app password with every request, and Apple Calendar and DAVx⁵ expect HTTPS. Set `HOMA_TRUSTED_PROXY` so failed sign-ins are counted per real client address.
+
 ## Sync and connected calendars
 
 | Variable | Default | Meaning |

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { PageBreadcrumbs, PageTabs, SettingsFields } from '@/components';
 import { useSettingsDraft } from '@/hooks/settings';
 import { CalendarsTab } from '@/pages/settings/calendars';
-import { DeveloperSection } from '@/pages/settings/developer';
+import { CalendarAppsSection, DeveloperSection } from '@/pages/settings/developer';
 import { ImportExportSection, TodoistImportSection } from '@/pages/settings/import-export';
 import { ChannelsSection, NotificationsSection } from '@/pages/settings/notifications';
 import { PlanningFields } from '@/pages/settings/PlanningFields';
@@ -97,6 +97,7 @@ export function SettingsPage(): JSX.Element {
           <Tabs.Panel value="developer">
             <Stack gap="xl">
               <DeveloperSection />
+              <CalendarAppsSection />
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="data">

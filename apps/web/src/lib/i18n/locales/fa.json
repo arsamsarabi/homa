@@ -980,6 +980,32 @@
       "copyByHand": "کلید را انتخاب و کپی کنید."
     }
   },
+  "calendarApps": {
+    "title": "اتصال برنامهٔ تقویم",
+    "hint": "Apple Calendar، Thunderbird، DAVx⁵ و دیگر برنامه‌های CalDAV می‌توانند تقویم‌های خود شما را نشان دهند و تغییر دهند. هر برنامه با رمز برنامهٔ خودش وارد می‌شود که فقط برای تقویم‌ها کار می‌کند.",
+    "server": "نشانی سرور:",
+    "username": "نام کاربری:",
+    "name": "نام رمز برنامه",
+    "namePlaceholder": "آیفون",
+    "create": "ساخت رمز برنامه",
+    "onlyOnce": "این رمز برنامه را همین حالا کپی کنید. هما دیگر آن را نشان نمی‌دهد.",
+    "passwordLabel": "رمز برنامه",
+    "copied": "رمز برنامه کپی شد",
+    "revokeConfirm": "باطل کردن رمز برنامه",
+    "stepsTitle": "روش افزودن",
+    "app": {
+      "apple": "Apple Calendar",
+      "thunderbird": "Thunderbird",
+      "davx5": "DAVx⁵ (اندروید)"
+    },
+    "steps": {
+      "apple": "در مک، Calendar ← Settings ← Accounts ← + ← Other CalDAV Account را باز کنید. در آیفون، به Settings ← Calendar ← Accounts ← Add Account ← Other ← Add CalDAV Account بروید. گزینهٔ Manual (یا Advanced) را انتخاب کنید و سپس نشانی سرور، نام کاربری و رمز برنامه را وارد کنید.",
+      "thunderbird": "گزینهٔ New Calendar ← On the Network را انتخاب کنید، نام کاربری و نشانی سرور را وارد کنید و هنگام درخواست، رمز برنامه را بدهید.",
+      "davx5": "حسابی با Login with URL and user name بیفزایید و سپس نشانی سرور، نام کاربری و رمز برنامه را وارد کنید."
+    },
+    "syncTasks": "کارهای من هم همگام شوند",
+    "syncTasksHint": "فهرستی به نام Tasks برای Apple Reminders، Thunderbird و برنامه‌های کار می‌افزاید. پروژه‌ها، برچسب‌ها و زیرکارها هر جا برنامه پشتیبانی کند نشان داده می‌شوند."
+  },
   "addCalendar": {
     "title": "افزودن تقویم",
     "question": "تقویمی که می‌خواهید در هما ببینید کجاست؟",

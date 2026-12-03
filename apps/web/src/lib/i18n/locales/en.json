@@ -980,6 +980,32 @@
       "copyByHand": "Select the key and copy it."
     }
   },
+  "calendarApps": {
+    "title": "Connect a calendar app",
+    "hint": "Apple Calendar, Thunderbird, DAVx⁵ and other CalDAV apps can show and change your own calendars. Each app signs in with its own app password, which works only for calendars.",
+    "server": "Server address:",
+    "username": "User name:",
+    "name": "App password name",
+    "namePlaceholder": "iPhone",
+    "create": "Create app password",
+    "onlyOnce": "Copy this app password now. Homa won't show it again.",
+    "passwordLabel": "App password",
+    "copied": "App password copied",
+    "revokeConfirm": "Revoke app password",
+    "stepsTitle": "How to add it",
+    "app": {
+      "apple": "Apple Calendar",
+      "thunderbird": "Thunderbird",
+      "davx5": "DAVx⁵ (Android)"
+    },
+    "steps": {
+      "apple": "On a Mac, open Calendar → Settings → Accounts → + → Other CalDAV Account. On an iPhone, go to Settings → Calendar → Accounts → Add Account → Other → Add CalDAV Account. Choose Manual (or Advanced), then enter the server address, your user name and the app password.",
+      "thunderbird": "Choose New Calendar → On the Network, enter your user name and the server address, then the app password when asked.",
+      "davx5": "Add an account with Login with URL and user name, then enter the server address, your user name and the app password."
+    },
+    "syncTasks": "Also sync my tasks",
+    "syncTasksHint": "Adds a Tasks list for Apple Reminders, Thunderbird and tasks apps. Projects, tags and subtasks show where the app supports them."
+  },
   "addCalendar": {
     "title": "Add a calendar",
     "question": "Where is the calendar you want to see in Homa?",

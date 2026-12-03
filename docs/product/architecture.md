@@ -225,6 +225,8 @@ Every read path takes the viewer and resolves grants: owner, direct grant, circl
 
 `/dav` serves native calendars to CalDAV clients, authenticated with an app password (an API key with a `dav` scope). It needs principal discovery, `PROPFIND`, `REPORT` (`calendar-query`, `calendar-multiget`, `sync-collection`) and `PUT`/`DELETE` with ETags. Conformance is checked with real clients and against Radicale-style test suites.
 
+`packages/dav` holds the protocol handlers over a small store interface; the server implements the store with the events and tasks services. Every object has one row in a change log (`dav_changes` per calendar, `dav_task_changes` per person), bumped to a new sequence number by Postgres triggers on events, overrides, event reminders, tasks and task tags, so every write path logs inside its own transaction. A collection's ctag and sync-token are its highest number, and an object's ETag is its own. Sync-tokens can run ahead of a transaction that commits late with a lower number; with one person writing that is rare, and the client then sees the change when that object next changes (shortcut: no snapshot-based token).
+
 ### MCP
 
 `/mcp` exposes tools generated from the same zod schemas as the REST routes (list events, find free time, create event, create task, plan routines), authenticated by API key.

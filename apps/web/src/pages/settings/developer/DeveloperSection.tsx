@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useApiKeyMutations, useApiKeys } from '@/hooks/api-keys';
 import { isolate } from '@/lib/i18n';
 import type { ApiKey } from '@/schemas';
+import { isAppPassword } from './CalendarAppsSection';
 import { CreateKeyDrawer } from './CreateKeyDrawer';
 
 const GUIDE_URL = 'https://github.com/arsamsarabi/homa/blob/main/docs/guides/api-and-mcp.md';
@@ -11,7 +12,9 @@ const GUIDE_URL = 'https://github.com/arsamsarabi/homa/blob/main/docs/guides/api
 /** Settings → Developer: your API keys for the REST API and MCP, made, listed and revoked. */
 export function DeveloperSection(): JSX.Element {
   const { t, i18n } = useTranslation();
-  const keys = useApiKeys();
+  const all = useApiKeys();
+  // App passwords are listed under Connect a calendar app.
+  const keys = { ...all, data: all.data?.filter((k) => !isAppPassword(k.scopes)) };
   const { revoke } = useApiKeyMutations();
   const [creating, setCreating] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
