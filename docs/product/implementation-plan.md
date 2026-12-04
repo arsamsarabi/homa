@@ -162,6 +162,8 @@ Designed in [phase-10-v1.md](../design/phase-10-v1.md). Account deletion, a gene
 
 Expo mobile app, task sync (VTODO, Google Tasks, Microsoft To Do, Todoist), hosted instance with paid plans, more languages.
 
+- **More calendars beside Gregorian.** Today the second calendar is Jalali (Solar Hijri) only. Add the Islamic Hijri (civil and Umm al-Qura), Hebrew, Chinese, Japanese era, Thai Buddhist, Indian national, Ethiopian and Coptic calendars as the second calendar: dates beside Gregorian ones in every view and the date picker, with month names and numerals in the chosen calendar, and holiday catalogs to go with them. `Intl.DateTimeFormat` already knows these calendars, so the work is mostly the month and year grids, date input and right-to-left layouts. Design first.
+
 ## Ordering notes
 
 - Phases 2 and 3 come first because the v1 hero is the calendar and sync.
