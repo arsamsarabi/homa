@@ -18,7 +18,9 @@ test('search: the palette finds an event and opens its editor @smoke', async ({ 
   await box.press('Enter');
   await expect(box).toHaveValue('');
 
-  // A partial word: search matches prefixes.
+  // A partial word: search matches prefixes. The palette shortcut is ignored inside text fields,
+  // and quick add keeps focus after Enter, so leave the field first.
+  await box.blur();
   await page.keyboard.press('ControlOrMeta+k');
   await page.getByPlaceholder('Search or type a command…').fill('zephyr harb');
   // Spotlight draws a group's label from a CSS variable, not text, so the group is found by it.
