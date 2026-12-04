@@ -48,6 +48,74 @@ test('overlapping events share the width', () => {
   expect(by).toEqual({ a: [0, 2], b: [1, 2], c: [0, 2], d: [0, 1] });
 });
 
+describe('overlap lanes', () => {
+  const at = (h: number, m = 0): Date => new Date(Date.UTC(2026, 10, 19, h, m));
+  const lanes = (xs: { id: string; start: Date; end: Date }[]): Record<string, number[]> =>
+    Object.fromEntries(layoutColumns(xs).map((p) => [p.id, [p.col, p.cols]]));
+  test('same start: each gets its own lane', () => {
+    expect(
+      lanes([
+        { id: 'a', start: at(16), end: at(16, 40) },
+        { id: 'b', start: at(16), end: at(17) },
+      ]),
+    ).toEqual({ b: [0, 2], a: [1, 2] });
+  });
+  test('nested: the inner block sits beside the outer one', () => {
+    expect(
+      lanes([
+        { id: 'in', start: at(10), end: at(10, 30) },
+        { id: 'out', start: at(9), end: at(12) },
+      ]),
+    ).toEqual({ out: [0, 2], in: [1, 2] });
+  });
+  test('chained overlaps share one cluster and reuse a free lane', () => {
+    expect(
+      lanes([
+        { id: 'a', start: at(9), end: at(10) },
+        { id: 'b', start: at(9, 30), end: at(10, 30) },
+        { id: 'c', start: at(10, 15), end: at(11) },
+      ]),
+    ).toEqual({ a: [0, 2], b: [1, 2], c: [0, 2] });
+  });
+  test('holds and events overlapping in time get distinct lanes', () => {
+    type Block = { id: string; kind: 'event' | 'hold'; start: Date; end: Date };
+    const placed = layoutColumns<Block>([
+      { id: 'e', kind: 'event', start: at(9), end: at(10) },
+      { id: 'h1', kind: 'hold', start: at(9, 30), end: at(12) },
+      { id: 'h2', kind: 'hold', start: at(10), end: at(12, 30) },
+    ]);
+    expect(placed.map((p) => [p.id, p.col, p.cols])).toEqual([
+      ['e', 0, 2],
+      ['h1', 1, 2],
+      ['h2', 0, 2],
+    ]);
+  });
+  test('a zero-length block still takes its own lane beside one starting with it', () => {
+    expect(
+      lanes([
+        { id: 'z', start: at(9), end: at(9) },
+        { id: 'a', start: at(9), end: at(10) },
+      ]),
+    ).toEqual({ a: [0, 2], z: [1, 2] });
+    expect(
+      lanes([
+        { id: 'y', start: at(9), end: at(9) },
+        { id: 'z', start: at(9), end: at(9) },
+      ]),
+    ).toEqual({ y: [0, 2], z: [1, 2] });
+  });
+  test('back-to-back blocks do not overlap, and each knows where the next one starts', () => {
+    const placed = layoutColumns([
+      { id: 'a', start: at(15), end: at(15, 15) },
+      { id: 'b', start: at(15, 15), end: at(15, 30) },
+    ]);
+    expect(placed.map((p) => [p.id, p.col, p.cols, p.next?.toISOString()])).toEqual([
+      ['a', 0, 1, at(15, 15).toISOString()],
+      ['b', 0, 1, undefined],
+    ]);
+  });
+});
+
 describe('time grid', () => {
   test('all-day and day-long events go in the all-day row', () => {
     expect(allDayRowItems(days, items, TZ).map((d) => d.map((o) => o.summary))).toEqual([

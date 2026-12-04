@@ -16,4 +16,5 @@ export {
   type IcsReminder,
   parseIcs,
 } from './import';
+export { type ParsedTodo, parseTodo, priorityFromIcal, type SerializableTodo, serializeTodo } from './todo';
 export { canonicalZone, WINDOWS_ZONES, zoneForTzid } from './zones';

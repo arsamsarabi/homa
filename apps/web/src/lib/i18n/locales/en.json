@@ -20,7 +20,8 @@
     "theme": "Switch light or dark theme",
     "tasks": "Tasks",
     "polls": "Polls",
-    "routines": "Routines"
+    "routines": "Routines",
+    "booking": "Booking"
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -208,6 +209,7 @@
       "people": "People",
       "sharing": "Sharing",
       "security": "Security",
+      "developer": "Developer",
       "data": "Import and export"
     },
     "planning": {
@@ -219,6 +221,15 @@
       "reset": "Reset to default",
       "suggestUndated": "Suggest tasks without a due date when planning",
       "suggestUndatedHint": "Off: the planner only places tasks that have a due date."
+    },
+    "username": {
+      "title": "Username",
+      "label": "Username",
+      "hint": "Your booking links: {{link}}",
+      "invalid": "Use 3 to 30 of a-z, 0-9 and dashes.",
+      "taken": "That username is taken.",
+      "save": "Save username",
+      "saved": "Saved"
     }
   },
   "occasions": {
@@ -228,8 +239,8 @@
     "yalda": "Yalda Night"
   },
   "palette": {
-    "placeholder": "Type a command…",
-    "nothingFound": "No matching command",
+    "placeholder": "Search or type a command…",
+    "nothingFound": "Nothing found",
     "calendar": "Calendar",
     "app": "App",
     "showView": "Show {{view}}",
@@ -924,6 +935,77 @@
     "stale": "For your security, changing passkeys needs a recent sign-in. Sign out, sign back in, then try again.",
     "signInAgain": "Sign out and sign in again"
   },
+  "developer": {
+    "title": "API keys",
+    "hint": "Keys let scripts and AI assistants use Homa's API and MCP server as you. A key does only what its scopes allow, and never reaches your account or security settings.",
+    "docs": "API reference",
+    "guide": "How to connect",
+    "empty": "No API keys yet.",
+    "createKey": "Create key",
+    "made": "Created {{date}}",
+    "lastUsed": "Last used {{date}}",
+    "neverUsed": "Never used",
+    "expires": "Expires {{date}}",
+    "noExpiry": "Never expires",
+    "revoke": "Revoke",
+    "revokeWarning": "Anything using this key stops working at once.",
+    "revokeConfirm": "Revoke key",
+    "failed": "Something went wrong: {{message}}",
+    "scope": {
+      "read": "Read",
+      "write": "Write",
+      "dav": "Calendar apps"
+    },
+    "scopeHint": {
+      "read": "See your calendars, tasks and routines",
+      "write": "Also create, change and delete them"
+    },
+    "expiry": {
+      "never": "Never",
+      "30": "After 30 days",
+      "90": "After 90 days",
+      "365": "After a year"
+    },
+    "create": {
+      "title": "Create API key",
+      "name": "Name",
+      "nameHint": "To tell your keys apart, like “Laptop scripts”.",
+      "scopes": "What it may do",
+      "expiry": "Expires",
+      "submit": "Create key",
+      "onlyOnce": "Copy this key now. Homa won't show it again.",
+      "keyLabel": "API key",
+      "copy": "Copy",
+      "copied": "Key copied",
+      "copyByHand": "Select the key and copy it."
+    }
+  },
+  "calendarApps": {
+    "title": "Connect a calendar app",
+    "hint": "Apple Calendar, Thunderbird, DAVx⁵ and other CalDAV apps can show and change your own calendars. Each app signs in with its own app password, which works only for calendars.",
+    "server": "Server address:",
+    "username": "User name:",
+    "name": "App password name",
+    "namePlaceholder": "iPhone",
+    "create": "Create app password",
+    "onlyOnce": "Copy this app password now. Homa won't show it again.",
+    "passwordLabel": "App password",
+    "copied": "App password copied",
+    "revokeConfirm": "Revoke app password",
+    "stepsTitle": "How to add it",
+    "app": {
+      "apple": "Apple Calendar",
+      "thunderbird": "Thunderbird",
+      "davx5": "DAVx⁵ (Android)"
+    },
+    "steps": {
+      "apple": "On a Mac, open Calendar → Settings → Accounts → + → Other CalDAV Account. On an iPhone, go to Settings → Calendar → Accounts → Add Account → Other → Add CalDAV Account. Choose Manual (or Advanced), then enter the server address, your user name and the app password.",
+      "thunderbird": "Choose New Calendar → On the Network, enter your user name and the server address, then the app password when asked.",
+      "davx5": "Add an account with Login with URL and user name, then enter the server address, your user name and the app password."
+    },
+    "syncTasks": "Also sync my tasks",
+    "syncTasksHint": "Adds a Tasks list for Apple Reminders, Thunderbird and tasks apps. Projects, tags and subtasks show where the app supports them."
+  },
   "addCalendar": {
     "title": "Add a calendar",
     "question": "Where is the calendar you want to see in Homa?",
@@ -1516,5 +1598,107 @@
     "added_one": "{{count}} task added to your calendar",
     "added_other": "{{count}} tasks added to your calendar",
     "settingsFailed": "Couldn't load your planning hours"
+  },
+  "search": {
+    "title": "Search",
+    "searchFor": "Search for “{{q}}”",
+    "label": "Search your events, tasks and routines",
+    "events": "Events",
+    "tasks": "Tasks",
+    "routines": "Routines",
+    "types": "Show",
+    "prompt": "Type at least 2 letters to search.",
+    "empty": "Nothing matches “{{q}}”.",
+    "failed": "Search didn't work",
+    "done": "Done",
+    "searching": "Searching…"
+  },
+  "booking": {
+    "title": "Booking",
+    "new": "New booking type",
+    "noUsername": "Pick a username in Settings to get links people can book with.",
+    "openSettings": "Open Settings",
+    "types": "Booking types",
+    "loadFailed": "Couldn't load your bookings",
+    "noTypes": "No booking types yet. Make one, then share its link so people can book time with you.",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "approval": "Asks for approval",
+    "off": "Off",
+    "copied": "Link copied",
+    "copyLink": "Copy link",
+    "copyLinkFor": "Copy the link for {{title}}",
+    "edit": "Edit",
+    "editType": "Edit {{title}}",
+    "upcoming": "Upcoming bookings",
+    "actionFailed": "That didn't work: {{message}}",
+    "noBookings": "No bookings coming up.",
+    "withGuest": "{{title}} with {{name}}",
+    "pending": "Waiting for you",
+    "approve": "Approve",
+    "approveFor": "Approve {{title}} with {{name}}",
+    "decline": "Decline",
+    "declineFor": "Decline {{title}} with {{name}}",
+    "cancel": "Cancel booking",
+    "cancelFor": "Cancel {{title}} with {{name}}",
+    "cancelWarning": "Cancel it? {{name}} gets an email.",
+    "keep": "Keep it",
+    "cancelConfirm": "Cancel booking",
+    "saveFailed": "Couldn't save: {{message}}",
+    "form": {
+      "newTitle": "New booking type",
+      "editTitle": "Edit booking type",
+      "title": "Title",
+      "slug": "Link name",
+      "slugHint": "The end of the public link. Use a-z, 0-9 and dashes.",
+      "slugError": "Use only a-z, 0-9 and dashes.",
+      "duration": "Length",
+      "description": "Description",
+      "bufferBefore": "Free time before",
+      "bufferAfter": "Free time after",
+      "notice": "Minimum notice",
+      "daysAhead": "Days ahead people can book",
+      "calendar": "Calendar",
+      "calendarHint": "Bookings go in this calendar. Times are free when all your calendars are.",
+      "approval": "Ask me to approve",
+      "approvalHint": "Bookings wait for your Approve or Decline, and lapse after 48 hours.",
+      "enabled": "On",
+      "enabledHint": "When it's off, the link shows nothing.",
+      "delete": "Delete",
+      "save": "Save",
+      "none": "None",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "deleteConfirm": "Delete it and its bookings",
+      "deleteWarning": "Past bookings' events stay in your calendar. A type with upcoming bookings can't be deleted: cancel them first, so guests are told."
+    }
+  },
+  "publicBooking": {
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "times_one": "{{count}} time free",
+    "times_other": "{{count}} times free",
+    "noTimes": "no free times",
+    "noneThisMonth": "No free times this month. Try the next one.",
+    "timeZone": "Time zone",
+    "timesFor": "Times on {{date}}",
+    "name": "Your name",
+    "email": "Your email",
+    "emailHint": "We'll send the confirmation and a cancel link here.",
+    "note": "Note (optional)",
+    "taken": "Someone just booked that time. Pick another.",
+    "failed": "Couldn't book: {{message}}",
+    "back": "Back",
+    "book": "Book",
+    "missingTitle": "Nothing to book here",
+    "missing": "This booking link doesn't exist or is turned off.",
+    "loadFailed": "Couldn't load this page",
+    "booked": "Booked",
+    "requested": "Requested",
+    "bookedHint": "Check your email for the invite and a link to cancel.",
+    "requestedHint": "You'll get an email when it's approved or declined.",
+    "approvalNote": "Bookings here wait for approval. You'll get an email either way."
   }
 }

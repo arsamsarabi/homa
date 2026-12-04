@@ -1,5 +1,5 @@
 // Request and response shapes for a user's settings.
-import { DEFAULT_PLANNING_HOURS, isTimeZone, REMINDER_LIMITS } from '@homa/core';
+import { DEFAULT_PLANNING_HOURS, isTimeZone, REMINDER_LIMITS, USERNAME_PATTERN } from '@homa/core';
 import { z } from '@hono/zod-openapi';
 
 export const SECONDARY_CALENDARS = ['none', 'jalali'] as const;
@@ -66,12 +66,18 @@ export const Settings = z
     showShortcutHints: z.boolean().openapi({ description: 'Show keyboard shortcut hints beside buttons' }),
     planningHours: PlanningHours.openapi({ description: 'The default hours when you have not set your own' }),
     planSuggestUndated: z.boolean().openapi({ description: 'Offer tasks without a due date when planning' }),
+    username: z.string().nullable().openapi({ description: 'Your booking links are /b/{username}/…' }),
+    davTasks: z.boolean().openapi({ description: 'CalDAV also serves your tasks, as a Tasks list (VTODO)' }),
   })
   .openapi('Settings');
 
 export const SettingsPatch = Settings.partial()
   .extend({
     planningHours: z.union([PlanningHours, z.null()]).openapi({ description: 'null resets to the default hours' }),
+    username: z
+      .string()
+      .regex(USERNAME_PATTERN, '3 to 30 of a-z, 0-9 and dashes')
+      .openapi({ example: 'ada', description: 'Unique; changing it changes your booking links' }),
   })
   .partial()
   .openapi('SettingsPatch');

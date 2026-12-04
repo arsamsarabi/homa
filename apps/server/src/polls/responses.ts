@@ -94,6 +94,7 @@ export const pollSummaryOut = (v: PollSummaryView, userId: string): z.infer<type
 
 export const holdOut = (h: repo.HoldRow): z.infer<typeof Hold> => ({
   pollId: h.pollId,
+  bookingId: h.bookingId,
   title: h.title,
   start: h.start.toISOString(),
   end: h.end.toISOString(),

@@ -18,8 +18,10 @@ import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppBookingRouteImport } from './routes/_app/booking'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppRemindersRouteImport } from './routes/_app/reminders'
+import { Route as AppSearchRouteImport } from './routes/_app/search'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as PTokenRouteImport } from './routes/p.$token'
@@ -27,6 +29,7 @@ import { Route as AppPollsIndexRouteImport } from './routes/_app/polls.index'
 import { Route as AppPollsPollIdRouteImport } from './routes/_app/polls.$pollId'
 import { Route as AppRoutinesIndexRouteImport } from './routes/_app/routines.index'
 import { Route as AppRoutinesRoutineIdRouteImport } from './routes/_app/routines.$routineId'
+import { Route as BUsernameSlugRouteImport } from './routes/b.$username.$slug'
 import { Route as PJoinTokenRouteImport } from './routes/p.join.$token'
 
 const AppRoute = AppRouteImport.update({
@@ -73,6 +76,11 @@ const AppAdminRoute = AppAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBookingRoute = AppBookingRouteImport.update({
+  id: '/booking',
+  path: '/booking',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppOnboardingRoute = AppOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -81,6 +89,11 @@ const AppOnboardingRoute = AppOnboardingRouteImport.update({
 const AppRemindersRoute = AppRemindersRouteImport.update({
   id: '/reminders',
   path: '/reminders',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSearchRoute = AppSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -118,6 +131,11 @@ const AppRoutinesRoutineIdRoute = AppRoutinesRoutineIdRouteImport.update({
   path: '/routines/$routineId',
   getParentRoute: () => AppRoute,
 } as any)
+const BUsernameSlugRoute = BUsernameSlugRouteImport.update({
+  id: '/b/$username/$slug',
+  path: '/b/$username/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PJoinTokenRoute = PJoinTokenRouteImport.update({
   id: '/p/join/$token',
   path: '/p/join/$token',
@@ -133,13 +151,16 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin': typeof AppAdminRoute
+  '/booking': typeof AppBookingRoute
   '/onboarding': typeof AppOnboardingRoute
   '/reminders': typeof AppRemindersRoute
+  '/search': typeof AppSearchRoute
   '/settings': typeof AppSettingsRoute
   '/tasks': typeof AppTasksRoute
   '/p/$token': typeof PTokenRoute
   '/polls/$pollId': typeof AppPollsPollIdRoute
   '/routines/$routineId': typeof AppRoutinesRoutineIdRoute
+  '/b/$username/$slug': typeof BUsernameSlugRoute
   '/p/join/$token': typeof PJoinTokenRoute
   '/polls/': typeof AppPollsIndexRoute
   '/routines/': typeof AppRoutinesIndexRoute
@@ -152,14 +173,17 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin': typeof AppAdminRoute
+  '/booking': typeof AppBookingRoute
   '/onboarding': typeof AppOnboardingRoute
   '/reminders': typeof AppRemindersRoute
+  '/search': typeof AppSearchRoute
   '/settings': typeof AppSettingsRoute
   '/tasks': typeof AppTasksRoute
   '/p/$token': typeof PTokenRoute
   '/': typeof AppIndexRoute
   '/polls/$pollId': typeof AppPollsPollIdRoute
   '/routines/$routineId': typeof AppRoutinesRoutineIdRoute
+  '/b/$username/$slug': typeof BUsernameSlugRoute
   '/p/join/$token': typeof PJoinTokenRoute
   '/polls': typeof AppPollsIndexRoute
   '/routines': typeof AppRoutinesIndexRoute
@@ -174,14 +198,17 @@ export interface FileRoutesById {
   '/sign-up': typeof SignUpRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_app/admin': typeof AppAdminRoute
+  '/_app/booking': typeof AppBookingRoute
   '/_app/onboarding': typeof AppOnboardingRoute
   '/_app/reminders': typeof AppRemindersRoute
+  '/_app/search': typeof AppSearchRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/tasks': typeof AppTasksRoute
   '/p/$token': typeof PTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/polls/$pollId': typeof AppPollsPollIdRoute
   '/_app/routines/$routineId': typeof AppRoutinesRoutineIdRoute
+  '/b/$username/$slug': typeof BUsernameSlugRoute
   '/p/join/$token': typeof PJoinTokenRoute
   '/_app/polls/': typeof AppPollsIndexRoute
   '/_app/routines/': typeof AppRoutinesIndexRoute
@@ -197,13 +224,16 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify-email'
     | '/admin'
+    | '/booking'
     | '/onboarding'
     | '/reminders'
+    | '/search'
     | '/settings'
     | '/tasks'
     | '/p/$token'
     | '/polls/$pollId'
     | '/routines/$routineId'
+    | '/b/$username/$slug'
     | '/p/join/$token'
     | '/polls/'
     | '/routines/'
@@ -216,14 +246,17 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify-email'
     | '/admin'
+    | '/booking'
     | '/onboarding'
     | '/reminders'
+    | '/search'
     | '/settings'
     | '/tasks'
     | '/p/$token'
     | '/'
     | '/polls/$pollId'
     | '/routines/$routineId'
+    | '/b/$username/$slug'
     | '/p/join/$token'
     | '/polls'
     | '/routines'
@@ -237,14 +270,17 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify-email'
     | '/_app/admin'
+    | '/_app/booking'
     | '/_app/onboarding'
     | '/_app/reminders'
+    | '/_app/search'
     | '/_app/settings'
     | '/_app/tasks'
     | '/p/$token'
     | '/_app/'
     | '/_app/polls/$pollId'
     | '/_app/routines/$routineId'
+    | '/b/$username/$slug'
     | '/p/join/$token'
     | '/_app/polls/'
     | '/_app/routines/'
@@ -259,6 +295,7 @@ export interface RootRouteChildren {
   SignUpRoute: typeof SignUpRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   PTokenRoute: typeof PTokenRoute
+  BUsernameSlugRoute: typeof BUsernameSlugRoute
   PJoinTokenRoute: typeof PJoinTokenRoute
 }
 
@@ -327,6 +364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/booking': {
+      id: '/_app/booking'
+      path: '/booking'
+      fullPath: '/booking'
+      preLoaderRoute: typeof AppBookingRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/onboarding': {
       id: '/_app/onboarding'
       path: '/onboarding'
@@ -339,6 +383,13 @@ declare module '@tanstack/react-router' {
       path: '/reminders'
       fullPath: '/reminders'
       preLoaderRoute: typeof AppRemindersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/search': {
+      id: '/_app/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AppSearchRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -390,6 +441,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRoutinesRoutineIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/b/$username/$slug': {
+      id: '/b/$username/$slug'
+      path: '/b/$username/$slug'
+      fullPath: '/b/$username/$slug'
+      preLoaderRoute: typeof BUsernameSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/p/join/$token': {
       id: '/p/join/$token'
       path: '/p/join/$token'
@@ -402,8 +460,10 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
+  AppBookingRoute: typeof AppBookingRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppRemindersRoute: typeof AppRemindersRoute
+  AppSearchRoute: typeof AppSearchRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTasksRoute: typeof AppTasksRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -415,8 +475,10 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
+  AppBookingRoute: AppBookingRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppRemindersRoute: AppRemindersRoute,
+  AppSearchRoute: AppSearchRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTasksRoute: AppTasksRoute,
   AppIndexRoute: AppIndexRoute,
@@ -437,6 +499,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignUpRoute: SignUpRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   PTokenRoute: PTokenRoute,
+  BUsernameSlugRoute: BUsernameSlugRoute,
   PJoinTokenRoute: PJoinTokenRoute,
 }
 export const routeTree = rootRouteImport

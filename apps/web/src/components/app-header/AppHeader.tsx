@@ -1,6 +1,7 @@
 import { ActionIcon, Avatar, Group, Image, Menu, Text, Title, UnstyledButton } from '@mantine/core';
 import {
   IconCalendarQuestion,
+  IconCalendarUser,
   IconChecklist,
   IconChevronDown,
   IconKeyboard,
@@ -43,7 +44,7 @@ const initials = (name: string): string =>
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
 
-/** The app's top bar: the logo (home), tasks, routines, polls, the bell, and one menu with search, settings, language, theme and sign out. */
+/** The app's top bar: the logo (home), tasks, routines, polls, booking, the bell, and one menu with search, settings, language, theme and sign out. */
 export function AppHeader(props: AppHeaderProps): JSX.Element {
   const { t } = useTranslation();
   return (
@@ -63,6 +64,9 @@ export function AppHeader(props: AppHeaderProps): JSX.Element {
         </ActionIcon>
         <ActionIcon component={Link} to="/polls" variant="subtle" size="lg" aria-label={t('nav.polls')}>
           <IconCalendarQuestion size={20} aria-hidden />
+        </ActionIcon>
+        <ActionIcon component={Link} to="/booking" variant="subtle" size="lg" aria-label={t('nav.booking')}>
+          <IconCalendarUser size={20} aria-hidden />
         </ActionIcon>
         {props.bell}
         <Menu position="bottom-end" width={240}>

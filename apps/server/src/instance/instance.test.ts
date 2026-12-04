@@ -121,6 +121,8 @@ describe.skipIf(!testDatabaseUrl)('instance', () => {
       showShortcutHints: true,
       planningHours: { from: 540, to: 1080, days: 62 },
       planSuggestUndated: true,
+      username: expect.any(String),
+      davTasks: false,
     });
   });
 

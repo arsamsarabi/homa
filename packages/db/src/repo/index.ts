@@ -6,6 +6,7 @@ export {
   userNames,
 } from './access';
 export { countUsers, deleteExpiredAuth, findUserRole } from './auth';
+export * from './booking';
 export {
   type CalendarRow,
   type CalendarValues,
@@ -53,6 +54,21 @@ export {
   setConnectionNotice,
   updateConnectionCredentials,
 } from './connections';
+export {
+  type DavCalendarRow,
+  type DavLogin,
+  type DavScope,
+  davChangesSince,
+  davEtags,
+  davEventUidsInRange,
+  davTasksCtag,
+  davUidsByName,
+  findDavLogin,
+  listDavCalendars,
+  listEventsByUid,
+  lockDavObject,
+  nameDavObject,
+} from './dav';
 export { wipeAllAccounts } from './demo';
 export {
   type CachedOccurrence,
@@ -253,6 +269,15 @@ export {
   syncRunTimes,
   updateOwnedRoutine,
 } from './routines';
+export {
+  type EventHit,
+  type RoutineHit,
+  searchEvents,
+  searchRoutines,
+  searchTasks,
+  setTypoThreshold,
+  type TaskHit,
+} from './search';
 export { findSettings, type SettingsRow, updateSettings } from './settings';
 export {
   completeSubtasks,
@@ -264,6 +289,7 @@ export {
   listCompletedTasks,
   listOpenTasks,
   listOwnerTasks,
+  listOwnerTasksByUid,
   type NewTask,
   reopenSubtasks,
   replaceTaskTags,

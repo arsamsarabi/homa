@@ -40,5 +40,9 @@ export const SettingsSchema = z.object({
     .default(DEFAULT_PLANNING_HOURS),
   /** Offer tasks without a due date when planning. */
   planSuggestUndated: z.boolean().default(true),
+  /** The booking links' name, /b/{username}/… (9c); null for accounts made outside sign-up. */
+  username: z.string().nullable().default(null),
+  /** CalDAV also serves a Tasks list (9d); absent is off. */
+  davTasks: z.boolean().default(false),
 });
 export type Settings = z.infer<typeof SettingsSchema>;

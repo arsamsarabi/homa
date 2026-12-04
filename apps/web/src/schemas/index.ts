@@ -1,4 +1,6 @@
+export * from './api-keys';
 export * from './auth';
+export * from './booking';
 export * from './calendar';
 export * from './connections';
 export * from './instance';
@@ -7,5 +9,6 @@ export * from './plan';
 export * from './polls';
 export * from './reminders';
 export * from './routines';
+export * from './search';
 export * from './settings';
 export * from './tasks';

@@ -11,6 +11,7 @@ export {
   HOUR_PX,
   initialScrollTop,
   MIN_MINUTES,
+  ONE_LINE_PX,
   type Slot,
   SNAP_MINUTES,
   scrollTopForNow,

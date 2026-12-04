@@ -1,0 +1,1 @@
+export { mcpApi } from './routes';

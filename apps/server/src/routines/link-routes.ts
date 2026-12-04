@@ -35,7 +35,8 @@ const TEXT = {
   },
 } as const;
 
-function page(language: 'en' | 'fa', heading: string, body: string): string {
+/** A small branded page for a one-tap link's answer (also used by 9c's booking links). */
+export function linkPage(language: 'en' | 'fa', heading: string, body: string): string {
   const dir = language === 'fa' ? 'rtl' : 'ltr';
   return `<!doctype html>
 <html lang="${language}" dir="${dir}">
@@ -77,7 +78,7 @@ export function routineLinksApi(deps: { db: Db; secret: string }): Hono {
     const w = TEXT[language];
     const open = `<p><a class="button" href="/">${escapeHtml(w.open)}</a></p>`;
     const html = (code: 200 | 404 | 410, heading: string, body: string): Response =>
-      new Response(page(language, heading, body), {
+      new Response(linkPage(language, heading, body), {
         status: code,
         // The token is in the URL: never send it on, never keep the page.
         headers: {

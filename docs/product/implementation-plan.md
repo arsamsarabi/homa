@@ -143,6 +143,8 @@ Split into 8a, routines ([spec](../design/phase-8a-routines.md)), built, and 8b,
 
 ## Phase 9: platform and integrations
 
+One PR in five parts: 9-0 calendar overlap fixes, 9a search, 9b API keys and MCP, 9c booking pages (with optional approval), 9d CalDAV server (with optional task sync) ([spec](../design/phase-9-platform.md)). Status: built, 2026-12-03, on `feat/platform`. Phase 9 is complete.
+
 - CalDAV server for native calendars.
 - Public booking page.
 - API keys and public REST docs; MCP server.

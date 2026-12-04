@@ -1,11 +1,12 @@
-// Tentative holds from open polls for the viewed range, by day, as wall times in the viewed zone.
+// Tentative holds from open polls and pending bookings for the viewed range, by day, as wall times in the viewed zone.
 import { useMemo } from 'react';
 import { useHolds } from '@/hooks/polls';
 import { addDays } from '@/services/dates';
 import { instantOf, wallOf } from '@/services/zones';
 import { useCalendarPageModel } from './CalendarPageProvider';
 
-export type DayHold = { pollId: string; title: string; start: Date; end: Date };
+/** A poll's tentative slot, or a booking waiting for approval (9c). */
+export type DayHold = { pollId: string | null; bookingId: string | null; title: string; start: Date; end: Date };
 
 /** One list of holds per day of the range, in the range's order. */
 export function useDayHolds(): DayHold[][] {

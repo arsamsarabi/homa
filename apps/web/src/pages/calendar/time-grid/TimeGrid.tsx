@@ -96,7 +96,6 @@ export function TimeGrid(): JSX.Element {
                 index={i}
                 items={grid.columns[i] ?? []}
                 ghost={grid.ghost}
-                draft={grid.draft}
                 draftTitle={draftTitle}
                 colors={colors}
                 time={formats.time}

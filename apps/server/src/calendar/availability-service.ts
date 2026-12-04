@@ -37,6 +37,8 @@ export async function getAvailability(
     exceptPollId?: string;
     /** Events that don't count, such as task blocks being re-planned (8b). */
     exceptEventIds?: ReadonlySet<string>;
+    /** A pending booking whose own hold doesn't count, such as the one being approved (9c). */
+    exceptBookingId?: string;
   },
 ): Promise<AvailabilityOut> {
   const userIds = uniqueIds(input.userIds);
@@ -87,7 +89,8 @@ export async function getAvailability(
   // Tentative holds from open polls are busy time too (a poll's own holds don't count against it).
   const shares = (id: string): boolean => id === callerId || (calendarsByUser.get(id) ?? []).length > 0;
   for (const h of await repo.listHolds(db, userIds.filter(shares), input.from, input.to)) {
-    if (h.pollId !== input.exceptPollId) rawBusy.get(h.userId)?.push({ start: h.start, end: h.end });
+    if (h.pollId !== input.exceptPollId && (!h.bookingId || h.bookingId !== input.exceptBookingId))
+      rawBusy.get(h.userId)?.push({ start: h.start, end: h.end });
   }
 
   const people: PersonAvailabilityOut[] = userIds.map((userId) => {

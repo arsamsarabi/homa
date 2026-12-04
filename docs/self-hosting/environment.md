@@ -38,6 +38,10 @@ Passkeys need no variables: they use `HOMA_URL`'s host and origin, and the insta
 
 Feed links for followed people (`/feeds/<token>.ics`) are built from `HOMA_URL` too. The app that subscribes has to reach that address: Apple Calendar from the phone or Mac that subscribes, Google Calendar from Google's servers, so Google needs a public HTTPS address. Behind a reverse proxy, set `HOMA_URL` to the public address, and see `HOMA_TRUSTED_PROXY` so the feed's rate limit keys on the real client. Without it, behind a proxy, all feed fetches share one IP bucket.
 
+The MCP server for AI assistants is at `/mcp` and the API docs at `/api/docs` (see [API keys and MCP](../guides/api-and-mcp.md)). Like `/feeds`, `/mcp` lives outside `/api`, so a proxy that only forwards some paths must forward `/mcp` as well. It must pass the `Authorization` header through unchanged, since an API key is the only credential `/mcp` takes. Replies are plain JSON (no long-lived streams), so the proxy needs no special buffering or timeout settings.
+
+Calendar apps connect over CalDAV at `/dav/`, and find it from `/.well-known/caldav`, which redirects there (see Settings → Developer → Connect a calendar app). Both live outside `/api`, so a proxy that only forwards some paths must forward `/dav` and `/.well-known/caldav` too. The proxy must pass every HTTP method through, not just GET and POST: calendar apps use `OPTIONS`, `PROPFIND`, `REPORT`, `PUT`, `DELETE` and `PROPPATCH`. It must pass the `Authorization` header through unchanged (an app password over HTTP Basic), and the `Depth`, `If-Match` and `If-None-Match` headers. Serve it over HTTPS: Basic auth sends the app password with every request, and Apple Calendar and DAVx⁵ expect HTTPS. Set `HOMA_TRUSTED_PROXY` so failed sign-ins are counted per real client address.
+
 ## Sync and connected calendars
 
 | Variable | Default | Meaning |

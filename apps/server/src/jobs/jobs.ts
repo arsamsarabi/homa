@@ -2,6 +2,7 @@
 import type { Db } from '@homa/db';
 import { PgBoss } from 'pg-boss';
 import { purgeExpiredAuth } from '@/auth';
+import { bookingMail, expirePendingBookings } from '@/booking';
 import { extendHorizon } from '@/calendar';
 import { pushDueOutboxes, type SyncSettings, syncDueConnections } from '@/connections';
 import { errorFields, log } from '@/log';
@@ -19,6 +20,7 @@ export const CLOSE_POLLS = 'polls.close-due';
 export const PLACE_ROUTINES = 'routines.place-daily';
 export const NUDGE_ROUTINES = 'routines.nudge';
 export const PURGE_PLAN_CONFIRMATIONS = 'plan.purge-confirmations';
+export const EXPIRE_BOOKINGS = 'bookings.expire';
 
 type Schedule = { name: string; cron: string; run: (db: Db) => Promise<unknown> };
 
@@ -49,6 +51,12 @@ const schedules = (sync: SyncSettings, push: PushSettings, notify: NotifySetting
     name: NUDGE_ROUTINES,
     cron: '* * * * *',
     run: async (db: Db): Promise<{ nudged: number }> => ({ nudged: await nudgeEndedRuns(db) }),
+  },
+  // Every 5 minutes, lets pending bookings lapse 48 hours after they were made, emailing the guest.
+  {
+    name: EXPIRE_BOOKINGS,
+    cron: '*/5 * * * *',
+    run: (db: Db): Promise<unknown> => expirePendingBookings(db, bookingMail({ notify, secret: notify.linkSecret })),
   },
 ];
 

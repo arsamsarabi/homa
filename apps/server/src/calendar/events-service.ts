@@ -4,6 +4,8 @@ import {
   assertWritable,
   type EventFields,
   type EventPatch,
+  ForbiddenError,
+  type IcsEvent,
   NotFoundError,
   normalizeReminders,
   opsForChange,
@@ -19,6 +21,7 @@ import { type Db, type Executor, repo } from '@homa/db';
 import { assertPollPatch, followOrganizer } from '@/polls/poll-events';
 import { accessAtLeast, calendarAccess } from './access';
 import { requireEditCalendar } from './calendars-service';
+import { writeIcsEvents } from './ics-events';
 import { reexpand } from './instance-cache';
 import { enqueueOps } from './outbox';
 import type { EventWithReminders } from './responses';
@@ -258,4 +261,42 @@ export function setEventReminders(
     await enqueueOps(tx, userId, opsForCreate(e));
     return withReminders(tx, e);
   });
+}
+
+/**
+ * Creates or replaces the event with this UID in one of the user's own calendars, from a parsed
+ * iCalendar object: the whole series with its overrides and alarms (a CalDAV PUT, 9d). A routine
+ * session can't gain a repeat rule, a routine run follows its event's new time, and a poll's
+ * event keeps its time and place. Returns whether the event is new.
+ */
+export async function putIcsEvent(
+  db: Db,
+  userId: string,
+  calendarId: string,
+  event: IcsEvent,
+  /** Runs first inside the transaction: the caller's ETag preconditions. */
+  guard?: (tx: Executor) => Promise<void>,
+): Promise<boolean> {
+  let pollChange: { link: repo.PollEventRow; before: { summary: string; description: string | null } } | undefined;
+  const created = await db.transaction(async (tx) => {
+    await guard?.(tx);
+    const calendar = await requireEditCalendar(tx, userId, calendarId);
+    if (calendar.ownerUserId !== userId) throw new NotFoundError();
+    const [e] = await repo.listEventsByUid(tx, calendarId, [event.uid]);
+    if (e) {
+      if (e.routineId && event.rrule) throw new ForbiddenError("A session can't repeat");
+      const { start, end, allDay, tz, rrule, location } = event;
+      const link = await assertPollPatch(tx, e, { start, end, allDay, tz, rrule, location });
+      if (link) pollChange = { link, before: { summary: e.summary, description: e.description } };
+    }
+    await writeIcsEvents(tx, userId, calendarId, [event]);
+    if (e?.routineId) await repo.syncRunTimes(tx, calendarId, e.id);
+    return !e;
+  });
+  if (pollChange)
+    await followOrganizer(db, pollChange.link, pollChange.before, {
+      summary: event.summary,
+      description: event.description,
+    });
+  return created;
 }

@@ -11,25 +11,25 @@ import {
 import { type DayHold, useCalendarPageModel, useDayHolds } from '@/pages/calendar/model';
 import type { Occurrence } from '@/schemas';
 import { allDayRowItems, type Placed, type TimedItem, timedColumnItems } from '@/services/calendar-layout';
-import { sameDay } from '@/services/dates';
+import { addMinutes, type Span, sameDay } from '@/services/dates';
 import { type Occasion, occasionsOn } from '@/services/jalali';
 import { type DragOutcome, draftGhost, dragGhost, type Ghost, initialScrollTop } from '@/services/time-grid';
 import { wallOf } from '@/services/zones';
 import { type GridDrag, useGridDrag } from './useGridDrag';
 
+/** A poll's tentative hold, or the placeholder of the event being created or edited, in a day column. */
+export type ColumnBlock = Span & ({ kind: 'hold'; hold: DayHold } | { kind: 'draft' });
+
 export type TimeGridModel = GridDrag & {
   days: Date[];
   allDay: Occurrence[][];
-  columns: Placed<TimedItem>[][];
+  /** Every block of each day (events, holds, the draft), in its own lane where they overlap. */
+  columns: Placed<TimedItem | ColumnBlock>[][];
   ghost: Ghost | undefined;
-  /** The placeholder for a new timed event while its editor is open. */
-  draft: Ghost | undefined;
   /** Day index of an all-day draft placeholder, when the editor is for an all-day span. */
   allDayDraft: number | undefined;
   /** Persian occasions per day, when the Jalali calendar is on. */
   occasions: Occasion[][];
-  /** Tentative holds from open polls, per day, as wall times in the viewed zone. */
-  holds: DayHold[][];
   /** Now, as a wall time in the viewed zone. */
   now: Date;
   scrollRef: RefObject<HTMLDivElement | null>;
@@ -49,8 +49,19 @@ export function useTimeGrid(): TimeGridModel {
     return list.filter((o) => `${o.eventId}\0${o.recurrenceId}` !== editing);
   }, [occurrences.data, editing]);
   const allDay = useMemo((): Occurrence[][] => allDayRowItems(days, occ ?? [], tz), [days, occ, tz]);
-  const columns = useMemo((): Placed<TimedItem>[][] => timedColumnItems(days, occ ?? [], tz), [days, occ, tz]);
   const holds = useDayHolds();
+  // The placeholder for a timed event being created or edited takes a lane like any other block.
+  const draft = preview && !preview.allDay ? draftGhost(preview, days, tz) : undefined;
+  const [draftDay, draftFrom, draftTo] = [draft?.day, draft?.from, draft?.to];
+  const columns = useMemo((): Placed<TimedItem | ColumnBlock>[][] => {
+    const extra = days.map((day, i): ColumnBlock[] => [
+      ...(holds[i] ?? []).map((h): ColumnBlock => ({ kind: 'hold', hold: h, start: h.start, end: h.end })),
+      ...(draftDay === i && draftFrom !== undefined && draftTo !== undefined
+        ? [{ kind: 'draft' as const, start: addMinutes(day, draftFrom), end: addMinutes(day, draftTo) }]
+        : []),
+    ]);
+    return timedColumnItems(days, occ ?? [], tz, extra);
+  }, [days, occ, tz, holds, draftDay, draftFrom, draftTo]);
   const occasions = useMemo(
     (): Occasion[][] => days.map((day) => (secondary === 'jalali' ? occasionsOn(day) : [])),
     [days, secondary],
@@ -70,7 +81,6 @@ export function useTimeGrid(): TimeGridModel {
   }, []);
   const now = wallOf(instant, tz);
 
-  const draft = preview && !preview.allDay ? draftGhost(preview, days, tz) : undefined;
   const allDayDraft = preview?.allDay
     ? (() => {
         const i = days.findIndex((day) => sameDay(day, preview.start));
@@ -102,10 +112,8 @@ export function useTimeGrid(): TimeGridModel {
     allDay,
     columns,
     ghost: dragGhost(gridDrag.drag, days, tz),
-    draft,
     allDayDraft,
     occasions,
-    holds,
     now,
     scrollRef,
     open: editor.openEdit,

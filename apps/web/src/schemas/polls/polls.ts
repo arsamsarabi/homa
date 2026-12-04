@@ -128,7 +128,14 @@ export const PollSummaryListSchema = z.array(PollSummarySchema);
 export const SuggestionSchema = z.object({ start: isoDateTime, end: isoDateTime, busy: z.array(z.string()) });
 export type Suggestion = z.infer<typeof SuggestionSchema>;
 
-export const HoldSchema = z.object({ pollId: z.string(), title: z.string(), start: isoDateTime, end: isoDateTime });
+/** A tentative block: a poll's slot, or a booking waiting for approval (9c). */
+export const HoldSchema = z.object({
+  pollId: z.string().nullable(),
+  bookingId: z.string().nullable().default(null),
+  title: z.string(),
+  start: isoDateTime,
+  end: isoDateTime,
+});
 export type Hold = z.infer<typeof HoldSchema>;
 
 export const POLL_TABS = ['answer', 'mine', 'past'] as const;

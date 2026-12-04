@@ -67,6 +67,20 @@ export const listOwnerTasks = (db: Executor, ownerUserId: string): Promise<TaskW
     .where(eq(tasks.ownerUserId, ownerUserId))
     .orderBy(asc(tasks.createdAt));
 
+/** The owner's tasks with these iCalendar UIDs (CalDAV, 9d). */
+export const listOwnerTasksByUid = (
+  db: Executor,
+  ownerUserId: string,
+  uids: readonly string[],
+): Promise<TaskWithTags[]> =>
+  uids.length
+    ? db
+        .select(withTags)
+        .from(tasks)
+        .leftJoin(events, block)
+        .where(and(eq(tasks.ownerUserId, ownerUserId), inArray(tasks.uid, [...uids])))
+    : Promise.resolve([]);
+
 export async function findOwnedTask(db: Executor, ownerUserId: string, id: string): Promise<TaskWithTags | undefined> {
   const [row] = await db.select(withTags).from(tasks).leftJoin(events, block).where(owned(ownerUserId, id));
   return row;

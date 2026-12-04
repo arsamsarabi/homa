@@ -5,12 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { PageBreadcrumbs, PageTabs, SettingsFields } from '@/components';
 import { useSettingsDraft } from '@/hooks/settings';
 import { CalendarsTab } from '@/pages/settings/calendars';
+import { CalendarAppsSection, DeveloperSection } from '@/pages/settings/developer';
 import { ImportExportSection, TodoistImportSection } from '@/pages/settings/import-export';
 import { ChannelsSection, NotificationsSection } from '@/pages/settings/notifications';
 import { PlanningFields } from '@/pages/settings/PlanningFields';
 import { PeopleSection } from '@/pages/settings/people';
 import { SecuritySection } from '@/pages/settings/security';
 import { SharingTab } from '@/pages/settings/sharing';
+import { UsernameSection } from '@/pages/settings/username';
 import { SETTINGS_TABS, type SettingsTab } from '@/schemas';
 import { browserTimeZone } from '@/services/zones';
 import { useAnnouncer } from '@/stores';
@@ -63,6 +65,7 @@ export function SettingsPage(): JSX.Element {
                   {t('settings.save')}
                 </Button>
               </Group>
+              <UsernameSection />
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="calendars">
@@ -89,6 +92,12 @@ export function SettingsPage(): JSX.Element {
           <Tabs.Panel value="security">
             <Stack gap="xl">
               <SecuritySection />
+            </Stack>
+          </Tabs.Panel>
+          <Tabs.Panel value="developer">
+            <Stack gap="xl">
+              <DeveloperSection />
+              <CalendarAppsSection />
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="data">
