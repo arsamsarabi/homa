@@ -1,0 +1,124 @@
+.heading:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.taskList,
+.blockList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs);
+  padding-block: var(--mantine-spacing-xs);
+  border-block-end: 1px solid var(--mantine-color-default-border);
+}
+
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+}
+
+@media (min-width: 62em) {
+  .preview {
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+  }
+}
+
+/* The preview grid: an hour gutter, then one column per day. */
+.grid {
+  display: grid;
+  grid-template-columns: 3rem repeat(var(--days), minmax(0, 1fr));
+  overflow-x: auto;
+}
+
+.dayHead {
+  text-align: center;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  padding-block-end: 4px;
+}
+
+.gutter,
+.day {
+  position: relative;
+  height: var(--height);
+}
+
+.gutter span {
+  position: absolute;
+  inset-inline-end: 4px;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  transform: translateY(-50%);
+}
+
+.day {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-inline-start: 1px solid var(--mantine-color-default-border);
+  background-image: linear-gradient(var(--mantine-color-default-border) 1px, transparent 1px);
+  background-size: 100% var(--hour);
+}
+
+.busy,
+.proposed {
+  position: absolute;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-sm);
+  padding: 2px 4px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.2;
+}
+
+.busy {
+  background: var(--mantine-color-default-hover);
+  color: var(--mantine-color-dimmed);
+}
+
+/* Proposed: dashed, so it reads as "not added yet" without colour. */
+.proposed {
+  border: 2px dashed var(--mantine-primary-color-filled);
+  background: var(--mantine-color-body);
+  z-index: 1;
+}
+
+.proposed[data-clash] {
+  border-style: dotted;
+  border-color: var(--mantine-color-red-filled);
+}
+
+.mark {
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .proposed {
+    border-color: Highlight;
+  }
+}
+
+/* Chevrons point the way time moves: flipped in right-to-left layouts. */
+:global([dir="rtl"]) .chevron {
+  transform: scaleX(-1);
+}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useInstance } from '@/hooks/instance';
 import { useSession } from '@/hooks/session';
 import { CirclesPanel } from './CirclesPanel';
+import { FollowPanel } from './FollowPanel';
 import { InvitesPanel } from './InvitesPanel';
 
 /** People on this Homa: invites (for whoever may send them) and your circles. */
@@ -23,6 +24,7 @@ export function PeopleSection(): JSX.Element {
       </Stack>
       {canInvite && <InvitesPanel />}
       <CirclesPanel />
+      <FollowPanel />
     </Stack>
   );
 }

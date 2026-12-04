@@ -90,20 +90,60 @@ Status: done. Designed in [phase-6-sharing.md](../design/phase-6-sharing.md). 6a
 - Availability API (permission-aware free/busy).
 - OIDC single sign-on (one provider from the environment) and passkeys.
 
+## Feature requests backlog (triaged 2026-11-27)
+
+Open requests from QA and Arsam's Homa notes, grouped and ordered. Size: S is about a day, M is a few days, L needs a design first.
+
+### 1. Sharing follow-ups (next: 0.3.1)
+
+Status: done (#125). These finish phase 6, so they came first.
+
+- **Show who created an event on shared calendars.** Shared events name their creator in the views and the event card. Needs a creator column on events. Size M.
+- **Your own color for a shared calendar.** Each person picks a color for a calendar shared with them, saved only for them, next to the per-person hide setting. Size S.
+- **Invited people join an "Invited" circle.** Accepting an invite adds the person to a default circle that belongs to whoever invited them, so it's ready for sharing. Size S.
+
+### 2. App UX polish (0.3.x)
+
+- **Tabbed Settings page.** Done (#126): General, Calendars, Notifications, People, Security, and Import and export, with the open tab in the URL (`?tab=`). Tabs run vertically on wider screens, and the instance settings moved to a tabbed Admin page in the account menu.
+- **Onboarding back buttons.** Done: first-run setup has Back on the Personal and Done steps (not back to the admin account, which already exists). User onboarding is a single page, so it needs none.
+- **Keyboard shortcut hints.** Done: key caps on the calendar toolbar, quick add and view menu, and arrow tooltips. "Show keyboard shortcut hints" in Settings → General is on by default, and hints are hidden on touch-only devices.
+- **Breadcrumbs.** Done: Calendar › Settings › {tab}, Calendar › Admin › {tab} and Calendar › Reminders replace the back links. Drawers (such as one calendar's) don't get their own step, and Tasks keeps its sidebar.
+- **Tidier calendar connection flow.** Done: Settings → Calendars is one list of cards (Homa calendars, one per connection, one per person sharing with you), and one **Add calendar** button asks where the calendar is, then opens its form. Connection actions sit in each card's ⋯ menu, with errors shown in the card.
+- **Notifications and panel redesign.** Done: a popover under the bell (a bottom sheet on phones) with New and Earlier groups, kind icons, relative times, click-through to the event's day, tasks or reminders, a snooze menu, Done, Clear all, and a toast when a reminder fires while Homa is open.
+
+### 3. Calendar features (0.4)
+
+- **Travel time on events.** Done: designed in [travel-time.md](../design/travel-time.md). An optional travel time before an event, as in Apple Calendar: a block above the event with a car icon and "1 hr travel time". It counts as busy for availability and in polls. It syncs both ways with iCloud through a provider adaptor; Google, Microsoft and other CalDAV servers keep it in Homa. Size M.
+
+### 4. Scheduling (with phase 7)
+
+- **Subscribe to a person's availability.** Done in phase 7g ([phase-7g-follow-availability.md](../design/phase-7g-follow-availability.md)): follow someone to get their free/busy or details as a calendar layer, or as a private ICS feed for other apps, with a sharing level per person. Size L.
+
+### Done from the same lists
+
+Resizing events, the toolbar and date navigator redesign, editing an event moving it live, the custom reminder repeat, Esc and dirty-form guards, optimistic saves with toasts, the Work week view, and one scrollbar in the calendar.
+
 ## Phase 7: group date-finding
 
+Status: designed in [phase-7-polls.md](../design/phase-7-polls.md); 7a (slot polls with auto-suggest and holds), 7b (poll guests), 7c (trip and window polls), 7f (poll views) and 7g (following a person's availability) are built.
+
+- Subscribe to a person's availability (see the backlog above): built as 7g.
 - Polls: slots, ranges and window modes; constraints; required and optional people; quorum.
-- Link guests with scoped tokens.
+- Link guests with signed links, and an account offer afterwards ([phase-7b-poll-guests.md](../design/phase-7b-poll-guests.md)).
 - Auto-suggest from availability.
 - Calendar and Gantt poll views (design exploration first).
 - Tentative holds; finalize into events and `.ics` invites.
 
 ## Phase 8: routines and planning
 
+Split into 8a, routines ([spec](../design/phase-8a-routines.md)), built, and 8b, the planning wizard ([spec](../design/phase-8b-plan-wizard.md)), built. Phase 8 is complete.
+
 - Routines with metadata; routine runs and streaks.
-- Plan my day / week / month / year wizard on the availability engine.
+- Plan my day / week / month wizard on the availability engine (built in 8b; "year" dropped).
 
 ## Phase 9: platform and integrations
+
+One PR in five parts: 9-0 calendar overlap fixes, 9a search, 9b API keys and MCP, 9c booking pages (with optional approval), 9d CalDAV server (with optional task sync) ([spec](../design/phase-9-platform.md)). Status: built, 2026-12-03, on `feat/platform`. Phase 9 is complete.
 
 - CalDAV server for native calendars.
 - Public booking page.

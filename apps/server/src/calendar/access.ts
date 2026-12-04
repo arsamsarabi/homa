@@ -10,6 +10,8 @@ export type AccessibleCalendar = {
   owner: { id: string; name: string };
   /** Own calendars use calendars.hidden; shared ones use the viewer's shared_calendar_prefs. */
   hidden: boolean;
+  /** The calendar's color, or for a shared one the viewer's own pick when they made one. */
+  color: string;
 };
 
 export { accessAtLeast };
@@ -25,21 +27,26 @@ export async function calendarAccess(
   const access = resolveAccess({
     isOwner: input.isOwner,
     personGrant: input.personGrant,
+    personLevel: input.personLevel,
     circleGrants: input.circleGrants,
     calendarDefault: input.calendar.defaultAccess,
     ownerPreset: input.ownerPreset,
   });
   if (access === 'none') return undefined;
   let hidden = input.calendar.hidden;
+  let color = input.calendar.color;
   if (!input.isOwner) {
     const prefs = await repo.listSharedCalendarPrefs(db, userId);
-    hidden = prefs.find((p) => p.calendarId === calendarId)?.hidden ?? false;
+    const pref = prefs.find((p) => p.calendarId === calendarId);
+    hidden = pref?.hidden ?? false;
+    color = pref?.color ?? color;
   }
   return {
     calendar: input.calendar,
     access,
     owner: { id: input.calendar.ownerUserId, name: input.ownerName },
     hidden,
+    color,
   };
 }
 
@@ -54,13 +61,12 @@ export async function accessibleCalendars(
 ): Promise<AccessibleCalendar[]> {
   if (calendarIds && !calendarIds.length) return [];
 
-  const [owned, sharedInputs, prefs, names] = await Promise.all([
-    repo.listCalendars(db, userId),
-    repo.listSharedAccessInputs(db, userId, calendarIds),
-    repo.listSharedCalendarPrefs(db, userId),
-    repo.userNames(db, [userId]),
-  ]);
-  const hiddenShared = new Map(prefs.map((p) => [p.calendarId, p.hidden]));
+  // One after another: `db` may be a transaction, whose one pg client can't run two queries at once.
+  const owned = await repo.listCalendars(db, userId);
+  const sharedInputs = await repo.listSharedAccessInputs(db, userId, calendarIds);
+  const prefs = await repo.listSharedCalendarPrefs(db, userId);
+  const names = await repo.userNames(db, [userId]);
+  const prefsByCalendar = new Map(prefs.map((p) => [p.calendarId, p]));
   const ownName = names.get(userId) ?? '';
 
   const own = owned
@@ -71,6 +77,7 @@ export async function accessibleCalendars(
         access: 'owner',
         owner: { id: userId, name: ownName },
         hidden: calendar.hidden,
+        color: calendar.color,
       }),
     );
 
@@ -79,16 +86,19 @@ export async function accessibleCalendars(
     const access = resolveAccess({
       isOwner: false,
       personGrant: input.personGrant,
+      personLevel: input.personLevel,
       circleGrants: input.circleGrants,
       calendarDefault: input.calendar.defaultAccess,
       ownerPreset: input.ownerPreset,
     });
     if (access === 'none' || !accessAtLeast(access, 'freebusy')) continue;
+    const pref = prefsByCalendar.get(input.calendar.id);
     shared.push({
       calendar: input.calendar,
       access,
       owner: { id: input.calendar.ownerUserId, name: input.ownerName },
-      hidden: hiddenShared.get(input.calendar.id) ?? false,
+      hidden: pref?.hidden ?? false,
+      color: pref?.color ?? input.calendar.color,
     });
   }
 

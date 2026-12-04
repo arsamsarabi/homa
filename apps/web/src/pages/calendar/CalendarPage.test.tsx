@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { ownCalendar, sharedCalendar } from '@/testing/calendars';
 import { type FakeApi, json, renderApp, signedIn, signedInWith } from '@/testing/renderApp';
 
@@ -68,6 +68,41 @@ describe('calendar page', () => {
     );
     expect(await screen.findByText('Dentist')).toBeTruthy();
     expect(screen.getByText('High Street')).toBeTruthy();
+  });
+
+  test('tentative holds from open polls show in the agenda and week, and open their poll', async () => {
+    const hold = { pollId: 'p1', title: 'Book club', start: at(19), end: at(20) };
+    const withHolds = (url: URL, req: Request): Response | Promise<Response> =>
+      url.pathname === '/api/holds' ? json([hold]) : api(() => json([]))(url, req);
+    renderApp('/?view=agenda', withHolds);
+    const link = await screen.findByRole('link', { name: /Tentative hold for Book club/ });
+    expect(link.getAttribute('href')).toBe('/polls/p1');
+    expect(link.textContent).toContain('Tentative: Book club');
+    cleanup();
+    renderApp('/?view=week', withHolds);
+    expect((await screen.findByRole('link', { name: /Tentative hold for Book club/ })).getAttribute('href')).toBe(
+      '/polls/p1',
+    );
+  });
+
+  test('overlapping events, holds and the open event each get their own lane in the day view', async () => {
+    const past = (h: number, m: number): string => new Date(new Date(at(h)).getTime() + m * 60_000).toISOString();
+    const standup = { ...dentist, eventId: 'e3', recurrenceId: at(15), summary: 'Standup', end: past(15, 30) };
+    const hold = { pollId: 'p1', title: 'Book club', start: past(15, 15), end: at(17) };
+    renderApp('/?view=day', (url, req) =>
+      url.pathname === '/api/holds' ? json([hold]) : api(() => json([dentist, standup]))(url, req),
+    );
+    const lane = (el: HTMLElement): string => el.style.insetInlineStart;
+    const block = async (name: RegExp): Promise<HTMLElement> => screen.findByRole('button', { name });
+    const holdLink = await screen.findByRole('link', { name: /Tentative hold for Book club/ });
+    const lanes = [lane(await block(/^Dentist/)), lane(await block(/^Standup/)), lane(holdLink)];
+    expect(lanes).toEqual(['0%', `${(1 / 3) * 100}%`, `${(2 / 3) * 100}%`]);
+    // The open event's placeholder keeps a lane of its own instead of covering its neighbours.
+    fireEvent.click(await block(/^Standup/));
+    await screen.findByRole('dialog', { name: 'Edit event' });
+    const draft = document.querySelector<HTMLElement>('[data-draft]');
+    expect(draft).toBeTruthy();
+    expect(new Set([lane(draft as HTMLElement), lane(await block(/^Dentist/)), lane(holdLink)]).size).toBe(3);
   });
 
   test('hiding a calendar from the filter announces success', async () => {
@@ -231,6 +266,76 @@ describe('calendar page', () => {
     expect(screen.getByText('30 Azar')).toBeTruthy();
   });
 
+  test('travel time shows in the agenda and the day view, and only timed events can have it', async () => {
+    const drive = { ...dentist, travelMinutes: 30 };
+    renderApp(
+      '/?view=agenda',
+      api(() => json([drive])),
+    );
+    expect(await screen.findByText('30 min travel time')).toBeTruthy();
+    fireEvent.click(screen.getByText('Dentist'));
+    const form = await screen.findByRole('dialog', { name: 'Edit event' });
+    expect(within(form).getByRole('button', { name: 'Travel time' }).textContent).toBe('30 min travel time');
+    fireEvent.click(within(form).getByRole('switch', { name: 'All day' }));
+    expect(within(form).queryByRole('button', { name: 'Travel time' })).toBeNull();
+  });
+
+  test('the travel time hint shows only on calendars whose provider has no travel time', async () => {
+    const stamp = '2026-11-02T00:00:00Z';
+    const accounts = [
+      { id: 'k6', label: 'ada on caldav.icloud.com', syncsTravel: true },
+      { id: 'k7', label: 'ada on caldav.fastmail.com', syncsTravel: false },
+    ].map((a) => ({
+      ...a,
+      provider: 'caldav',
+      status: 'ok',
+      lastError: null,
+      lastSyncedAt: stamp,
+      notice: null,
+      noticeAt: null,
+      createdAt: stamp,
+      calendars: [],
+    }));
+    const synced = accounts.map((a) =>
+      ownCalendar({
+        id: `c-${a.id}`,
+        name: a.label,
+        color: '#336699',
+        connectionId: a.id,
+        createdAt: stamp,
+        updatedAt: stamp,
+      }),
+    );
+    const events = synced.map((c, i) => ({ ...dentist, eventId: `e-${c.id}`, calendarId: c.id, summary: `Trip ${i}` }));
+    const fallback = api(() => json(events));
+    renderApp('/?view=agenda', (url, req) => {
+      if (url.pathname === '/api/calendars') return json(synced);
+      if (url.pathname === '/api/connections') return json(accounts);
+      return fallback(url, req);
+    });
+    fireEvent.click(await screen.findByText('Trip 1'));
+    const fastmail = await screen.findByRole('dialog', { name: 'Edit event' });
+    expect(await within(fastmail).findByText('Only in Homa, not synced')).toBeTruthy();
+    cleanup();
+    renderApp('/?view=agenda', (url, req) => {
+      if (url.pathname === '/api/calendars') return json(synced);
+      if (url.pathname === '/api/connections') return json(accounts);
+      return fallback(url, req);
+    });
+    fireEvent.click(await screen.findByText('Trip 0'));
+    const icloud = await screen.findByRole('dialog', { name: 'Edit event' });
+    await screen.findByText('Travel time');
+    expect(within(icloud).queryByText('Only in Homa, not synced')).toBeNull();
+  });
+
+  test('the day view draws travel time above the event', async () => {
+    renderApp(
+      '/?view=day',
+      api(() => json([{ ...dentist, travelMinutes: 60 }])),
+    );
+    expect(await screen.findByText('1 hr travel time', { selector: 'div > span' })).toBeTruthy();
+  });
+
   test("a subscription's event opens as details, not a form", async () => {
     const holiday = { ...dentist, eventId: 'e2', calendarId: 'c2', summary: 'Bank holiday', location: null };
     renderApp(
@@ -255,6 +360,25 @@ describe('calendar page', () => {
     expect(await screen.findByRole('region', { name: 'Week' })).toBeTruthy();
     fireEvent.keyDown(document.documentElement, { key: 'm', code: 'KeyM' });
     expect(await screen.findByRole('region', { name: 'Month' })).toBeTruthy();
+  });
+
+  test('shortcut hints sit beside the buttons, unless turned off in settings', async () => {
+    renderApp(
+      '/?view=week',
+      api(() => json([])),
+    );
+    const newEvent = await screen.findByRole('button', { name: /New event/ });
+    await waitFor(() => expect(newEvent.querySelector('kbd')?.textContent).toBe('C'));
+    expect(screen.getByRole('button', { name: /Today/ }).querySelector('kbd')?.textContent).toBe('T');
+    cleanup();
+
+    const off = signedInWith({ homeTz: 'Europe/London', secondaryCalendar: 'none', showShortcutHints: false });
+    renderApp(
+      '/?view=week',
+      api(() => json([]), off),
+    );
+    const plain = await screen.findByRole('button', { name: /New event/ });
+    expect(plain.querySelector('kbd')).toBeNull();
   });
 
   test('work week shows five weekdays and is in the view menu', async () => {

@@ -1,0 +1,15 @@
+.calendars {
+  padding-inline-start: var(--mantine-spacing-lg);
+}
+
+@media (pointer: coarse) {
+  .target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .check {
+    min-height: 44px;
+    align-items: center;
+  }
+}

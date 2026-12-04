@@ -68,6 +68,17 @@ export const OccurrenceSchema = z.object({
   /** The task this event is a time block for, and whether it is done. */
   taskId: z.string().nullable().default(null),
   taskDone: z.boolean().default(false),
+  /** Who added the event in Homa; null when unknown. */
+  createdBy: CalendarOwnerSchema.nullable().default(null),
+  /** Minutes of travel before the event; null for none. */
+  travelMinutes: z.number().int().nullable().default(null),
+  /** The poll that set this event: its time and place can't change. */
+  pollId: z.string().nullable().default(null),
+  /** The routine session this event is, for the routine's owner. */
+  routineRun: z
+    .object({ id: z.string(), routineId: z.string(), status: z.enum(['open', 'done', 'skipped']) })
+    .nullable()
+    .default(null),
 });
 export type Occurrence = z.infer<typeof OccurrenceSchema>;
 export const OccurrenceListSchema = z.array(OccurrenceSchema);
@@ -84,6 +95,7 @@ export const EventSchema = z.object({
   allDay: z.boolean(),
   tz: z.string(),
   rrule: z.string().nullable(),
+  travelMinutes: z.number().int().nullable().default(null),
   exdates: z.array(isoDateTime),
   /** Minutes before each occurrence's start. */
   reminders: z.array(z.number().int()).default([]),

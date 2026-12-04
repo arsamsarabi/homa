@@ -1,17 +1,20 @@
-// Middleware for routes that need a signed-in user: sets c.var.userId or answers 401.
+// Middleware for routes that need a signed-in user: sets c.var.userId or answers 401. An API key
+// checked by the Bearer middleware (src/api-keys) counts as signed in; admin routes never take one.
 
 import type { MiddlewareHandler } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { Auth } from './auth';
 
-export type UserVars = { Variables: { userId: string } };
+export type UserVars = { Variables: { userId: string; apiKeyUserId?: string } };
 
 /** Without `auth` (the OpenAPI dump, tests without a database) every request is signed out. */
 export function requireUser(auth: Auth | undefined): MiddlewareHandler<UserVars> {
   return createMiddleware<UserVars>(async (c, next) => {
-    const session = auth && (await auth.api.getSession({ headers: c.req.raw.headers }));
-    if (!session) return c.json({ error: 'Not signed in' }, 401);
-    c.set('userId', session.user.id);
+    const keyUser = c.var.apiKeyUserId;
+    const session = !keyUser && auth && (await auth.api.getSession({ headers: c.req.raw.headers }));
+    const userId = keyUser ?? (session ? session.user.id : undefined);
+    if (!userId) return c.json({ error: 'Not signed in' }, 401);
+    c.set('userId', userId);
     await next();
   });
 }

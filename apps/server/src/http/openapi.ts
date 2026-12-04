@@ -5,12 +5,32 @@ import type { Context, Env } from 'hono';
 
 export const version: string = process.env.HOMA_VERSION ?? '0.0.0';
 
-export const openApiConfig: { openapi: '3.1.0'; info: { title: string; version: string }; servers: { url: string }[] } =
-  {
-    openapi: '3.1.0',
-    info: { title: 'Homa API', version },
-    servers: [{ url: '/api' }],
-  };
+export const openApiConfig: {
+  openapi: '3.1.0';
+  info: { title: string; version: string; description: string };
+  servers: { url: string }[];
+  security: Record<string, string[]>[];
+} = {
+  openapi: '3.1.0',
+  info: {
+    title: 'Homa API',
+    version,
+    description:
+      'Send an API key from Settings → Developer as `Authorization: Bearer <key>`. A `read` key may GET; ' +
+      'a `write` key may also change your data. No key reaches sign-in, account, admin or key routes.',
+  },
+  servers: [{ url: '/api' }],
+  security: [{ bearerAuth: [] }],
+};
+
+/** Registers the Bearer API key scheme that `openApiConfig.security` names. */
+export function addSecuritySchemes(api: OpenAPIHono): void {
+  api.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
+    type: 'http',
+    scheme: 'bearer',
+    description: 'An API key (homa_…). The web app signs in with a session cookie instead.',
+  });
+}
 
 /** The error body every failed request gets. */
 export const ApiError = z.object({ error: z.string() }).openapi('Error');
@@ -34,6 +54,8 @@ export const errorResponses = {
   401: jsonContent(ApiError, 'Not signed in'),
   403: jsonContent(ApiError, 'Not allowed (or a read-only calendar)'),
   404: jsonContent(ApiError, 'Not found'),
+  409: jsonContent(ApiError, 'Clashes with the current state (taken)'),
+  429: jsonContent(ApiError, 'Too many requests'),
 };
 
 function validationHook(

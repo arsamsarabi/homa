@@ -4,6 +4,8 @@ import {
   assertWritable,
   type EventFields,
   type EventPatch,
+  ForbiddenError,
+  type IcsEvent,
   NotFoundError,
   normalizeReminders,
   opsForChange,
@@ -16,8 +18,10 @@ import {
   ValidationError,
 } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
+import { assertPollPatch, followOrganizer } from '@/polls/poll-events';
 import { accessAtLeast, calendarAccess } from './access';
 import { requireEditCalendar } from './calendars-service';
+import { writeIcsEvents } from './ics-events';
 import { reexpand } from './instance-cache';
 import { enqueueOps } from './outbox';
 import type { EventWithReminders } from './responses';
@@ -56,6 +60,9 @@ const patchColumns = (p: EventPatch): repo.EventColumns => ({
   ...(p.allDay !== undefined && { allDay: p.allDay }),
   ...(p.tz !== undefined && { tz: p.tz }),
   ...(p.rrule !== undefined && { rrule: p.rrule }),
+  ...(p.travelMinutes !== undefined && { travelMinutes: p.travelMinutes }),
+  // All-day events have no travel time.
+  ...(p.allDay && { travelMinutes: null }),
 });
 
 /** Owner or read+: freebusy and none are 404. Grantees always see reminders: []. */
@@ -69,10 +76,12 @@ export async function getEvent(db: Db, userId: string, id: string): Promise<Even
 }
 
 export function createEvent(
-  db: Db,
+  db: Executor,
   userId: string,
   input: EventFields,
   reminders: readonly number[] = [],
+  /** What made the event, for routine runs (8a). */
+  origin: Pick<repo.NewEventRow, 'source' | 'routineId'> = {},
 ): Promise<EventWithReminders> {
   return db.transaction(async (tx) => {
     const calendar = await requireEditCalendar(tx, userId, input.calendarId);
@@ -80,6 +89,7 @@ export function createEvent(
     const isOwner = ownerId === userId;
     const row = await repo.insertEvent(tx, {
       ownerUserId: ownerId,
+      createdByUserId: userId,
       uid: newUid(),
       calendarId: input.calendarId,
       summary: input.summary,
@@ -90,6 +100,8 @@ export function createEvent(
       allDay: input.allDay,
       tz: input.tz,
       rrule: input.rrule,
+      travelMinutes: input.allDay ? null : (input.travelMinutes ?? null),
+      ...origin,
     });
     // Grantees can't set reminders (decision 14).
     await writeReminders(tx, row, isOwner ? reminders : []);
@@ -104,21 +116,28 @@ export function createEvent(
  * Applies a patch. For recurring events `scope` picks what changes: one occurrence, this and
  * following (the response is then the new series), or the whole series.
  */
-export function updateEvent(
-  db: Db,
+export async function updateEvent(
+  db: Executor,
   userId: string,
   id: string,
   patch: EventPatch,
   scope: Scope = 'all',
   recurrenceId?: Date,
 ): Promise<EventWithReminders> {
-  return db.transaction(async (tx) => {
+  let pollChange: { link: repo.PollEventRow; before: { summary: string; description: string | null } } | undefined;
+  const result = db.transaction(async (tx) => {
     const e = await editableEvent(tx, userId, id);
+    // A routine session is one time slot the server owns (8a).
+    if (e.routineId && patch.rrule) throw new ValidationError("A session can't repeat");
+    const link = await assertPollPatch(tx, e, patch);
+    if (link) pollChange = { link, before: { summary: e.summary, description: e.description } };
     if (patch.calendarId) {
       const target = await requireEditCalendar(tx, userId, patch.calendarId);
       if (target.ownerUserId !== e.ownerUserId)
         throw new ValidationError("You can't move an event into another owner's calendar");
     }
+    if (patch.travelMinutes && (patch.allDay ?? e.allDay))
+      throw new ValidationError("All-day events can't have travel time");
     const plan = planChange(e, patch, scope, recurrenceId);
     const calendarId = patch.calendarId ?? e.calendarId;
     const ownerId = e.ownerUserId;
@@ -138,6 +157,8 @@ export function updateEvent(
         });
         if (e.rrule) await repo.shiftOverrides(tx, id, plan.shiftMs, plan.durationMs);
         await reexpand(tx, id);
+        // A routine run follows its event (8a).
+        await repo.syncRunTimes(tx, calendarId, id);
         await enqueueOps(tx, ownerId, opsForChange(e, plan, { calendarId }));
         const row = await repo.findEvent(tx, id);
         if (!row) throw new NotFoundError();
@@ -158,6 +179,8 @@ export function updateEvent(
           ...rest,
           ...patchColumns(patch),
           uid: newUid(),
+          // Never a routine session: those can't repeat, so can't split.
+          routineId: null,
           startAt: plan.start,
           endAt: plan.end,
           rrule: plan.rrule,
@@ -182,10 +205,17 @@ export function updateEvent(
       }
     }
   });
+  const out = await result;
+  if (pollChange)
+    await followOrganizer(db, pollChange.link, pollChange.before, {
+      summary: out.summary,
+      description: out.description,
+    });
+  return out;
 }
 
 export async function deleteEvent(
-  db: Db,
+  db: Executor,
   userId: string,
   id: string,
   scope: Scope = 'all',
@@ -198,6 +228,8 @@ export async function deleteEvent(
     switch (plan.kind) {
       case 'event':
         await repo.deleteEvent(tx, id);
+        // A routine run whose event is deleted counts as skipped (8a).
+        await repo.skipOrphanRuns(tx, e.ownerUserId);
         return;
       case 'occurrence':
         await repo.updateEventColumns(tx, id, { exdates: plan.exdates });
@@ -217,7 +249,7 @@ export async function deleteEvent(
  * they stay local (pulls leave them alone); on two-way calendars the event is pushed with them.
  */
 export function setEventReminders(
-  db: Db,
+  db: Executor,
   userId: string,
   id: string,
   minutes: readonly number[],
@@ -229,4 +261,42 @@ export function setEventReminders(
     await enqueueOps(tx, userId, opsForCreate(e));
     return withReminders(tx, e);
   });
+}
+
+/**
+ * Creates or replaces the event with this UID in one of the user's own calendars, from a parsed
+ * iCalendar object: the whole series with its overrides and alarms (a CalDAV PUT, 9d). A routine
+ * session can't gain a repeat rule, a routine run follows its event's new time, and a poll's
+ * event keeps its time and place. Returns whether the event is new.
+ */
+export async function putIcsEvent(
+  db: Db,
+  userId: string,
+  calendarId: string,
+  event: IcsEvent,
+  /** Runs first inside the transaction: the caller's ETag preconditions. */
+  guard?: (tx: Executor) => Promise<void>,
+): Promise<boolean> {
+  let pollChange: { link: repo.PollEventRow; before: { summary: string; description: string | null } } | undefined;
+  const created = await db.transaction(async (tx) => {
+    await guard?.(tx);
+    const calendar = await requireEditCalendar(tx, userId, calendarId);
+    if (calendar.ownerUserId !== userId) throw new NotFoundError();
+    const [e] = await repo.listEventsByUid(tx, calendarId, [event.uid]);
+    if (e) {
+      if (e.routineId && event.rrule) throw new ForbiddenError("A session can't repeat");
+      const { start, end, allDay, tz, rrule, location } = event;
+      const link = await assertPollPatch(tx, e, { start, end, allDay, tz, rrule, location });
+      if (link) pollChange = { link, before: { summary: e.summary, description: e.description } };
+    }
+    await writeIcsEvents(tx, userId, calendarId, [event]);
+    if (e?.routineId) await repo.syncRunTimes(tx, calendarId, e.id);
+    return !e;
+  });
+  if (pollChange)
+    await followOrganizer(db, pollChange.link, pollChange.before, {
+      summary: event.summary,
+      description: event.description,
+    });
+  return created;
 }

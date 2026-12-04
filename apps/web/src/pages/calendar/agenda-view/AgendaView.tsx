@@ -2,7 +2,9 @@
 import { Stack, Text, Title, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import type { CSSProperties, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCalendarPageModel } from '@/pages/calendar/model';
+import { SessionTitle } from '@/components';
+import { HoldChip, holdKey } from '@/pages/calendar/hold-chip';
+import { useCalendarPageModel, useTravelLabel } from '@/pages/calendar/model';
 import { occurrenceTitle } from '@/services/calendar-sharing';
 import { sameDay } from '@/services/dates';
 import classes from './AgendaView.module.css';
@@ -12,12 +14,13 @@ export function AgendaView(): JSX.Element {
   const { t } = useTranslation();
   const { formats, colors, secondary, today, accessOf } = useCalendarPageModel();
   const { groups, open, span, occasions } = useAgendaView();
+  const travelOf = useTravelLabel();
   const labels = { busy: t('calendar.busy'), untitled: t('calendar.untitled') };
 
   if (!groups.length) return <Text c="dimmed">{t('calendar.agendaEmpty')}</Text>;
   return (
     <Stack component="section" aria-label={t('calendar.views.agenda')} gap="lg">
-      {groups.map(({ day, items }) => (
+      {groups.map(({ day, items, holds }) => (
         <section key={day.toISOString()}>
           <Title order={3} size="h4" mb={6} aria-current={sameDay(day, today) ? 'date' : undefined}>
             {formats.weekdayLong.format(day)}
@@ -35,6 +38,7 @@ export function AgendaView(): JSX.Element {
           <Stack gap={4}>
             {items.map((o) => {
               const access = accessOf(o.calendarId);
+              const travel = travelOf(o);
               return (
                 <UnstyledButton
                   key={`${o.eventId}${o.recurrenceId}`}
@@ -47,9 +51,12 @@ export function AgendaView(): JSX.Element {
                     {o.allDay
                       ? t('calendar.allDay')
                       : `${formats.time.format(span(o).start)} – ${formats.time.format(span(o).end)}`}
+                    {travel && <span className={classes.travel}>{travel}</span>}
                   </span>
                   <span className={classes.title}>
-                    {o.taskDone ? (
+                    {o.routineRun ? (
+                      <SessionTitle title={occurrenceTitle(o.summary, access, labels)} status={o.routineRun.status} />
+                    ) : o.taskDone ? (
                       <s>{occurrenceTitle(o.summary, access, labels)}</s>
                     ) : (
                       occurrenceTitle(o.summary, access, labels)
@@ -60,6 +67,9 @@ export function AgendaView(): JSX.Element {
                 </UnstyledButton>
               );
             })}
+            {holds.map((h) => (
+              <HoldChip key={holdKey(h)} hold={h} time={formats.time} />
+            ))}
           </Stack>
         </section>
       ))}

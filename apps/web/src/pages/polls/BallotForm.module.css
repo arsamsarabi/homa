@@ -1,0 +1,40 @@
+.drop {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  min-block-size: 48px;
+  border-radius: var(--mantine-radius-default);
+  transition: background-color 150ms ease;
+}
+
+.drop[data-over] {
+  background: var(--mantine-color-default-hover);
+}
+
+.empty {
+  padding-block: var(--mantine-spacing-xs);
+}
+
+.grip {
+  flex: none;
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-dimmed);
+  cursor: grab;
+}
+
+.grip:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+}
+
+.row {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drop {
+    transition: none;
+  }
+}

@@ -3,8 +3,10 @@
 import type { Occurrence } from '@/schemas';
 import { addDays, DAY, isoDate, type Span, startOfDay, touchesDay, wallSpan } from '@/services/dates';
 
-export type Placed<T> = T & { col: number; cols: number };
-export type TimedItem = Span & { o: Occurrence };
+/** `next` is where the next block starts at or after this one ends, so a minimum height can stop there. */
+export type Placed<T> = T & { col: number; cols: number; next?: Date };
+/** A timed occurrence as wall times; `travelStart` is where its travel time begins (its start when it has none). */
+export type TimedItem = Span & { kind: 'event'; o: Occurrence; travelStart: Date };
 export type AgendaGroup = { day: Date; items: Occurrence[] };
 
 /** Long or all-day occurrences go in the all-day row of the time grid; the rest in the grid. */
@@ -12,11 +14,15 @@ export const isAllDayRow = (o: Occurrence): boolean =>
   o.allDay || new Date(o.end).getTime() - new Date(o.start).getTime() >= DAY;
 
 /**
- * Side-by-side columns for overlapping timed events in one day: each cluster of overlapping
- * events shares its width equally, each event in the first column where it fits.
+ * Side-by-side lanes for every block in one day column (events, holds, the draft): each cluster of
+ * overlapping blocks shares its width equally, each block in the first lane where it fits.
  */
-export function layoutColumns<T extends Span>(items: readonly T[]): Placed<T>[] {
-  const sorted = [...items].sort((a, b) => a.start.getTime() - b.start.getTime() || b.end.getTime() - a.end.getTime());
+export function layoutColumns<T extends Span & { travelStart?: Date }>(items: readonly T[]): Placed<T>[] {
+  // Travel time takes room in the column too, so an event never draws over another one's travel.
+  const from = (i: T): number => (i.travelStart ?? i.start).getTime();
+  // A zero-length block is still drawn, so it holds its lane for a moment.
+  const to = (i: T): number => Math.max(i.end.getTime(), i.start.getTime() + 1);
+  const sorted = [...items].sort((a, b) => from(a) - from(b) || to(b) - to(a));
   const out: Placed<T>[] = [];
   let cluster: Placed<T>[] = [];
   let colEnds: number[] = [];
@@ -28,12 +34,13 @@ export function layoutColumns<T extends Span>(items: readonly T[]): Placed<T>[] 
     colEnds = [];
   };
   for (const item of sorted) {
-    if (item.start.getTime() >= clusterEnd) flush();
-    let col = colEnds.findIndex((end) => end <= item.start.getTime());
+    if (from(item) >= clusterEnd) flush();
+    let col = colEnds.findIndex((end) => end <= from(item));
     if (col === -1) col = colEnds.length;
-    colEnds[col] = item.end.getTime();
-    cluster.push({ ...item, col, cols: 0 });
-    clusterEnd = Math.max(clusterEnd, item.end.getTime());
+    colEnds[col] = to(item);
+    const after = sorted.find((x) => from(x) >= to(item));
+    cluster.push({ ...item, col, cols: 0, ...(after && { next: new Date(from(after)) }) });
+    clusterEnd = Math.max(clusterEnd, to(item));
   }
   flush();
   return out;
@@ -48,14 +55,27 @@ export const allDayRowItems = (days: readonly Date[], occ: readonly Occurrence[]
   return days.map((d) => onDay(long, d, tz));
 };
 
-/** The time grid's columns: for each day, its timed occurrences placed side by side. */
-export const timedColumnItems = (
+/** The time grid's columns: for each day, its timed occurrences and `extra[day]` blocks placed side by side. */
+export const timedColumnItems = <X extends Span & { travelStart?: Date } = never>(
   days: readonly Date[],
   occ: readonly Occurrence[],
   tz: string,
-): Placed<TimedItem>[][] => {
-  const timed = occ.filter((o) => !isAllDayRow(o)).map((o): TimedItem => ({ o, ...wallSpan(o, tz) }));
-  return days.map((d) => layoutColumns(timed.filter((x) => touchesDay(x, d))));
+  extra: readonly (readonly X[])[] = [],
+): Placed<TimedItem | X>[][] => {
+  const timed = occ
+    .filter((o) => !isAllDayRow(o))
+    .map((o): TimedItem => {
+      const span = wallSpan(o, tz);
+      return {
+        kind: 'event',
+        o,
+        ...span,
+        travelStart: new Date(span.start.getTime() - (o.travelMinutes ?? 0) * 60_000),
+      };
+    });
+  return days.map((d, i) =>
+    layoutColumns<TimedItem | X>([...timed.filter((x) => touchesDay(x, d)), ...(extra[i] ?? [])]),
+  );
 };
 
 /** A month cell's occurrences: all-day ones first, then by start. */

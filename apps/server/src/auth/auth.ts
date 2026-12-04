@@ -9,18 +9,26 @@
 //
 // Optional OIDC (one provider from the environment) and passkeys (always available) use Better
 // Auth's genericOAuth and @better-auth/passkey plugins. See docs/design/phase-6-sharing.md §6d.
+//
+// API keys (9b) use @better-auth/api-key for storage, hashing, expiry and the per-key rate limit.
+// Its own HTTP endpoints are switched off: keys are made, listed and revoked only through
+// /api/api-keys (session only), and checked by the Bearer middleware in src/api-keys/.
+import { apiKey } from '@better-auth/api-key';
 import { passkey } from '@better-auth/passkey';
 import { type Db, schema } from '@homa/db';
 import { type BetterAuthOptions, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { admin, genericOAuth } from 'better-auth/plugins';
+import { assignUsername } from '@/booking/usernames';
 import { createCalendar } from '@/calendar/calendars-service';
 import type { OidcSettings, PasskeySettings } from '@/config';
 import { admitNewUser, applyNewUserDefaults, getInstanceSettings } from '@/instance/instance-service';
 import { SETUP_CODE_HEADER, type SetupGate } from '@/instance/setup-code';
-import { log } from '@/log';
+import { errorFields, log } from '@/log';
 import { claimInviteForSignUp, INVITE_HEADER, recordInviteUse } from '@/people/invites-service';
+import { guestLinks } from '@/polls/guest-links';
+import { claimGuestSignUp } from '@/polls/guests-service';
 import type { Mail } from '@/reminders';
 import { type AccountEmail, accountEmail, emailLanguage } from './emails';
 
@@ -29,6 +37,9 @@ export const WRONG_SETUP_CODE = "That setup code isn't right. Find the current o
 
 /** Better Auth's provider id for the single OIDC client. */
 export const OIDC_PROVIDER_ID = 'oidc';
+
+/** Each key may make this many requests per minute; more answer 429. */
+export const API_KEY_RATE_LIMIT = { timeWindow: 60_000, maxRequests: 300 };
 
 type AuthOptions = {
   secret: string;
@@ -96,6 +107,14 @@ function authConfig(db: Db, opts: AuthOptions) {
       rpName: opts.passkey.rpName,
       origin: opts.passkey.origin,
     }),
+    apiKey({
+      defaultPrefix: 'homa_',
+      startingCharactersConfig: { charactersLength: 10 },
+      requireName: true,
+      maximumNameLength: 64,
+      keyExpiration: { minExpiresIn: 1, maxExpiresIn: 365 },
+      rateLimit: { enabled: true, ...API_KEY_RATE_LIMIT },
+    }),
     genericOAuth({
       config: opts.oidc
         ? [
@@ -112,10 +131,15 @@ function authConfig(db: Db, opts: AuthOptions) {
     }),
   ];
 
+  // Poll guest links double as invites (signed with the same secret as the guest routes).
+  const links = guestLinks(opts.secret);
+
   return {
     secret: opts.secret,
     baseURL: opts.baseURL,
     basePath: '/api/auth',
+    // The api-key plugin's client endpoints would let a session skip Homa's scopes and limits.
+    disabledPaths: ['/api-key/create', '/api-key/get', '/api-key/list', '/api-key/update', '/api-key/delete'],
     ...(opts.rateLimit === false && { rateLimit: { enabled: false } }),
     database: drizzleAdapter(db, { provider: 'pg', schema, usePlural: true }),
     emailAndPassword: {
@@ -149,16 +173,21 @@ function authConfig(db: Db, opts: AuthOptions) {
             // or people with an invite. OIDC first sign-ins also hit this hook.
             const selfSignUp = ctx !== null && ctx.path !== '/admin/create-user';
             const inviteToken = selfSignUp ? ctx.headers?.get(INVITE_HEADER) : null;
-            const role = await admitNewUser(db, selfSignUp && !inviteToken);
+            const email = 'email' in user && typeof user.email === 'string' ? user.email : '';
             // Not FORBIDDEN: with email confirmation on, Better Auth turns a 403 from here into its
             // "check your email" reply for an address that's taken, and the message would be lost.
-            if (!role) throw new APIError('BAD_REQUEST', { message: SIGN_UPS_CLOSED });
-            if (inviteToken && role === 'user') {
-              const email = 'email' in user && typeof user.email === 'string' ? user.email : '';
-              // Claimed before the account exists, so two sign-ups can't share one link.
-              const claim = await claimInviteForSignUp(db, inviteToken, email).catch((err: unknown) => {
+            const useInvite = (token: string): Promise<{ emailProven: boolean }> =>
+              claimInviteForSignUp(db, token, email, links).catch((err: unknown) => {
                 throw new APIError('BAD_REQUEST', { message: err instanceof Error ? err.message : 'Invalid invite' });
               });
+            // A poll guest's link is checked before closed sign-ups are bypassed for it. (Its row is
+            // claimed after the account exists; a real invite is claimed below, so two sign-ups
+            // can't share one link.)
+            const guestCheck = inviteToken && links.looksLike(inviteToken) ? await useInvite(inviteToken) : null;
+            const role = await admitNewUser(db, selfSignUp && !inviteToken);
+            if (!role) throw new APIError('BAD_REQUEST', { message: SIGN_UPS_CLOSED });
+            if (inviteToken && role === 'user') {
+              const claim = guestCheck ?? (await useInvite(inviteToken));
               // An invite emailed to this address proves it, so there's nothing left to confirm.
               if (claim.emailProven) return { data: { ...user, role, emailVerified: true } };
             }
@@ -170,11 +199,29 @@ function authConfig(db: Db, opts: AuthOptions) {
             }
             return { data: { ...user, role } };
           },
-          after: async (user: { id: string }, ctx: { headers?: Headers } | null): Promise<void> => {
-            const inviteToken = ctx?.headers?.get(INVITE_HEADER);
-            if (inviteToken) await recordInviteUse(db, inviteToken, user.id);
+          after: async (
+            user: { id: string; name?: string; email?: string },
+            ctx: { path: string; headers?: Headers } | null,
+          ): Promise<void> => {
+            const selfSignUp = ctx !== null && ctx.path !== '/admin/create-user';
+            const inviteToken = selfSignUp ? ctx.headers?.get(INVITE_HEADER) : null;
+            const guestToken = inviteToken && links.looksLike(inviteToken) ? inviteToken : null;
+            if (inviteToken && !guestToken) await recordInviteUse(db, inviteToken, user.id);
             await applyNewUserDefaults(db, user.id);
+            // The booking links' name (9c); without one, the person picks it in Settings.
+            await assignUsername(db, user.id, user.name ?? '', user.email ?? '').catch((err: unknown) =>
+              log.warn('assigning a username failed', { userId: user.id, ...errorFields(err) }),
+            );
+            // Before the guest claim: a finalized poll's event is copied into this calendar.
             await createCalendar(db, user.id, { name: 'Personal' });
+            if (guestToken)
+              // The account exists now; a failed claim is logged, never a failed sign-up.
+              await claimGuestSignUp(db, links, guestToken, user.id).catch((err: unknown) =>
+                log.warn('claiming poll guest places failed', {
+                  userId: user.id,
+                  error: err instanceof Error ? err.message : 'unknown',
+                }),
+              );
           },
         },
       },

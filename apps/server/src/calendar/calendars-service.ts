@@ -3,7 +3,11 @@ import { assertWritable, NotFoundError, ValidationError } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import { type AccessibleCalendar, accessAtLeast, accessibleCalendars, calendarAccess } from './access';
 
-export const listCalendars = (db: Db, userId: string): Promise<AccessibleCalendar[]> => accessibleCalendars(db, userId);
+/** Own calendars, then shared ones, each marking whether the caller follows its owner (7g). */
+export async function listCalendars(db: Db, userId: string): Promise<(AccessibleCalendar & { followed: boolean })[]> {
+  const [list, followed] = await Promise.all([accessibleCalendars(db, userId), repo.followeeIds(db, userId)]);
+  return list.map((c) => ({ ...c, followed: followed.has(c.owner.id) }));
+}
 
 export async function createCalendar(db: Db, userId: string, input: repo.CalendarValues): Promise<AccessibleCalendar> {
   const calendar = await repo.insertCalendar(db, userId, input);
@@ -13,6 +17,7 @@ export async function createCalendar(db: Db, userId: string, input: repo.Calenda
     access: 'owner',
     owner: { id: userId, name: names.get(userId) ?? '' },
     hidden: calendar.hidden,
+    color: calendar.color,
   };
 }
 
@@ -28,14 +33,15 @@ export async function updateCalendar(
   if (access.access === 'owner') {
     const row = await repo.updateCalendar(db, userId, id, input);
     if (!row) throw new NotFoundError();
-    return { ...access, calendar: row, hidden: row.hidden };
+    return { ...access, calendar: row, hidden: row.hidden, color: row.color };
   }
 
-  // Shared calendar: only the viewer's hidden pref (decision 12).
-  const { hidden, ...rest } = input;
-  if (hidden === undefined || Object.values(rest).some((v) => v !== undefined)) throw new NotFoundError();
-  const pref = await repo.setSharedCalendarHidden(db, userId, id, hidden);
-  return { ...access, hidden: pref.hidden };
+  // Shared calendar: only the viewer's own prefs, hidden (decision 12) and color.
+  const { hidden, color, ...rest } = input;
+  if ((hidden === undefined && color === undefined) || Object.values(rest).some((v) => v !== undefined))
+    throw new NotFoundError();
+  const pref = await repo.setSharedCalendarPrefs(db, userId, id, { hidden, color });
+  return { ...access, hidden: pref.hidden, color: pref.color ?? access.calendar.color };
 }
 
 /**
@@ -48,7 +54,11 @@ export async function deleteCalendar(db: Db, userId: string, id: string): Promis
   if (!calendar) throw new NotFoundError();
   if (calendar.connectionId && !calendar.remoteMissing)
     throw new ValidationError('This calendar is a subscription: remove it under Connected calendars in Settings');
-  await repo.deleteCalendar(db, userId, id);
+  await db.transaction(async (tx) => {
+    await repo.deleteCalendar(tx, userId, id);
+    // Routine runs whose events went with it count as skipped (8a).
+    await repo.skipOrphanRuns(tx, userId);
+  });
 }
 
 /**

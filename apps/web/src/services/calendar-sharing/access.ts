@@ -65,3 +65,31 @@ export const writableCalendarPickerGroups = (
   }
   return groups;
 };
+
+export type FollowedGroup = {
+  person: { id: string; name: string };
+  hasFeed: boolean;
+  /** Their calendars you can see now; empty when they no longer share anything with you. */
+  calendars: Calendar[];
+};
+
+/**
+ * Splits shared calendars into the people you follow (one group each, in follow order, kept even
+ * when they share nothing now) and the remaining owners' groups.
+ * @example splitFollowed(calendars, follows).people[0]?.calendars
+ */
+export const splitFollowed = (
+  calendars: readonly Calendar[],
+  follows: readonly { person: { id: string; name: string }; hasFeed: boolean }[],
+): { people: FollowedGroup[]; others: SharedOwnerGroup[] } => {
+  const groups = groupSharedByOwner(calendars);
+  const followed = new Set(follows.map((f) => f.person.id));
+  return {
+    people: follows.map((f) => ({
+      person: f.person,
+      hasFeed: f.hasFeed,
+      calendars: groups.find((g) => g.ownerId === f.person.id)?.calendars ?? [],
+    })),
+    others: groups.filter((g) => !followed.has(g.ownerId)),
+  };
+};

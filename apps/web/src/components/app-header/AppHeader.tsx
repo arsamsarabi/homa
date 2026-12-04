@@ -1,5 +1,7 @@
 import { ActionIcon, Avatar, Group, Image, Menu, Text, Title, UnstyledButton } from '@mantine/core';
 import {
+  IconCalendarQuestion,
+  IconCalendarUser,
   IconChecklist,
   IconChevronDown,
   IconKeyboard,
@@ -7,7 +9,9 @@ import {
   IconMoon,
   IconSearch,
   IconSettings,
+  IconShieldCog,
   IconSun,
+  IconTargetArrow,
 } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import type { JSX, ReactNode } from 'react';
@@ -17,6 +21,8 @@ import classes from './AppHeader.module.css';
 
 export type AppHeaderProps = {
   userName: string;
+  /** Admins also get a link to the instance's Admin page. */
+  isAdmin?: boolean;
   dark: boolean;
   language: Language;
   onToggleColorScheme: () => void;
@@ -38,7 +44,7 @@ const initials = (name: string): string =>
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
 
-/** The app's top bar: the logo (home), tasks, the bell, and one menu with search, settings, language, theme and sign out. */
+/** The app's top bar: the logo (home), tasks, routines, polls, booking, the bell, and one menu with search, settings, language, theme and sign out. */
 export function AppHeader(props: AppHeaderProps): JSX.Element {
   const { t } = useTranslation();
   return (
@@ -52,6 +58,15 @@ export function AppHeader(props: AppHeaderProps): JSX.Element {
       <Group gap="xs" wrap="nowrap">
         <ActionIcon component={Link} to="/tasks" variant="subtle" size="lg" aria-label={t('nav.tasks')}>
           <IconChecklist size={20} aria-hidden />
+        </ActionIcon>
+        <ActionIcon component={Link} to="/routines" variant="subtle" size="lg" aria-label={t('nav.routines')}>
+          <IconTargetArrow size={20} aria-hidden />
+        </ActionIcon>
+        <ActionIcon component={Link} to="/polls" variant="subtle" size="lg" aria-label={t('nav.polls')}>
+          <IconCalendarQuestion size={20} aria-hidden />
+        </ActionIcon>
+        <ActionIcon component={Link} to="/booking" variant="subtle" size="lg" aria-label={t('nav.booking')}>
+          <IconCalendarUser size={20} aria-hidden />
         </ActionIcon>
         {props.bell}
         <Menu position="bottom-end" width={240}>
@@ -81,6 +96,11 @@ export function AppHeader(props: AppHeaderProps): JSX.Element {
             <Menu.Item leftSection={<IconSettings size={16} aria-hidden />} component={Link} to="/settings">
               {t('nav.settings')}
             </Menu.Item>
+            {props.isAdmin && (
+              <Menu.Item leftSection={<IconShieldCog size={16} aria-hidden />} component={Link} to="/admin">
+                {t('nav.admin')}
+              </Menu.Item>
+            )}
             <Menu.Item
               leftSection={<IconKeyboard size={16} aria-hidden />}
               onClick={props.onShowShortcuts}

@@ -3,6 +3,7 @@ export {
   type DeletePlan,
   type EventFields,
   type EventPatch,
+  MAX_TRAVEL_MINUTES,
   type OverrideDetails,
   type OverrideValues,
   overrideValues,
@@ -13,6 +14,8 @@ export {
 export {
   assertOccurrence,
   type CachedInstance,
+  cacheWindow,
+  DENSE_CACHE_SIZE,
   extendBefore,
   HORIZON_DAYS,
   horizonFrom,

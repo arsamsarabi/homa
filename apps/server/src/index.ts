@@ -72,6 +72,8 @@ const server =
             notify,
             demo: config.HOMA_DEMO,
             oidc,
+            secret: config.BETTER_AUTH_SECRET,
+            trustedProxy: config.HOMA_TRUSTED_PROXY,
           },
           config.HOMA_WEB_DIR,
         ).fetch,

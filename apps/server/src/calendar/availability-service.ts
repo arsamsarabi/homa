@@ -1,7 +1,8 @@
 // Permission-aware free/busy for a set of people (phase 6c). Reuses the occurrence reader so
-// availability matches the views; all-day events never count (decision 16).
-import { type Interval, mergeBusy, ValidationError } from '@homa/core';
-import { type Db, repo } from '@homa/db';
+// availability matches the views; all-day events never count (decision 16). Tentative poll holds
+// count as busy (phase 7).
+import { type Interval, MAX_TRAVEL_MINUTES, mergeBusy, ValidationError } from '@homa/core';
+import { type Executor, repo } from '@homa/db';
 import { accessibleCalendars } from './access';
 import { listOccurrences } from './occurrences-service';
 
@@ -27,15 +28,26 @@ function uniqueIds(ids: readonly string[]): string[] {
  * else only calendars at freebusy+ count, and `shared: false` when none do.
  */
 export async function getAvailability(
-  db: Db,
+  db: Executor,
   callerId: string,
-  input: { from: Date; to: Date; userIds: readonly string[] },
+  input: {
+    from: Date;
+    to: Date;
+    userIds: readonly string[];
+    exceptPollId?: string;
+    /** Events that don't count, such as task blocks being re-planned (8b). */
+    exceptEventIds?: ReadonlySet<string>;
+    /** A pending booking whose own hold doesn't count, such as the one being approved (9c). */
+    exceptBookingId?: string;
+  },
 ): Promise<AvailabilityOut> {
   const userIds = uniqueIds(input.userIds);
   const found = await repo.existingUserIds(db, userIds);
   if (userIds.some((id) => !found.has(id))) throw new ValidationError('Unknown person');
 
-  const [own, access] = await Promise.all([repo.listCalendars(db, callerId), accessibleCalendars(db, callerId)]);
+  // One after another: `db` may be a transaction, whose one pg client can't run two queries at once.
+  const own = await repo.listCalendars(db, callerId);
+  const access = await accessibleCalendars(db, callerId);
 
   const calendarsByUser = new Map<string, string[]>();
   const ownerByCalendar = new Map<string, string>();
@@ -57,17 +69,28 @@ export async function getAvailability(
   }
 
   const calendarIds = [...new Set([...calendarsByUser.values()].flat())];
-  const occs = calendarIds.length ? await listOccurrences(db, callerId, input.from, input.to, calendarIds) : [];
+  // Read past `to` by the longest travel time, so travel before a later event still counts.
+  const readTo = new Date(input.to.getTime() + MAX_TRAVEL_MINUTES * 60_000);
+  const occs = calendarIds.length ? await listOccurrences(db, callerId, input.from, readTo, calendarIds) : [];
 
   const rawBusy = new Map<string, Interval[]>();
   for (const id of userIds) rawBusy.set(id, []);
   for (const o of occs) {
-    if (o.event.allDay) continue;
+    if (o.event.allDay || input.exceptEventIds?.has(o.event.id)) continue;
     const owner = ownerByCalendar.get(o.event.calendarId);
     if (!owner) continue;
     const bucket = rawBusy.get(owner);
     if (!bucket) continue;
-    bucket.push({ start: o.start, end: o.end });
+    // Travel before the event is busy time too.
+    const travelMs = (o.event.travelMinutes ?? 0) * 60_000;
+    bucket.push({ start: new Date(o.start.getTime() - travelMs), end: o.end });
+  }
+
+  // Tentative holds from open polls are busy time too (a poll's own holds don't count against it).
+  const shares = (id: string): boolean => id === callerId || (calendarsByUser.get(id) ?? []).length > 0;
+  for (const h of await repo.listHolds(db, userIds.filter(shares), input.from, input.to)) {
+    if (h.pollId !== input.exceptPollId && (!h.bookingId || h.bookingId !== input.exceptBookingId))
+      rawBusy.get(h.userId)?.push({ start: h.start, end: h.end });
   }
 
   const people: PersonAvailabilityOut[] = userIds.map((userId) => {

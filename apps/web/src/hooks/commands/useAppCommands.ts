@@ -10,6 +10,8 @@ export type AppCommandHandlers = {
   onToggleColorScheme: () => void;
   onLanguage: (lng: Language) => void;
   onShowShortcuts: () => void;
+  /** Opens the planning wizard. */
+  onPlan: () => void;
   onSignOut: () => void;
 };
 
@@ -33,15 +35,19 @@ export function useAppCommands(h: AppCommandHandlers): SpotlightActionGroupData[
     },
     {
       group: t('palette.tasks'),
-      actions: (['inbox', 'today', 'upcoming'] as const).map((list) => ({
-        id: `tasks.${list}`,
-        label: `${t('nav.tasks')}: ${t(`tasks.${list}`)}`,
-        onClick: (): void => void navigate({ to: '/tasks', search: { list } }),
-      })),
+      actions: [
+        ...(['inbox', 'today', 'upcoming'] as const).map((list) => ({
+          id: `tasks.${list}`,
+          label: `${t('nav.tasks')}: ${t(`tasks.${list}`)}`,
+          onClick: (): void => void navigate({ to: '/tasks', search: { list } }),
+        })),
+        { id: 'plan', label: t('plan.title'), onClick: h.onPlan },
+      ],
     },
     {
       group: t('palette.app'),
       actions: [
+        { id: 'polls', label: t('nav.polls'), onClick: (): void => void navigate({ to: '/polls' }) },
         { id: 'settings', label: t('nav.settings'), onClick: (): void => void navigate({ to: '/settings' }) },
         { id: 'shortcuts', label: t('nav.shortcuts'), onClick: h.onShowShortcuts },
         { id: 'theme', label: t(h.dark ? 'nav.lightTheme' : 'nav.darkTheme'), onClick: h.onToggleColorScheme },

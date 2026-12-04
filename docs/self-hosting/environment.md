@@ -22,6 +22,7 @@ Homa is configured with environment variables only. With Docker Compose, put the
 | --- | --- | --- |
 | `BETTER_AUTH_SECRET` | (none) | **Required.** Signs sessions and tokens. At least 32 characters (`openssl rand -base64 32`). Keep it secret and don't change it, or everyone is signed out |
 | `HOMA_AUTH_RATE_LIMIT` | `true` | Per-address limits on sign-in and sign-up attempts. Leave it on; `false` is for automated tests that sign up several accounts within seconds |
+| `HOMA_TRUSTED_PROXY` | `false` | Set `true` when Homa sits behind a reverse proxy that appends the client's address to `X-Forwarded-For` (nginx's `$proxy_add_x_forwarded_for`). Poll guest rate limits then use the last address in that header; otherwise they use the connection's address. Leave it `false` when clients reach Homa directly, or they could pick their own address |
 | `HOMA_REQUIRE_EMAIL_VERIFICATION` | `true` with email, else `false` | New accounts confirm their email address before they can sign in. Defaults to `true` when `HOMA_SMTP_URL` is set. `true` without `HOMA_SMTP_URL` stops the server at startup. See [Accounts and passwords](./operations.md#accounts-and-passwords) |
 | `HOMA_SETUP_CODE` | Random | Pins the 4-digit first-run setup code instead of a random one printed in the log. For automated tests only; leave it unset in production |
 
@@ -34,6 +35,12 @@ Homa is configured with environment variables only. With Docker Compose, put the
 | `HOMA_OIDC_NAME` | `SSO` | The sign-in button label ("Sign in with …"). Only used when the three secrets above are set |
 
 Passkeys need no variables: they use `HOMA_URL`'s host and origin, and the instance name.
+
+Feed links for followed people (`/feeds/<token>.ics`) are built from `HOMA_URL` too. The app that subscribes has to reach that address: Apple Calendar from the phone or Mac that subscribes, Google Calendar from Google's servers, so Google needs a public HTTPS address. Behind a reverse proxy, set `HOMA_URL` to the public address, and see `HOMA_TRUSTED_PROXY` so the feed's rate limit keys on the real client. Without it, behind a proxy, all feed fetches share one IP bucket.
+
+The MCP server for AI assistants is at `/mcp` and the API docs at `/api/docs` (see [API keys and MCP](../guides/api-and-mcp.md)). Like `/feeds`, `/mcp` lives outside `/api`, so a proxy that only forwards some paths must forward `/mcp` as well. It must pass the `Authorization` header through unchanged, since an API key is the only credential `/mcp` takes. Replies are plain JSON (no long-lived streams), so the proxy needs no special buffering or timeout settings.
+
+Calendar apps connect over CalDAV at `/dav/`, and find it from `/.well-known/caldav`, which redirects there (see Settings → Developer → Connect a calendar app). Both live outside `/api`, so a proxy that only forwards some paths must forward `/dav` and `/.well-known/caldav` too. The proxy must pass every HTTP method through, not just GET and POST: calendar apps use `OPTIONS`, `PROPFIND`, `REPORT`, `PUT`, `DELETE` and `PROPPATCH`. It must pass the `Authorization` header through unchanged (an app password over HTTP Basic), and the `Depth`, `If-Match` and `If-None-Match` headers. Serve it over HTTPS: Basic auth sends the app password with every request, and Apple Calendar and DAVx⁵ expect HTTPS. Set `HOMA_TRUSTED_PROXY` so failed sign-ins are counted per real client address.
 
 ## Sync and connected calendars
 

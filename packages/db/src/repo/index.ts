@@ -6,6 +6,7 @@ export {
   userNames,
 } from './access';
 export { countUsers, deleteExpiredAuth, findUserRole } from './auth';
+export * from './booking';
 export {
   type CalendarRow,
   type CalendarValues,
@@ -53,6 +54,21 @@ export {
   setConnectionNotice,
   updateConnectionCredentials,
 } from './connections';
+export {
+  type DavCalendarRow,
+  type DavLogin,
+  type DavScope,
+  davChangesSince,
+  davEtags,
+  davEventUidsInRange,
+  davTasksCtag,
+  davUidsByName,
+  findDavLogin,
+  listDavCalendars,
+  listEventsByUid,
+  lockDavObject,
+  nameDavObject,
+} from './dav';
 export { wipeAllAccounts } from './demo';
 export {
   type CachedOccurrence,
@@ -92,19 +108,36 @@ export {
   updateEventColumns,
 } from './events';
 export {
+  deleteFollow,
+  type FollowerView,
+  type FollowView,
+  findFollowByFeedHash,
+  followeeIds,
+  insertFollow,
+  isBanned,
+  listFollowers,
+  listFollows,
+  setFeedTokenHash,
+} from './follows';
+export {
   type CalendarGrantRow,
+  deletePersonGrant,
   type GrantTarget,
   listCalendarGrants,
+  listPersonGrants,
   listSharedCalendarPrefs,
+  type PersonGrantView,
   replaceCalendarGrants,
   type SharedCalendarPrefRow,
   setCalendarDefaultAccess,
-  setSharedCalendarHidden,
+  setPersonGrant,
+  setSharedCalendarPrefs,
 } from './grants';
 export { findInstanceSettings, type InstanceSettingsRow, updateInstanceSettings } from './instance';
 export {
   type ClaimedDelivery,
   claimDueDeliveries,
+  clearOpenNotifications,
   countUnread,
   deletePushSubscription,
   deletePushSubscriptionById,
@@ -137,6 +170,7 @@ export {
   pendingOutboxUids,
 } from './outbox';
 export {
+  addCircleMember,
   type CircleRow,
   type CircleValues,
   type CircleWithMembers,
@@ -148,8 +182,10 @@ export {
   deleteUnusedInvite,
   emailTaken,
   existingUserIds,
+  findCircleByName,
   findOwnedCircle,
   findPendingInvite,
+  findUserIdByEmail,
   type InviteRow,
   type InviteView,
   insertCircle,
@@ -164,6 +200,8 @@ export {
   setInviteUsedByToken,
   updateOwnedCircle,
 } from './people';
+export { deletePlanConfirmations, findPlanConfirmation, insertPlanConfirmation, lockUserPlan } from './plan';
+export * from './polls';
 export {
   countProjects,
   countTags,
@@ -203,6 +241,43 @@ export {
   setNextFire,
   updateStandalone,
 } from './reminders';
+export {
+  answerOpenRun,
+  claimRunsToNudge,
+  deleteOwnedRoutine,
+  deleteRuns,
+  findOwnedRoutine,
+  findOwnedRun,
+  findRunWithRoutine,
+  insertRoutine,
+  insertRun,
+  listOpenFutureRuns,
+  listRoutines,
+  listRoutinesToPlace,
+  listRuns,
+  lockRoutine,
+  type RoutineRow,
+  type RoutineValues,
+  type RunRow,
+  type RunStatus,
+  type RunToNudge,
+  runsByEvent,
+  setLastPlaced,
+  setNudged,
+  setRunStatus,
+  skipOrphanRuns,
+  syncRunTimes,
+  updateOwnedRoutine,
+} from './routines';
+export {
+  type EventHit,
+  type RoutineHit,
+  searchEvents,
+  searchRoutines,
+  searchTasks,
+  setTypoThreshold,
+  type TaskHit,
+} from './search';
 export { findSettings, type SettingsRow, updateSettings } from './settings';
 export {
   completeSubtasks,
@@ -214,6 +289,7 @@ export {
   listCompletedTasks,
   listOpenTasks,
   listOwnerTasks,
+  listOwnerTasksByUid,
   type NewTask,
   reopenSubtasks,
   replaceTaskTags,

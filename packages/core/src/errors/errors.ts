@@ -30,3 +30,16 @@ export class UnavailableError extends Error {
 export class ForbiddenError extends Error {
   override name = 'ForbiddenError';
 }
+
+/** The caller sent too many requests in a short time (a rate limit). */
+export class TooManyRequestsError extends Error {
+  override name = 'TooManyRequestsError';
+  constructor(message = 'Too many requests. Try again later.') {
+    super(message);
+  }
+}
+
+/** The request clashes with the current state (a slot someone just booked, a name that's taken). */
+export class ConflictError extends Error {
+  override name = 'ConflictError';
+}

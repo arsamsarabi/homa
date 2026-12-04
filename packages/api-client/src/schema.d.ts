@@ -602,6 +602,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear every open notification (one-off standalone reminders are done with them; tasks stay open) */
+        post: operations["clearNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications/{id}/snooze": {
         parameters: {
             query?: never;
@@ -1025,6 +1042,791 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/person-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your per-person sharing levels, by name */
+        get: operations["listPersonGrants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/person-grants/{personId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set one person's level across all your calendars */
+        put: operations["setPersonGrant"];
+        post?: never;
+        /** Remove one person's level */
+        delete: operations["deletePersonGrant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/follows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The people you follow, by name */
+        get: operations["listFollows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/follows/{personId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Follow a person whose calendars you can see (again: no change) */
+        put: operations["follow"];
+        post?: never;
+        /** Stop following a person */
+        delete: operations["unfollow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/follows/{personId}/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a private ICS link for this follow, replacing any earlier one */
+        post: operations["makeFollowFeed"];
+        /** Turn off the private ICS link for this follow */
+        delete: operations["dropFollowFeed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/followers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The people who follow you, with their effective level */
+        get: operations["listFollowers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/followers/{personId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a follower (they can follow again while they can see you) */
+        delete: operations["removeFollower"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/polls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Polls you organize (mine), open ones you are asked to answer (answer), or finished ones (past) */
+        get: operations["listPolls"];
+        put?: never;
+        /** Create a draft poll; you are always in it, and required */
+        post: operations["createPoll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/polls/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Up to 10 times when the required people are free, most others free first */
+        post: operations["suggestPollSlots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/polls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A poll with its times, people, everyone’s answers and the results */
+        get: operations["getPoll"];
+        put?: never;
+        post?: never;
+        /** Delete a draft or finished poll, or cancel one that is out */
+        delete: operations["deletePoll"];
+        options?: never;
+        head?: never;
+        /** Change a poll (organizer); the length only while it is a draft */
+        patch: operations["updatePoll"];
+        trace?: never;
+    };
+    "/polls/{id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the poll to its people */
+        post: operations["openPoll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/polls/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop taking answers */
+        post: operations["closePoll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/polls/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take answers again, with a new deadline */
+        post: operations["reopenPoll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/polls/{id}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the time: your event in calendarId and a copy for each person who ranked it */
+        post: operations["finalizePoll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/polls/{id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Your answer: the times you can make, best first, and the ones you can’t */
+        put: operations["answerPoll"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/polls/{id}/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Your marks on a trip or window poll: the days or half-hours you can make */
+        put: operations["markPoll"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/polls/{id}/prefill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The times that clash with your calendars: where your answer starts them */
+        get: operations["getPollPrefill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/polls/{id}/participants/{pid}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A guest’s personal link, to copy (the one that was emailed) */
+        get: operations["getPollGuestLink"];
+        put?: never;
+        /** A new personal link for a guest: the old one stops working; emailed while the poll is open */
+        post: operations["newPollGuestLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/polls/{id}/share-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The poll’s share link, to copy (404 while it is off) */
+        get: operations["getPollShareLink"];
+        put?: never;
+        /** Turn the share link on, or replace it (the old one stops working) */
+        post: operations["newPollShareLink"];
+        /** Turn the share link off */
+        delete: operations["deletePollShareLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your tentative holds from open polls and pending bookings in a range */
+        get: operations["listHolds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your routines (paused and archived too), with stats and the next session */
+        get: operations["listRoutines"];
+        put?: never;
+        /** Create a routine; its sessions for this week and next are placed in free time */
+        post: operations["createRoutine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A routine with its stats and next session */
+        get: operations["getRoutine"];
+        put?: never;
+        post?: never;
+        /** Delete a routine and its upcoming open sessions; past events stay as plain events */
+        delete: operations["deleteRoutine"];
+        options?: never;
+        head?: never;
+        /**
+         * Change, pause or archive a routine, then top up its sessions
+         * @description Placed sessions keep their times; a higher target adds sessions; a new calendar takes upcoming open sessions with it.
+         */
+        patch: operations["updateRoutine"];
+        trace?: never;
+    };
+    "/routines/{id}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-place upcoming sessions: delete the open future ones and place them again */
+        post: operations["replaceRoutineRuns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routines/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A routine's sessions starting in [from, to), oldest first */
+        get: operations["listRoutineRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a session's event: it counts as skipped, or with refill=true another is placed in its week */
+        delete: operations["deleteRoutineRun"];
+        options?: never;
+        head?: never;
+        /** Mark a session done or skipped, or open it again */
+        patch: operations["updateRoutineRun"];
+        trace?: never;
+    };
+    "/plan/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose blocks for your tasks in your free time; nothing is written */
+        post: operations["previewPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plan/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the planned blocks to the calendar, all or nothing; a retry with the same key replays */
+        post: operations["confirmPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find your events, tasks and routines, and event titles on calendars shared with you */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your API keys, newest first (never the secrets). Needs a session, not a key. */
+        get: operations["listApiKeys"];
+        put?: never;
+        /** Make an API key. The secret is in this response only. Needs a session, not a key. */
+        post: operations["createApiKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke an API key; it stops working at once. Needs a session, not a key. */
+        delete: operations["revokeApiKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guest/polls/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The poll as the guest of this personal link sees it */
+        get: operations["getGuestPoll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guest/polls/{token}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The guest’s name, as others see it */
+        put: operations["setGuestName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guest/polls/{token}/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The guest’s marks on a trip or window poll, while it is open */
+        put: operations["markAsGuest"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guest/polls/{token}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The guest’s answer, while the poll is open */
+        put: operations["answerGuestPoll"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guest/polls/{token}/event.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The chosen time as an .ics, once the poll is finalized */
+        get: operations["getGuestPollIcs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guest/join/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a share link joins: the poll’s title, organizer and state */
+        get: operations["getPollJoin"];
+        put?: never;
+        /** Join a poll from its share link as a new guest; returns the personal link token */
+        post: operations["joinPoll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/booking-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your booking types */
+        get: operations["listBookingTypes"];
+        put?: never;
+        /** Make a booking type, bookable at /b/{username}/{slug} */
+        post: operations["createBookingType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/booking-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a booking type and its bookings (their events stay) */
+        delete: operations["deleteBookingType"];
+        options?: never;
+        head?: never;
+        /** Change a booking type */
+        patch: operations["updateBookingType"];
+        trace?: never;
+    };
+    "/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your pending and confirmed bookings that have not ended, soonest first */
+        get: operations["listBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a pending booking: it goes in your calendar and the guest is emailed */
+        post: operations["approveBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a pending booking: the time is free again and the guest is emailed */
+        post: operations["declineBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a booking: its event is deleted and the guest is emailed */
+        post: operations["cancelBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/booking/{username}/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a booking page shows: the title, description, length and owner name */
+        get: operations["getPublicBookingType"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/booking/{username}/{slug}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Free start times between two dates, grouped by date in the guest’s zone */
+        get: operations["getPublicBookingSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/booking/{username}/{slug}/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book a free start time; it is confirmed, or pending when the owner approves bookings */
+        post: operations["book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1049,6 +1851,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description For a shared calendar, your own color when you picked one */
             color: string;
             /**
              * Format: uuid
@@ -1066,11 +1869,15 @@ export interface components {
              * @enum {string}
              */
             access: "owner" | "freebusy" | "read" | "edit";
-            owner: components["schemas"]["CalendarOwner"];
+            owner: components["schemas"]["CalendarOwnerFollowed"];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        CalendarOwnerFollowed: components["schemas"]["CalendarOwner"] & {
+            /** @description You follow this owner (always false on your own calendars) */
+            followed: boolean;
         };
         CalendarOwner: {
             id: string;
@@ -1121,6 +1928,8 @@ export interface components {
             allDay: boolean;
             tz: string;
             rrule: string | null;
+            /** @description Minutes of travel before the event; Homa only, not synced */
+            travelMinutes: number | null;
             exdates: string[];
             rdates: string[];
             /**
@@ -1152,6 +1961,8 @@ export interface components {
             tz: string;
             /** @example FREQ=WEEKLY;BYDAY=MO */
             rrule?: string | null;
+            /** @description Minutes of travel before a timed event, or null for none; kept in Homa only */
+            travelMinutes?: number | null;
             /**
              * @description Minutes before each occurrence's start, at most 5; whole days keep the wall time across clock changes
              * @example [
@@ -1176,6 +1987,8 @@ export interface components {
             tz?: string;
             /** @example FREQ=WEEKLY;BYDAY=MO */
             rrule?: string | null;
+            /** @description Minutes of travel before a timed event, or null for none; kept in Homa only */
+            travelMinutes?: number | null;
         };
         RemindersInput: {
             /**
@@ -1212,6 +2025,23 @@ export interface components {
             taskId: string | null;
             /** @description That task is completed */
             taskDone: boolean;
+            /** @description Minutes of travel before the event; busy time too */
+            travelMinutes: number | null;
+            /**
+             * Format: uuid
+             * @description The poll that set this event; its time and place can’t change
+             */
+            pollId: string | null;
+            /** @description The routine run (session) this event holds; only for the routine’s owner */
+            routineRun: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                routineId: string;
+                /** @enum {string} */
+                status: "open" | "done" | "skipped";
+            } | null;
+            createdBy: components["schemas"]["CalendarOwner"] & (Record<string, never> | null);
         };
         Availability: {
             /** Format: date-time */
@@ -1238,6 +2068,11 @@ export interface components {
             /** Format: date-time */
             to: string;
             userIds: string[];
+            /**
+             * Format: uuid
+             * @description Leave this poll's own tentative holds out (for the poll's editor)
+             */
+            exceptPollId?: string;
         };
         Settings: {
             /**
@@ -1276,6 +2111,28 @@ export interface components {
              * @enum {string}
              */
             sharingPreset: "private" | "freebusy" | "read";
+            /** @description Show keyboard shortcut hints beside buttons */
+            showShortcutHints: boolean;
+            planningHours: components["schemas"]["PlanningHours"];
+            /** @description Offer tasks without a due date when planning */
+            planSuggestUndated: boolean;
+            /** @description Your booking links are /b/{username}/… */
+            username: string | null;
+            /** @description CalDAV also serves your tasks, as a Tasks list (VTODO) */
+            davTasks: boolean;
+        };
+        /**
+         * @description The default hours when you have not set your own
+         * @example {
+         *       "from": 540,
+         *       "to": 1080,
+         *       "days": 62
+         *     }
+         */
+        PlanningHours: {
+            from: number;
+            to: number;
+            days: number;
         };
         SettingsPatch: {
             /**
@@ -1314,6 +2171,19 @@ export interface components {
              * @enum {string}
              */
             sharingPreset?: "private" | "freebusy" | "read";
+            /** @description Show keyboard shortcut hints beside buttons */
+            showShortcutHints?: boolean;
+            /** @description null resets to the default hours */
+            planningHours?: (components["schemas"]["PlanningHours"] & unknown) | null;
+            /** @description Offer tasks without a due date when planning */
+            planSuggestUndated?: boolean;
+            /**
+             * @description Unique; changing it changes your booking links
+             * @example ada
+             */
+            username?: string;
+            /** @description CalDAV also serves your tasks, as a Tasks list (VTODO) */
+            davTasks?: boolean;
         };
         PublicInstance: {
             /**
@@ -1514,6 +2384,8 @@ export interface components {
             dueDate: string | null;
             /** @description HH:MM, or null for a date-only due */
             dueTime: string | null;
+            /** @description Minutes of work, 15–240; null when unknown */
+            estimateMinutes: number | null;
             tz: string;
             /** @description Repeats from the due date; completing moves it on */
             rrule: string | null;
@@ -1544,6 +2416,8 @@ export interface components {
             provider: "ics" | "caldav" | "google" | "microsoft";
             /** @description The account, such as "ada on caldav.fastmail.com" or a Google or Microsoft email; null for ICS feeds */
             label: string | null;
+            /** @description Travel time syncs with the provider (iCloud); elsewhere it's kept only in Homa */
+            syncsTravel: boolean;
             /** @enum {string} */
             status: "pending" | "syncing" | "ok" | "error";
             /** @description Why the last sync failed; null after a good one */
@@ -1629,7 +2503,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "event" | "standalone" | "task";
+            kind: "event" | "standalone" | "task" | "poll";
             title: string;
             /**
              * Format: date-time
@@ -1641,6 +2515,8 @@ export interface components {
             eventId: string | null;
             /** Format: uuid */
             taskId: string | null;
+            /** Format: uuid */
+            pollId: string | null;
             /** Format: date-time */
             recurrenceId: string | null;
             /** Format: date-time */
@@ -1790,6 +2666,7 @@ export interface components {
             dueDate?: string | null;
             /** @example 17:30 */
             dueTime?: string | null;
+            estimateMinutes?: number | null;
             /** @example Europe/London */
             tz: string;
             /** @example FREQ=WEEKLY;BYDAY=MO */
@@ -1819,6 +2696,7 @@ export interface components {
             dueDate?: string | null;
             /** @example 17:30 */
             dueTime?: string | null;
+            estimateMinutes?: number | null;
             /** @example Europe/London */
             tz?: string;
             /** @example FREQ=WEEKLY;BYDAY=MO */
@@ -1925,6 +2803,958 @@ export interface components {
         };
         CircleMembers: {
             memberIds: string[];
+        };
+        /** @description Your sharing level for one person. A grant on a single calendar overrides it */
+        PersonGrant: {
+            person: {
+                id: string;
+                name: string;
+            };
+            /**
+             * @description None, free/busy or details across all your calendars. Never edit
+             * @enum {string}
+             */
+            level: "none" | "freebusy" | "read";
+        };
+        PersonGrantInput: {
+            /**
+             * @description None, free/busy or details across all your calendars. Never edit
+             * @enum {string}
+             */
+            level: "none" | "freebusy" | "read";
+        };
+        /** @description A person you follow */
+        Follow: {
+            person: {
+                id: string;
+                name: string;
+            };
+            /** @description A private feed link exists for this follow */
+            hasFeed: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description A private ICS link to a followed person's calendars */
+        FeedLink: {
+            /** @description The private feed URL; shown once, only its hash is kept */
+            url: string;
+        };
+        /** @description A person who follows you */
+        Follower: {
+            person: {
+                id: string;
+                name: string;
+            };
+            /**
+             * @description Their effective level: the highest across your calendars, none when they see none
+             * @enum {string}
+             */
+            level: "none" | "freebusy" | "read" | "edit";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PollSummary: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            status: "draft" | "open" | "closed" | "finalized" | "cancelled";
+            /** Format: date-time */
+            deadline: string | null;
+            organizer: {
+                id: string;
+                name: string;
+            };
+            slots: number;
+            participants: number;
+            responded: number;
+            /** @description Whether you answered (false for the organizer who has not) */
+            meResponded: boolean;
+            organizing: boolean;
+            /** Format: date-time */
+            finalStart: string | null;
+            /** Format: date-time */
+            finalEnd: string | null;
+            /** @enum {string} */
+            mode: "slots" | "trip" | "window";
+        };
+        Poll: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            description: string | null;
+            location: string | null;
+            durationMinutes: number;
+            tz: string;
+            /** @enum {string} */
+            status: "draft" | "open" | "closed" | "finalized" | "cancelled";
+            /** Format: date-time */
+            deadline: string | null;
+            quorum: number | null;
+            holds: boolean;
+            /** Format: uuid */
+            calendarId: string | null;
+            /** Format: uuid */
+            finalSlotId: string | null;
+            /** @enum {string} */
+            mode: "slots" | "trip" | "window";
+            window: components["schemas"]["PollWindow"];
+            trip: components["schemas"]["PollTripRules"];
+            day: components["schemas"]["PollDayHours"];
+            /** Format: date-time */
+            finalStart: string | null;
+            /** Format: date-time */
+            finalEnd: string | null;
+            organizer: {
+                id: string;
+                name: string;
+            };
+            slots: components["schemas"]["PollSlot"][];
+            participants: components["schemas"]["PollParticipant"][];
+            answers: components["schemas"]["PollAnswer"][];
+            /** @description Best first */
+            results: components["schemas"]["PollResult"][];
+            marks: components["schemas"]["PollMarks"][];
+            /** @description Trip and window polls: the best first; empty for slot polls */
+            candidates: components["schemas"]["PollCandidate"][];
+            /** @description For the organizer: slots that clash with each person’s busy time, as far as the organizer can see */
+            busy: {
+                /** Format: uuid */
+                participantId: string;
+                slotIds: string[];
+            }[] | null;
+            me: {
+                /** Format: uuid */
+                participantId: string | null;
+                organizer: boolean;
+            };
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PollWindow: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        } | null;
+        PollTripRules: {
+            minNights: number;
+            maxNights: number;
+            /** @description Allowed start weekdays as bits, bit 0 = Sunday; null = any */
+            startDays: number | null;
+            weekend: boolean;
+        } | null;
+        PollDayHours: {
+            from: number;
+            to: number;
+        } | null;
+        PollSlot: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        PollParticipant: {
+            /**
+             * Format: uuid
+             * @description The participant id answers and results refer to
+             */
+            id: string;
+            userId: string | null;
+            guest: boolean;
+            name: string;
+            /** @description A guest's email, for the organizer only */
+            email: string | null;
+            required: boolean;
+            responded: boolean;
+            holds: boolean;
+        };
+        PollAnswer: {
+            /** Format: uuid */
+            participantId: string;
+            /** @description Slot ids, best first */
+            ranked: string[];
+            cannot: string[];
+        };
+        PollResult: {
+            /** Format: uuid */
+            slotId: string;
+            points: number;
+            canMake: string[];
+            cannot: string[];
+            unranked: string[];
+            eligible: boolean;
+            /** @description Required participants who can't make it */
+            requiredCannot: string[];
+            /** @description People needed (the quorum, or everyone) */
+            needed: number;
+        };
+        PollMarks: {
+            /** Format: uuid */
+            participantId: string;
+            /** @description One character per painted cell, in the order of the poll’s cells (trip: each day from the first; window: each half-hour inside the daily hours, day by day, skipping clock-change gaps): f free, m maybe, c cannot, - unknown. Empty for slot polls. */
+            levels: string;
+        };
+        PollCandidate: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            nights: number | null;
+            points: number;
+            free: string[];
+            maybe: string[];
+            cannot: string[];
+            unknown: string[];
+            eligible: boolean;
+            requiredCannot: string[];
+            needed: number;
+        };
+        PollInput: {
+            title: string;
+            /** @default null */
+            description: string | null;
+            /** @default null */
+            location: string | null;
+            durationMinutes: number;
+            /** @example Europe/London */
+            tz: string;
+            /** @description Slot starts; each lasts durationMinutes */
+            slots: string[];
+            /** @description Everyone but you; you are always in, and required. Members not listed are removed; guests not listed stay (remove them with removeGuests) */
+            people: ({
+                userId: string;
+                /** @default false */
+                required: boolean;
+            } | {
+                /** Format: email */
+                email: string;
+                /** @default false */
+                required: boolean;
+            } | {
+                /** Format: uuid */
+                guestId: string;
+                /** @default false */
+                required: boolean;
+            })[];
+            /**
+             * Format: date-time
+             * @default null
+             */
+            deadline: string | null;
+            /** @default null */
+            quorum: number | null;
+            /** @default false */
+            holds: boolean;
+            /**
+             * Format: uuid
+             * @default null
+             */
+            calendarId: string | null;
+            /**
+             * @default slots
+             * @enum {string}
+             */
+            mode: "slots" | "trip" | "window";
+            window?: components["schemas"]["PollWindow"];
+            trip?: components["schemas"]["PollTripRules"];
+            day?: components["schemas"]["PollDayHours"];
+        };
+        PollSuggestion: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @description User ids busy then */
+            busy: string[];
+        };
+        PollSuggestInput: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            durationMinutes: number;
+            /** @example Europe/London */
+            tz: string;
+            people: {
+                userId: string;
+                /** @default false */
+                required: boolean;
+            }[];
+            /**
+             * @default any
+             * @enum {string}
+             */
+            days: "any" | "weekdays" | "weekends";
+            /** @default null */
+            between: {
+                from: string;
+                to: string;
+            } | null;
+        };
+        PollPatch: {
+            title?: string;
+            description?: string | null;
+            location?: string | null;
+            durationMinutes?: number;
+            /** @example Europe/London */
+            tz?: string;
+            /** @description Slot starts; each lasts durationMinutes */
+            slots?: string[];
+            /** @description Everyone but you; you are always in, and required. Members not listed are removed; guests not listed stay (remove them with removeGuests) */
+            people?: ({
+                userId: string;
+                /** @default false */
+                required: boolean;
+            } | {
+                /** Format: email */
+                email: string;
+                /** @default false */
+                required: boolean;
+            } | {
+                /** Format: uuid */
+                guestId: string;
+                /** @default false */
+                required: boolean;
+            })[];
+            /** @description Guests (participant ids) to take out of the poll, answers and all */
+            removeGuests?: string[];
+            /** Format: date-time */
+            deadline?: string | null;
+            quorum?: number | null;
+            holds?: boolean;
+            /** Format: uuid */
+            calendarId?: string | null;
+            /** @enum {string} */
+            mode?: "slots" | "trip" | "window";
+            window?: components["schemas"]["PollWindow"];
+            trip?: components["schemas"]["PollTripRules"];
+            day?: components["schemas"]["PollDayHours"];
+        };
+        PollReopenInput: {
+            /** Format: date-time */
+            deadline: string | null;
+        };
+        PollFinalizeInput: {
+            /** Format: uuid */
+            calendarId: string;
+            /**
+             * Format: uuid
+             * @description Polls with set times
+             */
+            slotId?: string;
+            /**
+             * Format: date-time
+             * @description Trip and window polls: a candidate’s start
+             */
+            start?: string;
+            /** @description Trip polls: the candidate’s nights */
+            nights?: number;
+        };
+        PollAnswerInput: {
+            ranked: string[];
+            cannot: string[];
+            /** @default false */
+            holds: boolean;
+        };
+        PollMarksInput: {
+            marks: {
+                /** Format: date-time */
+                at: string;
+                /** @enum {string} */
+                level: "free" | "maybe" | "cannot";
+            }[];
+        };
+        PollPrefill: {
+            cannot: string[];
+            cells: string[];
+        };
+        PollGuestLink: {
+            /** Format: uri */
+            url: string;
+        };
+        /** @description A tentative block: a slot of an open poll, or a booking waiting for approval */
+        Hold: {
+            /**
+             * Format: uuid
+             * @description The poll's slot this holds; null for a pending booking
+             */
+            pollId: string | null;
+            /**
+             * Format: uuid
+             * @description The pending booking this holds (9c); null for a poll
+             */
+            bookingId: string | null;
+            title: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        Routine: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            color: string;
+            notes: string | null;
+            durationMinutes: number;
+            perWeek: number;
+            /** @description Allowed weekdays as bits, bit 0 = Sunday */
+            days: number;
+            /**
+             * @description any 07:00–22:00, morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–22:00, or custom
+             * @enum {string}
+             */
+            timeOfDay: "any" | "morning" | "afternoon" | "evening" | "custom";
+            /** @description Custom window start, minutes after midnight */
+            windowFrom: number | null;
+            windowTo: number | null;
+            /**
+             * Format: uuid
+             * @description Null once its calendar is deleted
+             */
+            calendarId: string | null;
+            reminderMinutes: number | null;
+            /** @description User ids, as notes only */
+            participants: string[];
+            /** @description Ask "Did you do it?" after each session */
+            nudge: boolean;
+            /** @description The IANA zone its weeks and time of day are in */
+            tz: string;
+            /** Format: date-time */
+            pausedAt: string | null;
+            /** Format: date-time */
+            archivedAt: string | null;
+            stats: components["schemas"]["RoutineStats"];
+            nextRun: components["schemas"]["RoutineRun"];
+            /** @description Sessions this week is short of the target (no room) */
+            unplacedThisWeek: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        RoutineStats: {
+            thisWeek: {
+                done: number;
+                target: number;
+            };
+            /** @description Weeks in a row that met the target */
+            currentStreak: number;
+            bestStreak: number;
+            /** @description The last 12 weeks, oldest first, ending with this week */
+            weeks: {
+                /** Format: date */
+                start: string;
+                done: number;
+                skipped: number;
+                missed: number;
+            }[];
+        };
+        /** @description The next open session that hasn't ended */
+        RoutineRun: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            routineId: string;
+            /**
+             * Format: uuid
+             * @description Null once its event is deleted
+             */
+            eventId: string | null;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @enum {string} */
+            status: "open" | "done" | "skipped";
+            /** @description Open, and ended more than 24 hours ago */
+            missed: boolean;
+            /** Format: date-time */
+            checkedAt: string | null;
+        } | null;
+        /** @description Omitted fields: every day, any time, no reminder, nudges on, and your home time zone (a 400 if you haven't set one) */
+        RoutineInput: {
+            title: string;
+            color?: string;
+            notes?: string | null;
+            durationMinutes: number;
+            perWeek: number;
+            days?: number;
+            /**
+             * @description any 07:00–22:00, morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–22:00, or custom
+             * @enum {string}
+             */
+            timeOfDay?: "any" | "morning" | "afternoon" | "evening" | "custom";
+            windowFrom?: number | null;
+            windowTo?: number | null;
+            /** Format: uuid */
+            calendarId: string;
+            reminderMinutes?: number | null;
+            participants?: string[];
+            nudge?: boolean;
+            /** @example Europe/London */
+            tz?: string;
+        };
+        RoutinePatch: {
+            title?: string;
+            color?: string;
+            notes?: string | null;
+            durationMinutes?: number;
+            perWeek?: number;
+            days?: number;
+            /**
+             * @description any 07:00–22:00, morning 06:00–12:00, afternoon 12:00–17:00, evening 17:00–22:00, or custom
+             * @enum {string}
+             */
+            timeOfDay?: "any" | "morning" | "afternoon" | "evening" | "custom";
+            windowFrom?: number | null;
+            windowTo?: number | null;
+            /** Format: uuid */
+            calendarId?: string;
+            reminderMinutes?: number | null;
+            participants?: string[];
+            nudge?: boolean;
+            /** @example Europe/London */
+            tz?: string;
+            paused?: boolean;
+            archived?: boolean;
+        };
+        RoutineRunPatch: {
+            /** @enum {string} */
+            status: "open" | "done" | "skipped";
+        };
+        RoutineRunRefill: {
+            /** @description A replacement session was placed */
+            placed: boolean;
+        };
+        PlanPreview: {
+            /** @description Every task that can be planned, in the list's order (the index is planTasks' order) */
+            tasks: components["schemas"]["PlanCandidate"][];
+            /** @description Your busy time in the range, merged */
+            busy: {
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+            }[];
+            proposal: {
+                /** Format: uuid */
+                taskId: string;
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+                late: boolean;
+            }[];
+            unplaced: {
+                /** Format: uuid */
+                taskId: string;
+                /** @enum {string} */
+                reason: "no-time-before-due" | "no-time-in-range";
+            }[];
+            /** @description Free minutes in the planning hours, before the proposal */
+            freeMinutes: number;
+            /** @description Undated tasks that would fit; empty when the setting is off */
+            suggestions: {
+                /**
+                 * Format: date
+                 * @example 2026-12-07
+                 */
+                day: string;
+                freeMinutes: number;
+                taskIds: string[];
+            }[];
+        };
+        PlanCandidate: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /**
+             * Format: date-time
+             * @description The due instant; a date-only due is the end of that day
+             */
+            due: string | null;
+            estimateMinutes: number | null;
+            priority: number;
+            /** Format: uuid */
+            projectId: string | null;
+            /** @description The block it has now */
+            blocked: {
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+            } | null;
+            overdue: boolean;
+            /** @description In this plan */
+            ticked: boolean;
+        };
+        PlanPreviewInput: {
+            /** @description Inclusive days in tz, at most 31 */
+            range: {
+                /**
+                 * Format: date
+                 * @example 2026-12-07
+                 */
+                from: string;
+                /**
+                 * Format: date
+                 * @example 2026-12-07
+                 */
+                to: string;
+            };
+            hours?: components["schemas"]["PlanningHours"] & unknown;
+            /**
+             * @description The browser's zone; the range and hours are in it
+             * @example Europe/London
+             */
+            tz: string;
+            /** @description The tasks to plan. Default: overdue ones and those due by the end of the range */
+            taskIds?: string[];
+            /** @description Include tasks that already have a block, to move it */
+            replanBlocked: boolean;
+        };
+        PlanConfirmed: {
+            blocks: {
+                /** Format: uuid */
+                taskId: string;
+                /** Format: uuid */
+                eventId: string;
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+            }[];
+        };
+        PlanClash: {
+            error: string;
+            /** @description Tasks whose block now overlaps busy time or another block */
+            clashes: string[];
+        };
+        PlanConfirmInput: {
+            /** Format: uuid */
+            calendarId: string;
+            blocks: {
+                /** Format: uuid */
+                taskId: string;
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+            }[];
+            /** @description Estimates to save on the tasks (minutes, or null) */
+            estimates?: {
+                [key: string]: number | null;
+            };
+            hours?: components["schemas"]["PlanningHours"] & unknown;
+            /**
+             * Format: uuid
+             * @description A retry with the same key returns the first result
+             */
+            idempotencyKey: string;
+        };
+        SearchResults: {
+            results: components["schemas"]["SearchHit"][];
+        };
+        SearchHit: components["schemas"]["EventSearchHit"] | components["schemas"]["TaskSearchHit"] | components["schemas"]["RoutineSearchHit"];
+        EventSearchHit: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "event";
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description Where the words were found; null for shared events */
+            snippet: string | null;
+            /**
+             * Format: date-time
+             * @description The next occurrence that hasn't ended, else the last one
+             */
+            when: string;
+            /** @description `when` is a UTC midnight naming a date */
+            allDay: boolean;
+            /** Format: uuid */
+            calendarId: string;
+            /**
+             * Format: date-time
+             * @description That occurrence, to open it in the calendar
+             */
+            start: string;
+        };
+        TaskSearchHit: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "task";
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description Where the words were found; null for shared events */
+            snippet: string | null;
+            /**
+             * Format: date-time
+             * @description The due date (all day) or due time
+             */
+            when: string | null;
+            /** @description `when` is a UTC midnight naming a date */
+            allDay: boolean;
+            /** Format: uuid */
+            projectId: string | null;
+            done: boolean;
+        };
+        RoutineSearchHit: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "routine";
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description Where the words were found; null for shared events */
+            snippet: string | null;
+            /**
+             * Format: date-time
+             * @description The next session
+             */
+            when: string | null;
+            /** @description `when` is a UTC midnight naming a date */
+            allDay: boolean;
+        };
+        ApiKeyList: {
+            keys: components["schemas"]["ApiKey"][];
+        };
+        ApiKey: {
+            id: string;
+            name: string;
+            /** @description The first characters of the key, to tell keys apart */
+            start: string | null;
+            scopes: ("read" | "write" | "dav")[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+        };
+        CreatedApiKey: components["schemas"]["ApiKey"] & {
+            /** @description The secret. Shown only this once. */
+            key: string;
+        };
+        ApiKeyInput: {
+            name: string;
+            scopes: ("read" | "write" | "dav")[];
+            /** @description null: never expires */
+            expiresInDays: 30 | 90 | 365 | null;
+        };
+        GuestPoll: components["schemas"]["Poll"] & {
+            organizer?: {
+                /** @description Hidden from guests */
+                id: null;
+                name: string;
+            };
+            participants?: (components["schemas"]["PollParticipant"] & {
+                /** @description Hidden from guests */
+                userId?: null;
+            })[];
+            guest: {
+                /** @description Null until the guest types it */
+                name: string | null;
+                /** @description The email a personal link was sent to */
+                email: string | null;
+                /** @description Whether the guest is offered an account */
+                canRegister: boolean;
+            };
+        };
+        GuestNameInput: {
+            name: string;
+        };
+        GuestAnswerInput: {
+            ranked: string[];
+            cannot: string[];
+        };
+        PollJoinResult: {
+            /** @description The new guest’s personal link token */
+            token: string;
+            /** @description True only when the link was actually emailed */
+            emailed: boolean;
+        };
+        PollJoinInput: {
+            name: string;
+            /** Format: email */
+            email?: string;
+        };
+        PollJoinInfo: {
+            title: string;
+            /** @description The organizer’s name */
+            organizer: string;
+            /** @enum {string} */
+            status: "draft" | "open" | "closed" | "finalized" | "cancelled";
+        };
+        BookingType: {
+            title: string;
+            /**
+             * @description The last part of the public link, unique among your types
+             * @example 30-min-call
+             */
+            slug: string;
+            description: string | null;
+            durationMinutes: number;
+            hours: components["schemas"]["PlanningHours"] & unknown;
+            bufferBefore: number;
+            bufferAfter: number;
+            minNoticeMinutes: number;
+            maxDaysAhead: number;
+            /**
+             * Format: uuid
+             * @description One of your own writable calendars
+             */
+            calendarId: string;
+            /**
+             * @description The zone the hours are in
+             * @example Europe/London
+             */
+            tz: string;
+            /** @description Bookings wait for your Approve or Decline */
+            requiresApproval: boolean;
+            enabled: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        BookingTypeInput: {
+            title: string;
+            /**
+             * @description The last part of the public link, unique among your types
+             * @example 30-min-call
+             */
+            slug: string;
+            /** @default null */
+            description: string | null;
+            durationMinutes: number;
+            hours?: components["schemas"]["PlanningHours"] & unknown;
+            /** @default 0 */
+            bufferBefore: number;
+            /** @default 0 */
+            bufferAfter: number;
+            /** @default 240 */
+            minNoticeMinutes: number;
+            /** @default 30 */
+            maxDaysAhead: number;
+            /**
+             * Format: uuid
+             * @description One of your own writable calendars
+             */
+            calendarId: string;
+            /**
+             * @description The zone the hours are in
+             * @example Europe/London
+             */
+            tz: string;
+            /**
+             * @description Bookings wait for your Approve or Decline
+             * @default false
+             */
+            requiresApproval: boolean;
+            /** @default true */
+            enabled: boolean;
+        };
+        BookingTypePatch: {
+            title?: string;
+            /**
+             * @description The last part of the public link, unique among your types
+             * @example 30-min-call
+             */
+            slug?: string;
+            description?: string | null;
+            durationMinutes?: number;
+            hours?: components["schemas"]["PlanningHours"] & unknown;
+            bufferBefore?: number;
+            bufferAfter?: number;
+            minNoticeMinutes?: number;
+            maxDaysAhead?: number;
+            /**
+             * Format: uuid
+             * @description One of your own writable calendars
+             */
+            calendarId?: string;
+            /**
+             * @description The zone the hours are in
+             * @example Europe/London
+             */
+            tz?: string;
+            /** @description Bookings wait for your Approve or Decline */
+            requiresApproval?: boolean;
+            enabled?: boolean;
+        };
+        Booking: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            bookingTypeId: string;
+            typeTitle: string;
+            /**
+             * Format: uuid
+             * @description The event, once confirmed; null once deleted
+             */
+            eventId: string | null;
+            guestName: string;
+            guestEmail: string;
+            guestTz: string;
+            note: string | null;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @enum {string} */
+            status: "pending" | "confirmed" | "declined" | "cancelled" | "expired";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description All a guest sees of a booking type and its owner */
+        PublicBookingType: {
+            title: string;
+            description: string | null;
+            durationMinutes: number;
+            ownerName: string;
+            requiresApproval: boolean;
+        };
+        /** @description Free start times only, by date in `tz`; days without any are left out */
+        BookingSlots: {
+            tz: string;
+            days: {
+                /** Format: date */
+                date: string;
+                slots: string[];
+            }[];
+        };
+        /** @description confirmed: booked; pending: waits for the owner to approve */
+        BookResult: {
+            /** @enum {string} */
+            status: "confirmed" | "pending";
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        BookInput: {
+            /** Format: date-time */
+            start: string;
+            name: string;
+            /** Format: email */
+            email: string;
+            note?: string;
+            /** @example Europe/London */
+            tz: string;
         };
     };
     responses: never;
@@ -2155,6 +3985,24 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2406,6 +4254,24 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     updateEvent: {
@@ -2465,6 +4331,24 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2680,6 +4564,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getInstance: {
@@ -2844,6 +4737,24 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3658,6 +5569,33 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clearNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cleared */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -5227,6 +7165,2946 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listPersonGrants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Levels */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonGrant"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setPersonGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonGrantInput"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonGrant"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deletePersonGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listFollows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Follows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Follow"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    follow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Following */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Follow"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    unfollow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unfollowed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    makeFollowFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedLink"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    dropFollowFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Turned off */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listFollowers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Followers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Follower"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeFollower: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listPolls: {
+        parameters: {
+            query?: {
+                view?: "mine" | "answer" | "past";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Polls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PollSummary"][];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    suggestPollSlots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollSuggestInput"];
+            };
+        };
+        responses: {
+            /** @description Suggestions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PollSuggestion"][];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deletePoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted or cancelled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updatePoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollPatch"];
+            };
+        };
+        responses: {
+            /** @description The poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    openPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    closePoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reopenPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollReopenInput"];
+            };
+        };
+        responses: {
+            /** @description The poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    finalizePoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollFinalizeInput"];
+            };
+        };
+        responses: {
+            /** @description The poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    answerPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollAnswerInput"];
+            };
+        };
+        responses: {
+            /** @description The poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    markPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollMarksInput"];
+            };
+        };
+        responses: {
+            /** @description The poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Poll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPollPrefill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Clashing times */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PollPrefill"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPollGuestLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PollGuestLink"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    newPollGuestLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PollGuestLink"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPollShareLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PollGuestLink"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    newPollShareLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PollGuestLink"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deletePollShareLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Off */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listHolds: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Holds */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Hold"][];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listRoutines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Routines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Routine"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Routine"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The routine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Routine"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutinePatch"];
+            };
+        };
+        responses: {
+            /** @description The routine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Routine"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    replaceRoutineRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The routine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Routine"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listRoutineRuns: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sessions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": (components["schemas"]["RoutineRun"] & unknown)[];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteRoutineRun: {
+        parameters: {
+            query?: {
+                /** @description true: drop the session and place another in its week if there's room */
+                refill?: "true" | "false";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineRunRefill"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateRoutineRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineRunPatch"];
+            };
+        };
+        responses: {
+            /** @description The session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineRun"] & unknown;
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    previewPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description The candidates, busy time and the proposal */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanPreview"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    confirmPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanConfirmInput"];
+            };
+        };
+        responses: {
+            /** @description The blocks made or moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanConfirmed"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Some blocks now overlap busy time or each other; nothing was written */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanClash"];
+                };
+            };
+            /** @description This key was already used for another plan */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                /** @description Words to find; each matches as a prefix */
+                q: string;
+                /** @description Default: all three */
+                types?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Best matches first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listApiKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Keys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyList"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedApiKey"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    revokeApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getGuestPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The poll as this guest sees it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestPoll"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setGuestName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestNameInput"];
+            };
+        };
+        responses: {
+            /** @description The poll as this guest sees it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestPoll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    markAsGuest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollMarksInput"];
+            };
+        };
+        responses: {
+            /** @description The poll as this guest sees it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestPoll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    answerGuestPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestAnswerInput"];
+            };
+        };
+        responses: {
+            /** @description The poll as this guest sees it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestPoll"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getGuestPollIcs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPollJoin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The poll */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PollJoinInfo"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    joinPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollJoinInput"];
+            };
+        };
+        responses: {
+            /** @description Joined */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PollJoinResult"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listBookingTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingType"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createBookingType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingTypeInput"];
+            };
+        };
+        responses: {
+            /** @description Made */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingType"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteBookingType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateBookingType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingTypePatch"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingType"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listBookings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upcoming bookings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    approveBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Confirmed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    declineBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Declined */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    cancelBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPublicBookingType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+                /** @description The last part of the public link, unique among your types */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The booking type */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBookingType"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPublicBookingSlots: {
+        parameters: {
+            query: {
+                /** @description First date, in `tz` */
+                from: string;
+                /** @description Last date, in `tz`, at most 42 days after `from` */
+                to: string;
+                /** @description The guest's zone, which days and times are grouped in */
+                tz: string;
+            };
+            header?: never;
+            path: {
+                username: string;
+                /** @description The last part of the public link, unique among your types */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Free times */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSlots"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+                /** @description The last part of the public link, unique among your types */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookInput"];
+            };
+        };
+        responses: {
+            /** @description Booked or requested */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookResult"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Clashes with the current state (taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

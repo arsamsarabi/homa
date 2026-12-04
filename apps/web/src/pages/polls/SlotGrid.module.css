@@ -1,0 +1,71 @@
+.grid {
+  display: grid;
+  grid-template-columns: 2.5rem repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-default);
+  overflow: hidden;
+  user-select: none;
+}
+
+.head {
+  padding: 2px;
+  text-align: center;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  border-block-end: 1px solid var(--mantine-color-default-border);
+}
+
+.hours {
+  position: relative;
+  font-size: 10px;
+  color: var(--mantine-color-dimmed);
+}
+
+.hours span {
+  position: absolute;
+  inset-inline-end: 4px;
+  transform: translateY(-50%);
+}
+
+.col {
+  position: relative;
+  border-inline-start: 1px solid var(--mantine-color-default-border);
+  cursor: copy;
+}
+
+.cell {
+  block-size: var(--row);
+}
+
+.cell:nth-child(2n) {
+  border-block-end: 1px solid color-mix(in srgb, var(--mantine-color-default-border) 50%, transparent);
+}
+
+/* Someone is busy: a hatch, so it isn't colour alone. */
+.cell[data-busy] {
+  background: repeating-linear-gradient(135deg, transparent 0 4px, var(--mantine-color-default-border) 4px 6px);
+}
+
+.cell[data-past] {
+  background-color: var(--mantine-color-default-hover);
+  cursor: not-allowed;
+}
+
+.slot {
+  position: absolute;
+  inset-inline: 2px;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+  font-size: 10px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+:global([dir="rtl"]) .chevron {
+  transform: scaleX(-1);
+}

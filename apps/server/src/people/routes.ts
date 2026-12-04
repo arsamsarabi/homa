@@ -1,4 +1,4 @@
-// REST routes for people on the instance: the directory, invites and circles. Every route but the
+// REST routes for people on the instance: the directory, invites, circles and per-person levels. Every route but the
 // invite lookup needs a signed-in user; another user's circle is a 404.
 import type { Db } from '@homa/db';
 import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
@@ -6,9 +6,11 @@ import { type Auth, requireUser, type UserVars } from '@/auth';
 import { emailLanguage } from '@/auth/emails';
 import { errorResponses as errors, jsonBody, jsonContent, newApi } from '@/http/openapi';
 import { getInstanceSettings } from '@/instance/instance-service';
+import { guestLinks } from '@/polls/guest-links';
 import type { NotifySettings } from '@/reminders';
 import * as circles from './circles-service';
 import * as invites from './invites-service';
+import * as personGrants from './person-grants-service';
 import { circleOut, inviteOut } from './responses';
 import {
   Circle,
@@ -22,6 +24,9 @@ import {
   InviteLookup,
   InviteLookupQuery,
   Person,
+  PersonGrant,
+  PersonGrantInput,
+  PersonId,
 } from './schemas';
 
 const tags = ['People'];
@@ -118,12 +123,44 @@ const r = {
     request: { params: Id },
     responses: { 204: { description: 'Deleted' }, 401: errors[401], 404: errors[404] },
   }),
+  listPersonGrants: createRoute({
+    method: 'get',
+    path: '/person-grants',
+    operationId: 'listPersonGrants',
+    tags,
+    summary: 'Your per-person sharing levels, by name',
+    responses: { 200: jsonContent(z.array(PersonGrant), 'Levels'), 401: errors[401] },
+  }),
+  setPersonGrant: createRoute({
+    method: 'put',
+    path: '/person-grants/{personId}',
+    operationId: 'setPersonGrant',
+    tags,
+    summary: "Set one person's level across all your calendars",
+    request: { params: PersonId, ...jsonBody(PersonGrantInput) },
+    responses: { 200: jsonContent(PersonGrant, 'Set'), 400: errors[400], 401: errors[401] },
+  }),
+  deletePersonGrant: createRoute({
+    method: 'delete',
+    path: '/person-grants/{personId}',
+    operationId: 'deletePersonGrant',
+    tags,
+    summary: "Remove one person's level",
+    request: { params: PersonId },
+    responses: { 204: { description: 'Removed' }, 401: errors[401], 404: errors[404] },
+  }),
 };
 
-const PATHS = ['/people', '/invites', '/invites/*', '/circles', '/circles/*'];
+const PATHS = ['/people', '/invites', '/invites/*', '/circles', '/circles/*', '/person-grants', '/person-grants/*'];
 
 /** People routes. Without `deps` (the OpenAPI dump) they're described but answer 401. */
-export function peopleApi(deps?: { db: Db; auth: Auth; notify?: NotifySettings }): OpenAPIHono<UserVars> {
+export function peopleApi(deps?: {
+  db: Db;
+  auth: Auth;
+  notify?: NotifySettings;
+  /** Signs poll guest links, which the invite lookup also takes. */
+  secret?: string;
+}): OpenAPIHono<UserVars> {
   const app = newApi<UserVars>();
   for (const path of PATHS) app.use(path, requireUser(deps?.auth));
 
@@ -151,7 +188,16 @@ export function peopleApi(deps?: { db: Db; auth: Auth; notify?: NotifySettings }
       await invites.revokeInvite(db(), c.var.userId, id(c));
       return c.body(null, 204);
     })
-    .openapi(r.lookupInvite, async (c) => c.json(await invites.lookupInvite(db(), c.req.valid('query').token), 200))
+    .openapi(r.lookupInvite, async (c) =>
+      c.json(
+        await invites.lookupInvite(
+          db(),
+          c.req.valid('query').token,
+          deps?.secret ? guestLinks(deps.secret) : undefined,
+        ),
+        200,
+      ),
+    )
     .openapi(r.listCircles, async (c) => c.json((await circles.listCircles(db(), c.var.userId)).map(circleOut), 200))
     .openapi(r.createCircle, async (c) =>
       c.json(circleOut(await circles.createCircle(db(), c.var.userId, c.req.valid('json'))), 201),
@@ -164,6 +210,17 @@ export function peopleApi(deps?: { db: Db; auth: Auth; notify?: NotifySettings }
     )
     .openapi(r.deleteCircle, async (c) => {
       await circles.deleteCircle(db(), c.var.userId, id(c));
+      return c.body(null, 204);
+    })
+    .openapi(r.listPersonGrants, async (c) => c.json(await personGrants.listPersonGrants(db(), c.var.userId), 200))
+    .openapi(r.setPersonGrant, async (c) =>
+      c.json(
+        await personGrants.setPersonGrant(db(), c.var.userId, c.req.valid('param').personId, c.req.valid('json').level),
+        200,
+      ),
+    )
+    .openapi(r.deletePersonGrant, async (c) => {
+      await personGrants.deletePersonGrant(db(), c.var.userId, c.req.valid('param').personId);
       return c.body(null, 204);
     });
 }

@@ -6,16 +6,17 @@ import type { AvailabilityOut } from './availability-service';
 import type { OccurrenceView } from './occurrences-service';
 import type { Availability, Calendar, CalendarGrants, Event, Occurrence } from './schemas';
 
-export const calendarOut = (c: AccessibleCalendar): z.infer<typeof Calendar> => ({
+/** `followed` is set only where it's looked up (the calendar list); elsewhere the owner reads as not followed. */
+export const calendarOut = (c: AccessibleCalendar & { followed?: boolean }): z.infer<typeof Calendar> => ({
   id: c.calendar.id,
   name: c.calendar.name,
-  color: c.calendar.color,
+  color: c.color,
   connectionId: c.calendar.connectionId,
   readOnly: c.calendar.readOnly,
   hidden: c.hidden,
   remoteMissing: c.calendar.remoteMissing,
   access: c.access,
-  owner: c.owner,
+  owner: { ...c.owner, followed: c.followed ?? false },
   createdAt: c.calendar.createdAt.toISOString(),
   updatedAt: c.calendar.updatedAt.toISOString(),
 });
@@ -35,6 +36,7 @@ export const eventOut = (e: EventWithReminders): z.infer<typeof Event> => ({
   allDay: e.allDay,
   tz: e.tz,
   rrule: e.rrule,
+  travelMinutes: e.travelMinutes,
   exdates: e.exdates.map((d) => d.toISOString()),
   rdates: e.rdates.map((d) => d.toISOString()),
   reminders: e.reminders,
@@ -57,6 +59,10 @@ export const occurrenceOut = (o: OccurrenceView): z.infer<typeof Occurrence> => 
   overridden: o.overridden,
   taskId: o.task?.id ?? null,
   taskDone: o.task?.done ?? false,
+  createdBy: o.createdBy ?? null,
+  travelMinutes: o.event.travelMinutes,
+  pollId: o.pollId ?? null,
+  routineRun: o.routineRun ?? null,
 });
 
 /** Free/busy: times only; empty title; no description, location, recurrence flags or task (decision 13). */
@@ -69,6 +75,9 @@ export const freebusyOccurrenceOut = (o: OccurrenceView): z.infer<typeof Occurre
   overridden: false,
   taskId: null,
   taskDone: false,
+  createdBy: null,
+  pollId: null,
+  routineRun: null,
 });
 
 export const grantsOut = (

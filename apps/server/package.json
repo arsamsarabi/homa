@@ -10,11 +10,16 @@
     "demo:reset": "bun src/demo-reset.ts"
   },
   "dependencies": {
+    "@better-auth/api-key": "1.7.22",
     "@better-auth/passkey": "1.7.22",
     "@homa/core": "workspace:*",
+    "@homa/dav": "workspace:*",
     "@homa/db": "workspace:*",
     "@homa/sync": "workspace:*",
     "@hono/zod-openapi": "1.6.3",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@scalar/api-reference": "1.80.0",
+    "@scalar/hono-api-reference": "0.12.22",
     "better-auth": "1.7.22",
     "drizzle-orm": "0.45.4",
     "hono": "4.13.18",

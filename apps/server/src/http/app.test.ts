@@ -17,6 +17,34 @@ describe('api', () => {
     expect(Object.keys(doc.paths)).toContain('/health');
   });
 
+  test('the OpenAPI document names the Bearer key scheme, and /api/docs is public (9b)', async () => {
+    const doc = (await (await app.request('/api/openapi.json')).json()) as {
+      components: { securitySchemes: Record<string, { type: string; scheme: string }> };
+      security: unknown[];
+    };
+    expect(doc.components.securitySchemes.bearerAuth).toMatchObject({ type: 'http', scheme: 'bearer' });
+    expect(doc.security).toEqual([{ bearerAuth: [] }]);
+    const docs = await app.request('/api/docs');
+    expect(docs.status).toBe(200);
+    const html = await docs.text();
+    expect(html).toContain('/api/openapi.json');
+    // Scalar from this server, not a CDN, under a CSP that allows only it and the nonced init script.
+    const src = html.match(/<script src="([^"]+)"/)?.[1];
+    expect(src).toBe('/api/docs/scalar.js');
+    expect(html).not.toContain('cdn.jsdelivr.net');
+    const csp = docs.headers.get('content-security-policy') ?? '';
+    const nonce = html.match(/<script type="text\/javascript" nonce="([^"]+)"/)?.[1];
+    expect(nonce).toBeString();
+    expect(csp).toContain(`script-src 'self' 'nonce-${nonce}'`);
+    expect(csp).not.toContain('unsafe-eval');
+    const again = await app.request('/api/docs');
+    expect(again.headers.get('content-security-policy')).not.toBe(csp);
+    const script = await app.request(String(src));
+    expect(script.status).toBe(200);
+    expect(script.headers.get('content-type')).toContain('javascript');
+    expect(await script.text()).toContain('createApiReference');
+  });
+
   test('unknown /api paths are JSON 404s', async () => {
     const res = await app.request('/api/nope');
     expect(res.status).toBe(404);

@@ -42,6 +42,8 @@ export function withPatched(
       ...(patch.allDay !== undefined && { allDay: patch.allDay }),
       ...(patch.tz !== undefined && { tz: patch.tz }),
       ...(patch.rrule !== undefined && { recurring: Boolean(patch.rrule) }),
+      ...(patch.travelMinutes !== undefined && { travelMinutes: patch.travelMinutes }),
+      ...(patch.allDay && { travelMinutes: null }),
     };
   });
 }
@@ -63,6 +65,10 @@ export function tempOccurrence(body: EventInput, tempId: string): Occurrence {
     overridden: false,
     taskId: null,
     taskDone: false,
+    createdBy: null,
+    travelMinutes: body.allDay ? null : (body.travelMinutes ?? null),
+    pollId: null,
+    routineRun: null,
   };
 }
 

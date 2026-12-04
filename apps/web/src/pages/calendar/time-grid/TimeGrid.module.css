@@ -130,6 +130,45 @@
   touch-action: none;
 }
 
+/* Travel time before an event: a fainter, dashed block that reads as "not the event itself". */
+.travel {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  padding: 0 6px;
+  border: 1px dashed color-mix(in srgb, var(--c, var(--mantine-primary-color-filled)) 60%, transparent);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--mantine-color-dimmed);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--c, var(--mantine-primary-color-filled)) 10%, transparent),
+    color-mix(in srgb, var(--c, var(--mantine-primary-color-filled)) 10%, transparent) 3px,
+    transparent 3px,
+    transparent 6px
+  );
+  cursor: grab;
+  touch-action: none;
+}
+
+.travel span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.travel[data-dragging] {
+  opacity: 0.35;
+}
+
+.travel[data-readonly] {
+  cursor: pointer;
+}
+
 .block[data-readonly] {
   cursor: pointer;
 }
@@ -181,6 +220,12 @@
   display: none;
 }
 
+/* Very short events: the title alone, on one line; the time is pushed out and clipped. */
+.block[data-tiny] b {
+  flex: none;
+  max-width: 100%;
+}
+
 .block[data-dragging] {
   opacity: 0.35;
 }
@@ -195,11 +240,15 @@
 
 .draft {
   composes: ghost;
+  /* The selected block sits above its neighbours but keeps its lane. */
   z-index: 2;
+  display: block;
   padding: 2px 6px;
   font-size: 12px;
   font-weight: 500;
   color: var(--mantine-color-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .allDayDraft {
@@ -237,4 +286,27 @@
   .jalali {
     display: none;
   }
+}
+
+/* A tentative hold from an open poll: dashed and hatched, in its own lane like an event. */
+.hold {
+  position: absolute;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 2px 4px;
+  border: 1px dashed var(--mantine-primary-color-filled);
+  border-radius: var(--mantine-radius-sm);
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    color-mix(in srgb, var(--mantine-color-default-border) 70%, transparent) 6px 8px
+  );
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-xs);
+  text-decoration: none;
+}
+
+.hold:focus-visible {
+  z-index: 2;
 }

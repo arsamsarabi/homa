@@ -3,7 +3,8 @@ import { Text, UnstyledButton } from '@mantine/core';
 import type { CSSProperties, JSX, MouseEvent, PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EventChip } from '@/components';
-import { useCalendarPageModel } from '@/pages/calendar/model';
+import { HoldChip, holdKey } from '@/pages/calendar/hold-chip';
+import { useCalendarPageModel, useDayHolds } from '@/pages/calendar/model';
 import { occurrenceTitle } from '@/services/calendar-sharing';
 import { isoDate, sameDay } from '@/services/dates';
 import { draftLabel } from '@/services/event-form';
@@ -14,6 +15,7 @@ export function MonthView(): JSX.Element {
   const { t } = useTranslation();
   const { formats, colors, secondary, today, editor, accessOf } = useCalendarPageModel();
   const m = useMonthView();
+  const holds = useDayHolds();
   const draftTitle = editor.draft ? draftLabel(editor.draft, t('calendar.untitled')) : t('calendar.untitled');
   const labels = { busy: t('calendar.busy'), untitled: t('calendar.untitled') };
 
@@ -31,6 +33,10 @@ export function MonthView(): JSX.Element {
       {m.days.map((d, i) => {
         const key = isoDate(d);
         const items = m.cells[i] ?? [];
+        // Holds take whatever room the events leave; the rest count in "more".
+        const dayHolds = holds[i] ?? [];
+        const shownHolds = dayHolds.slice(0, Math.max(0, SHOWN_PER_DAY - items.length));
+        const hidden = Math.max(0, items.length - SHOWN_PER_DAY) + dayHolds.length - shownHolds.length;
         const isToday = sameDay(d, today);
         return (
           // biome-ignore lint/a11y/noStaticElementInteractions: clicking blank space is a mouse shortcut; the day button and "New event" are the accessible ways in.
@@ -80,6 +86,7 @@ export function MonthView(): JSX.Element {
                   color={colors[o.calendarId]}
                   freeBusy={access === 'freebusy'}
                   time={o.allDay ? undefined : formats.time.format(m.span(o).start)}
+                  session={o.routineRun?.status}
                   done={o.taskDone ? t('calendar.taskDone') : undefined}
                   onPointerDown={(e: PointerEvent<HTMLButtonElement>): void => m.beginDrag(e, o, d)}
                   onClick={(e: MouseEvent<HTMLButtonElement>): void => {
@@ -89,9 +96,12 @@ export function MonthView(): JSX.Element {
                 />
               );
             })}
-            {items.length > SHOWN_PER_DAY && (
+            {shownHolds.map((h) => (
+              <HoldChip key={holdKey(h)} hold={h} time={formats.time} />
+            ))}
+            {hidden > 0 && (
               <UnstyledButton className={classes.more} onClick={() => m.pickDay(d)}>
-                {t('calendar.more', { count: items.length - SHOWN_PER_DAY })}
+                {t('calendar.more', { count: hidden })}
               </UnstyledButton>
             )}
           </div>

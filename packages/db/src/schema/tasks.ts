@@ -7,6 +7,7 @@ import {
   check,
   date,
   index,
+  jsonb,
   pgTable,
   primaryKey,
   smallint,
@@ -72,6 +73,8 @@ export const tasks = pgTable(
     priority: smallint('priority').notNull().default(0),
     dueDate: date('due_date', { mode: 'string' }),
     dueTime: time('due_time', { precision: 0 }),
+    /** Minutes of work the task needs, 15–240; null is unknown (planning assumes a default). */
+    estimateMinutes: smallint('estimate_minutes'),
     /** The zone the due time is in (and the one the task was made in). */
     tz: text('tz').notNull(),
     rrule: text('rrule'),
@@ -92,6 +95,7 @@ export const tasks = pgTable(
     index('tasks_project_idx').on(t.projectId),
     index('tasks_scheduled_event_idx').on(t.scheduledEventId),
     check('tasks_priority', sql`${t.priority} between 0 and 3`),
+    check('tasks_estimate_range', sql`${t.estimateMinutes} is null or ${t.estimateMinutes} between 15 and 240`),
     check('tasks_due_time_needs_date', sql`${t.dueTime} is null or ${t.dueDate} is not null`),
     check('tasks_rrule_needs_date', sql`${t.rrule} is null or ${t.dueDate} is not null`),
   ],
@@ -108,4 +112,20 @@ export const taskTags = pgTable(
       .references(() => tags.id, { onDelete: 'cascade' }),
   },
   (t) => [primaryKey({ columns: [t.taskId, t.tagId] }), index('task_tags_tag_idx').on(t.tagId)],
+);
+
+/** The stored result of a plan confirm, so a repeat with the same key replays it. */
+export const planConfirmations = pgTable(
+  'plan_confirmations',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    result: jsonb('result').notNull(),
+    /** A hash of the confirm's body, so the same key with a different plan is refused. */
+    bodyHash: text('body_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );

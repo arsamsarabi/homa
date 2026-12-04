@@ -1,11 +1,13 @@
 // Web push for Homa's service worker. The PWA's generated worker loads this with importScripts
 // (vite.config.ts), so it is plain JavaScript in public/ rather than bundled TypeScript.
-// The payload is { id, title, startAt, allDay, kind } (apps/server/src/reminders/push.ts).
+// The payload is { id, title, startAt, allDay, kind, actions? } (apps/server/src/reminders/push.ts);
+// `actions` is a routine nudge's { done, skip } one-tap links.
 
 const fa = () => (self.navigator.language || '').toLowerCase().startsWith('fa');
 const text = {
   snooze: () => (fa() ? 'تعویق ۱۰ دقیقه' : 'Snooze 10 min'),
   done: () => (fa() ? 'انجام شد' : 'Done'),
+  skip: () => (fa() ? 'رد کردن' : 'Skip'),
   reminder: () => (fa() ? 'یادآوری' : 'Reminder'),
 };
 
@@ -30,13 +32,18 @@ self.addEventListener('push', (event) => {
       self.registration.showNotification(p.title || text.reminder(), {
         body: when(p),
         tag: p.id,
-        data: { id: p.id },
+        data: { id: p.id, links: p.actions },
         icon: '/icon-192.png',
         badge: '/favicon-32.png',
-        actions: [
-          { action: 'snooze', title: text.snooze() },
-          { action: 'done', title: text.done() },
-        ],
+        actions: p.actions
+          ? [
+              { action: 'run-done', title: text.done() },
+              { action: 'run-skip', title: text.skip() },
+            ]
+          : [
+              { action: 'snooze', title: text.snooze() },
+              { action: 'done', title: text.done() },
+            ],
       }),
       // Open pages refresh the bell.
       self.clients.matchAll({ type: 'window' }).then((list) => {
@@ -56,7 +63,13 @@ const post = (path, body) =>
 
 self.addEventListener('notificationclick', (event) => {
   const id = event.notification.data?.id;
+  const links = event.notification.data?.links;
   event.notification.close();
+  if (links && (event.action === 'run-done' || event.action === 'run-skip')) {
+    // The one-tap link answers on POST (a GET only shows a confirm page).
+    event.waitUntil(fetch(event.action === 'run-done' ? links.done : links.skip, { method: 'POST' }));
+    return;
+  }
   if (id && event.action === 'snooze') {
     event.waitUntil(post(`/api/notifications/${id}/snooze`, { minutes: 10 }));
     return;

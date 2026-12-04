@@ -10,6 +10,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/db/package.json packages/db/
 COPY packages/core/package.json packages/core/
 COPY packages/sync/package.json packages/sync/
+COPY packages/dav/package.json packages/dav/
 COPY packages/api-client/package.json packages/api-client/
 RUN bun install --frozen-lockfile
 COPY . .
@@ -23,6 +24,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/db/package.json packages/db/
 COPY packages/core/package.json packages/core/
 COPY packages/sync/package.json packages/sync/
+COPY packages/dav/package.json packages/dav/
 COPY packages/api-client/package.json packages/api-client/
 RUN bun install --frozen-lockfile --production --filter @homa/server
 
@@ -37,6 +39,7 @@ COPY --from=prod-deps /app/apps/server/node_modules apps/server/node_modules
 COPY --from=prod-deps /app/packages/db/node_modules packages/db/node_modules
 COPY --from=prod-deps /app/packages/core/node_modules packages/core/node_modules
 COPY --from=prod-deps /app/packages/sync/node_modules packages/sync/node_modules
+COPY --from=prod-deps /app/packages/dav/node_modules packages/dav/node_modules
 COPY package.json tsconfig.base.json ./
 COPY apps/server/package.json apps/server/tsconfig.json apps/server/
 COPY apps/server/src apps/server/src
@@ -47,6 +50,8 @@ COPY packages/core/package.json packages/core/
 COPY packages/core/src packages/core/src
 COPY packages/sync/package.json packages/sync/
 COPY packages/sync/src packages/sync/src
+COPY packages/dav/package.json packages/dav/
+COPY packages/dav/src packages/dav/src
 COPY --from=build /app/apps/web/dist apps/web/dist
 # The release workflow passes the tag's version; /api/health and the OpenAPI document report it.
 ARG HOMA_VERSION=0.0.0

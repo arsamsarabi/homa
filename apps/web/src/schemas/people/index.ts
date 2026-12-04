@@ -15,3 +15,14 @@ export {
   type SignUpSearch,
   SignUpSearchSchema,
 } from './people';
+export {
+  FeedLinkSchema,
+  type Follow,
+  type Follower,
+  FollowerListSchema,
+  FollowListSchema,
+  PERSON_LEVELS,
+  type PersonGrant,
+  PersonGrantListSchema,
+  type PersonLevel,
+} from './sharing';

@@ -17,6 +17,13 @@ export function createDb(url: string): { db: Db; pool: Pool } {
   return { db: drizzle(pool, { schema, casing: 'snake_case' }), pool };
 }
 
+/** Whether a query failed on a unique constraint (Postgres 23505), wrapped by Drizzle or not. */
+export function isUniqueViolation(err: unknown): boolean {
+  for (let e: unknown = err; e instanceof Error; e = e.cause)
+    if ((e as { code?: string }).code === '23505') return true;
+  return false;
+}
+
 const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url));
 
 /** Applies pending migrations. Safe to call on every start. */

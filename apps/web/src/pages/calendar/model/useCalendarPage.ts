@@ -20,6 +20,7 @@ import { defaultCalendarId, useLastCalendar } from '@/stores';
 import { type CalendarUrlState, useCalendarUrlState } from './useCalendarUrlState';
 import { type EventEditorState, useEventEditor } from './useEventEditor';
 import { type OccurrenceActions, useOccurrenceActions } from './useOccurrenceActions';
+import { useOpenEventFromUrl } from './useOpenEventFromUrl';
 import { type ScopePrompt, useScopePrompt } from './useScopePrompt';
 
 export type CalendarPageModel = CalendarUrlState & {
@@ -70,8 +71,9 @@ export function useCalendarPage(): CalendarPageModel {
   // The range's wall dates, as instants in the viewed zone; hidden calendars are left out.
   const occurrences = useOccurrences(instantOf(range.from, url.tz), instantOf(range.to, url.tz), hiddenIds);
   const editor = useEventEditor();
+  useOpenEventFromUrl(occurrences, editor.openEdit);
   const scope = useScopePrompt();
-  const actions = useOccurrenceActions(scope.ask, editor.close);
+  const actions = useOccurrenceActions(scope.ask, scope.askRun, editor.close);
 
   const calendars = useMemo((): Calendar[] => calendarsQuery.data ?? [], [calendarsQuery.data]);
   const calendarById = useMemo(

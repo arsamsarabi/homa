@@ -7,6 +7,10 @@ export type ChannelInput = components['schemas']['NotificationChannelInput'];
 export type ChannelPatch = components['schemas']['NotificationChannelPatch'];
 export type TaskInput = components['schemas']['TaskInput'];
 export type TaskPatch = components['schemas']['TaskPatch'];
+export type RoutineInput = components['schemas']['RoutineInput'];
+export type RoutinePatch = components['schemas']['RoutinePatch'];
+export type PlanPreviewInput = components['schemas']['PlanPreviewInput'];
+export type PlanConfirmInput = components['schemas']['PlanConfirmInput'];
 
 /** Calls fetch at request time (not at import), so tests can swap it out. */
 export const homaClient: HomaClient = createHomaClient('/api', {

@@ -1,6 +1,6 @@
 // Editing settings in a form: a local copy of the saved settings, and saving it.
 import { useState } from 'react';
-import type { Settings } from '@/schemas';
+import { DEFAULT_PLANNING_HOURS, type Settings } from '@/schemas';
 import { useSettings } from './useSettings';
 import { useUpdateSettings } from './useUpdateSettings';
 
@@ -13,7 +13,17 @@ export type SettingsDraft = {
   error: string | undefined;
 };
 
-const DEFAULTS: Settings = { homeTz: null, secondaryCalendar: 'none', weekStart: null, sharingPreset: 'private' };
+const DEFAULTS: Settings = {
+  homeTz: null,
+  secondaryCalendar: 'none',
+  weekStart: null,
+  sharingPreset: 'private',
+  showShortcutHints: true,
+  planningHours: DEFAULT_PLANNING_HOURS,
+  planSuggestUndated: true,
+  username: null,
+  davTasks: false,
+};
 
 export function useSettingsDraft(): SettingsDraft {
   const saved = useSettings().data ?? DEFAULTS;

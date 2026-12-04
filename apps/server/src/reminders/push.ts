@@ -3,12 +3,12 @@
 // POSTs it with fetch, so the send has a timeout and the endpoint's address can be checked first.
 // See docs/design/phase-4a-reminders.md ("Web push and VAPID").
 import { UnavailableError, ValidationError } from '@homa/core';
-import { type Db, type ReminderKind, repo } from '@homa/db';
+import { type Db, repo } from '@homa/db';
 import { assertPublicHost, SyncError } from '@homa/sync';
 import webpush from 'web-push';
 import type { Config } from '@/config';
 import { log } from '@/log';
-import { DeliveryError, notificationKind } from './channels';
+import { DeliveryError, type NotificationKind, notificationKind } from './channels';
 
 export type Vapid = { publicKey: string; privateKey: string; subject: string };
 
@@ -82,14 +82,23 @@ export const unsubscribe = (db: Db, userId: string, endpoint: string): Promise<v
   repo.deletePushSubscription(db, userId, endpoint);
 
 /** What the service worker gets: it formats the time in the browser's locale. */
-export type PushPayload = { id: string; title: string; startAt: string; allDay: boolean; kind: ReminderKind };
+export type PushPayload = {
+  id: string;
+  title: string;
+  startAt: string;
+  allDay: boolean;
+  kind: NotificationKind;
+  /** A routine nudge's Done and Skip links: the worker POSTs one from the notification's buttons. */
+  actions?: { done: string; skip: string };
+};
 
-export const payloadOf = (n: repo.NotificationRow): PushPayload => ({
+export const payloadOf = (n: repo.NotificationRow, actions?: { done: string; skip: string }): PushPayload => ({
   id: n.id,
   title: n.title,
   startAt: n.occurrenceStart.toISOString(),
   allDay: n.allDay,
   kind: notificationKind(n),
+  ...(actions && { actions }),
 });
 
 /** Sends one message to one subscription. Returns the push service's status. */
@@ -133,11 +142,16 @@ async function sendOne(
  * shortcut: one browser failing while another got it counts as sent, so nobody gets it twice;
  * track deliveries per subscription if that turns out to lose messages.
  */
-export async function sendPush(db: Db, push: PushSettings, n: repo.NotificationRow): Promise<void> {
+export async function sendPush(
+  db: Db,
+  push: PushSettings,
+  n: repo.NotificationRow,
+  actions?: { done: string; skip: string },
+): Promise<void> {
   const subs = await repo.listPushSubscriptions(db, n.ownerUserId);
   if (!subs.length) return;
   const vapid = await push.vapid();
-  const body = JSON.stringify(payloadOf(n));
+  const body = JSON.stringify(payloadOf(n, actions));
   let sent = 0;
   let retriable: string | undefined;
   let refused: string | undefined;

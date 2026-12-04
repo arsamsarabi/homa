@@ -16,6 +16,7 @@ export type TaskFields = {
   priority: number;
   dueDate: string | null;
   dueTime: string | null;
+  estimateMinutes: number | null;
   tz: string;
   rrule: string | null;
   reminders: number[];
@@ -29,6 +30,7 @@ const EMPTY: Omit<TaskFields, 'title' | 'tz'> = {
   priority: 0,
   dueDate: null,
   dueTime: null,
+  estimateMinutes: null,
   rrule: null,
   reminders: [],
 };
@@ -97,9 +99,11 @@ export async function listTasks(db: Db, userId: string, completed: boolean): Pro
 }
 
 export function createTask(
-  db: Db,
+  db: Executor,
   userId: string,
   input: Partial<TaskFields> & Pick<TaskFields, 'title' | 'tz'>,
+  /** The iCalendar UID a CalDAV client chose (9d); otherwise one is made. */
+  uid?: string,
 ): Promise<TaskOut> {
   const f: TaskFields = { ...EMPTY, ...input };
   checkDue(f);
@@ -109,6 +113,7 @@ export function createTask(
     const { tags, reminders, ...columns } = f;
     const row = await repo.insertTask(tx, {
       ...columns,
+      ...(uid && { uid }),
       ownerUserId: userId,
       projectId: await placement(tx, userId, f),
     });
@@ -118,7 +123,7 @@ export function createTask(
   });
 }
 
-export function updateTask(db: Db, userId: string, id: string, patch: Partial<TaskFields>): Promise<TaskOut> {
+export function updateTask(db: Executor, userId: string, id: string, patch: Partial<TaskFields>): Promise<TaskOut> {
   return db.transaction(async (tx) => {
     const current = await found(tx, userId, id);
     if (Object.keys(patch).length === 0) return current;
@@ -141,7 +146,7 @@ export function updateTask(db: Db, userId: string, id: string, patch: Partial<Ta
  * Completes a task and its open subtasks. A repeating task instead moves to its next due (from
  * today in its zone) and its subtasks open again; once its rule ends it completes like any other.
  */
-export function completeTask(db: Db, userId: string, id: string, now = new Date()): Promise<TaskOut> {
+export function completeTask(db: Executor, userId: string, id: string, now = new Date()): Promise<TaskOut> {
   return db.transaction(async (tx) => {
     const t = await found(tx, userId, id);
     if (t.completedAt) return t;
@@ -162,7 +167,7 @@ export function completeTask(db: Db, userId: string, id: string, now = new Date(
 }
 
 /** Opens a completed task again, and its parent with it, so an open subtask is never under a done task. */
-export function reopenTask(db: Db, userId: string, id: string, now = new Date()): Promise<TaskOut> {
+export function reopenTask(db: Executor, userId: string, id: string, now = new Date()): Promise<TaskOut> {
   return db.transaction(async (tx) => {
     const t = await found(tx, userId, id);
     if (!t.completedAt) return t;
@@ -173,7 +178,7 @@ export function reopenTask(db: Db, userId: string, id: string, now = new Date())
   });
 }
 
-export async function deleteTask(db: Db, userId: string, id: string): Promise<void> {
+export async function deleteTask(db: Executor, userId: string, id: string): Promise<void> {
   if (!(await repo.deleteOwnedTask(db, userId, id))) throw new NotFoundError();
 }
 
@@ -183,13 +188,13 @@ export type BlockFields = { calendarId: string; start: Date; end: Date };
  * Puts a time block for the task on the calendar: an ordinary event named after it, linked by the
  * task's `scheduled_event_id`. A task that has a block gets it moved (and its calendar changed).
  */
-export async function scheduleTask(db: Db, userId: string, id: string, b: BlockFields): Promise<TaskOut> {
+export async function scheduleTask(db: Executor, userId: string, id: string, b: BlockFields): Promise<TaskOut> {
   const t = await found(db, userId, id);
   if (t.scheduledEventId) {
     await updateEvent(db, userId, t.scheduledEventId, { calendarId: b.calendarId, start: b.start, end: b.end });
     return found(db, userId, id);
   }
-  // Two transactions: if linking fails, the event stays on the calendar as a plain event.
+  // Two transactions unless the caller passes its own: if linking fails, the event stays as a plain event.
   const event = await createEvent(db, userId, {
     calendarId: b.calendarId,
     summary: t.title,

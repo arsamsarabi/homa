@@ -1,23 +1,55 @@
-// The HTTP app: the /api routes, Better Auth's handler and (in production) the built web app.
+// The HTTP app: the /api routes, Better Auth's handler, the /feeds ICS links, the /mcp server, /dav and
+// (in production) the built web app.
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Db } from '@homa/db';
 import type { OpenAPIHono } from '@hono/zod-openapi';
+import { Scalar } from '@scalar/hono-api-reference';
 import type { Context } from 'hono';
 import { serveStatic } from 'hono/bun';
+import { apiKeyAuth, apiKeysApi } from '@/api-keys';
 import type { Auth } from '@/auth';
+import { bookingApi, bookingLinksApi, bookingMail, publicBookingApi } from '@/booking';
 import { calendarApi } from '@/calendar';
 import type { OidcSettings } from '@/config';
 import { connectionsApi, type SyncSettings } from '@/connections';
+import { davApi } from '@/dav';
 import { demoGuard } from '@/demo';
+import { feedsApi, feedsChanged, followsApi } from '@/follows';
 import { importExportApi } from '@/import-export';
 import { instanceApi } from '@/instance';
+import { mcpApi } from '@/mcp';
 import { peopleApi } from '@/people';
+import { planApi } from '@/plan';
+import { guestPollsApi, pollsApi } from '@/polls';
 import { channelsApi, type NotifySettings, type PushSettings, remindersApi } from '@/reminders';
+import { routineLinksApi, routinesApi } from '@/routines';
+import { searchApi } from '@/search';
 import { settingsApi } from '@/settings';
 import { tasksApi } from '@/tasks';
 import { handleError, notFound } from './errors';
 import { healthApi } from './health';
-import { newApi, openApiConfig } from './openapi';
+import { addSecuritySchemes, newApi, openApiConfig } from './openapi';
 import { readyApi } from './ready';
+
+/** Scalar's single-file browser bundle, served from this server so /api/docs needs no CDN. */
+const SCALAR_JS = join(dirname(fileURLToPath(import.meta.resolve('@scalar/api-reference'))), 'browser/standalone.js');
+
+/** The docs page's policy: Scalar's bundle from here and its nonced init script; no eval, no other origin. */
+const docsCsp = (nonce: string): string =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    // Scalar sets style attributes and injects style tags as it renders.
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "worker-src 'self' blob:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ');
 
 /**
  * `sync` is the connected-calendar settings, `push` web push and `notify` the notification channels;
@@ -32,6 +64,10 @@ export type AppDeps = {
   notify?: NotifySettings;
   demo?: boolean;
   oidc?: OidcSettings | null;
+  /** BETTER_AUTH_SECRET, which also signs poll guest links, nudge links and booking answer links. */
+  secret?: string;
+  /** HOMA_TRUSTED_PROXY: take the client address from X-Forwarded-For (see clientIp). */
+  trustedProxy?: boolean;
 };
 
 /** The /api routes. Without `deps` (tests, the OpenAPI dump) routes that need a user answer 401. */
@@ -48,7 +84,37 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   api.route('/', channelsApi(deps));
   api.route('/', tasksApi(deps));
   api.route('/', peopleApi(deps));
+  api.route('/', followsApi(deps));
+  api.route('/', pollsApi(deps));
+  api.route('/', routinesApi(deps));
+  api.route('/', planApi(deps));
+  api.route('/', searchApi(deps));
+  api.route('/', apiKeysApi(deps));
+  api.route('/', guestPollsApi(deps));
+  api.route('/', bookingApi(deps));
+  api.route('/', publicBookingApi(deps));
+  addSecuritySchemes(api);
+  // Public: they describe the API, not anyone's data (9b).
   api.doc31('/openapi.json', openApiConfig);
+  api.get(
+    '/docs/scalar.js',
+    () =>
+      new Response(Bun.file(SCALAR_JS), {
+        headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=86400' },
+      }),
+  );
+  api.get('/docs', (c, next) => {
+    const nonce = crypto.randomUUID().replaceAll('-', '');
+    c.header('Content-Security-Policy', docsCsp(nonce));
+    return Scalar({
+      url: '/api/openapi.json',
+      pageTitle: 'Homa API',
+      cdn: '/api/docs/scalar.js',
+      nonce,
+      // The default fonts come from fonts.scalar.com.
+      withDefaultFonts: false,
+    })(c, next);
+  });
   api.onError(handleError);
   return api;
 }
@@ -62,9 +128,27 @@ export function createApp(deps?: AppDeps, webDir?: string): OpenAPIHono {
   const app = newApi();
   const auth = deps?.auth;
   if (deps?.demo) app.use('/api/*', demoGuard());
+  // Any write may change what a follow feed shows (grants, levels, follows, events): drop cached feeds.
+  app.use('/api/*', async (c, next) => {
+    await next();
+    if (c.req.method !== 'GET' && c.req.method !== 'HEAD') feedsChanged();
+  });
+  // API keys (9b): before the auth handler, so no key reaches /api/auth.
+  if (deps) app.use('/api/*', apiKeyAuth(deps));
   if (auth) app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
   app.route('/api', createApi(deps));
   app.all('/api/*', notFound);
+  // Private follow feeds (7g): outside /api and its session middleware, the token is the credential.
+  if (deps) app.route('/', feedsApi(deps));
+  // MCP (9b): outside /api; the API key is the credential, and tools call /api with it.
+  if (deps) app.route('/', mcpApi({ db: deps.db, auth: deps.auth, fetch: (req: Request) => app.fetch(req) }));
+  // CalDAV (9d): outside /api; Basic auth with an app password (a `dav` key).
+  if (deps) app.route('/', davApi({ db: deps.db, auth: deps.auth, trustedProxy: deps.trustedProxy }));
+  // A nudge's one-tap Done and Skip links (8a), likewise.
+  if (deps?.secret) app.route('/', routineLinksApi({ db: deps.db, secret: deps.secret }));
+  // A booking's cancel link and the owner's Approve and Decline links (9c), likewise.
+  if (deps?.secret)
+    app.route('/', bookingLinksApi({ db: deps.db, secret: deps.secret, mail: () => bookingMail(deps) }));
   app.onError(handleError);
   if (webDir) {
     app.use(

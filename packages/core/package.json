@@ -17,7 +17,11 @@
   "exports": {
     ".": "./src/index.ts",
     "./availability": "./src/availability/index.ts",
+    "./booking": "./src/booking/index.ts",
+    "./plan": "./src/plan/index.ts",
+    "./polls": "./src/polls/index.ts",
     "./quick-add": "./src/quick-add/index.ts",
+    "./routines": "./src/routines/index.ts",
     "./time": "./src/time/index.ts"
   }
 }

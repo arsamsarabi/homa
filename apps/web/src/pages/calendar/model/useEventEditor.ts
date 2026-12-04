@@ -103,7 +103,10 @@ export function useEventEditor(): EventEditorState {
         // Keyboard opens have no press; use the focused event instead.
         const focused = document.activeElement;
         setAnchor(
-          lastPress.current ?? (focused instanceof HTMLElement ? toBox(focused.getBoundingClientRect()) : undefined),
+          lastPress.current ??
+            (focused instanceof HTMLElement && focused !== document.body
+              ? toBox(focused.getBoundingClientRect())
+              : undefined),
         );
         setDraft({
           kind: 'edit',

@@ -12,6 +12,14 @@ export type SettingsRow = {
   defaultReminderMinutes: number | null;
   /** Sharing preset for calendars with null default_access: private | freebusy | read. */
   sharingPreset: 'private' | 'freebusy' | 'read';
+  showShortcutHints: boolean;
+  /** null means the default planning hours. */
+  planningHours: { from: number; to: number; days: number } | null;
+  planSuggestUndated: boolean;
+  /** The public booking link's name (9c); null only for accounts made outside sign-up. */
+  username: string | null;
+  /** CalDAV also serves the Tasks collection (9d). */
+  davTasks: boolean;
 };
 
 // biome-ignore lint/nursery/useExplicitType: Drizzle infers the selected row type from these columns.
@@ -22,6 +30,11 @@ const columns = {
   workWeekDays: users.workWeekDays,
   defaultReminderMinutes: users.defaultReminderMinutes,
   sharingPreset: users.sharingPreset,
+  showShortcutHints: users.showShortcutHints,
+  planningHours: users.planningHours,
+  planSuggestUndated: users.planSuggestUndated,
+  username: users.username,
+  davTasks: users.davTasks,
 };
 
 /** The user's settings, or undefined if there is no such user. */

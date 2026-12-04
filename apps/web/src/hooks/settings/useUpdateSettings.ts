@@ -7,8 +7,11 @@ import { settingsQuery } from './settings-query';
 export function useUpdateSettings(): UseMutationResult<Settings, Error, Partial<Settings>> {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (patch: Partial<Settings>): Promise<Settings> =>
-      SettingsSchema.parse(await unwrap(homaClient.PATCH('/settings', { body: patch }))),
+    mutationFn: async ({ username, ...rest }: Partial<Settings>): Promise<Settings> =>
+      // A username can be changed, never cleared.
+      SettingsSchema.parse(
+        await unwrap(homaClient.PATCH('/settings', { body: { ...rest, ...(username && { username }) } })),
+      ),
     onSuccess: (s: Settings): void => {
       qc.setQueryData(settingsQuery.queryKey, s);
     },

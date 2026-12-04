@@ -3,16 +3,22 @@
 import type { repo } from '@homa/db';
 import { emailHtml } from '@/email/layout';
 import { notificationKind } from '@/reminders/channels';
-import type { Mail } from './settings';
+import { nudgeLinks } from '@/routines/links';
+import type { Mail, NotifySettings } from './settings';
+
+/** A one-tap link that answers the message, such as a routine nudge's Done. */
+export type MessageAction = { label: string; url: string };
 
 /** `path` is where in Homa it opens, under the app's address (the home page when absent). */
-export type Message = { title: string; body: string; subject: string; path?: string };
+export type Message = { title: string; body: string; subject: string; path?: string; actions?: MessageAction[] };
 
 const TEXT = {
   en: {
     untitled: '(No title)',
     subject: 'Reminder',
     open: 'Open Homa',
+    done: 'Done',
+    skip: 'Skip',
     test: 'Test from Homa',
     testBody: 'This channel works.',
     why: "You're getting this because email is one of your notification channels. To change that, go to Settings → Notification channels in Homa.",
@@ -21,6 +27,8 @@ const TEXT = {
     untitled: '(بدون عنوان)',
     subject: 'یادآوری',
     open: 'باز کردن هما',
+    done: 'انجام شد',
+    skip: 'رد کردن',
     test: 'آزمایش از هما',
     testBody: 'این کانال کار می‌کند.',
     why: 'این ایمیل را دریافت می‌کنید چون ایمیل یکی از کانال‌های اعلان شماست. برای تغییر آن، در هما به تنظیمات ← کانال‌های اعلان بروید.',
@@ -39,11 +47,36 @@ export function whenText(n: Pick<repo.NotificationRow, 'occurrenceStart' | 'allD
       );
 }
 
-export function reminderMessage(n: repo.NotificationRow, r: repo.Recipient): Message {
+/** A routine nudge's Done and Skip links (signed with the server secret), or none. */
+export function nudgeActions(
+  n: repo.NotificationRow,
+  s: Pick<NotifySettings, 'linkSecret' | 'appUrl'>,
+): { done: string; skip: string } | undefined {
+  return n.routineRunId && s.linkSecret ? nudgeLinks(s.linkSecret, s.appUrl, n.routineRunId, n.fireAt) : undefined;
+}
+
+export function reminderMessage(
+  n: repo.NotificationRow,
+  r: repo.Recipient,
+  links?: { done: string; skip: string },
+): Message {
   const w = words(r.language);
   const title = n.title || w.untitled;
   const when = whenText(n, r);
-  return { title, body: when, subject: `${w.subject}: ${title}`, path: pathOf(n, r) };
+  // Poll and nudge titles are already the whole sentence ("Book club is set: …", "Did you do Gym?").
+  const subject = n.pollId || n.routineRunId ? title : `${w.subject}: ${title}`;
+  return {
+    title,
+    body: when,
+    subject,
+    path: pathOf(n, r),
+    ...(links && {
+      actions: [
+        { label: w.done, url: links.done },
+        { label: w.skip, url: links.skip },
+      ],
+    }),
+  };
 }
 
 /** Events open on their day in the calendar (in the home zone, as the calendar shows it); tasks and standalone reminders on their pages. */
@@ -51,6 +84,7 @@ function pathOf(n: repo.NotificationRow, r: repo.Recipient): string {
   const kind = notificationKind(n);
   if (kind === 'task') return '/tasks';
   if (kind === 'standalone') return '/reminders';
+  if (kind === 'poll') return `/polls/${n.pollId}`;
   const date = new Intl.DateTimeFormat('en-CA', {
     timeZone: n.allDay ? 'UTC' : (r.homeTz ?? 'UTC'),
     year: 'numeric',
@@ -70,13 +104,15 @@ export function reminderMail(m: Message, appUrl: string, to: Pick<repo.Recipient
   const language = to.language === 'fa' ? 'fa' : 'en';
   const w = words(language);
   const url = `${appUrl.replace(/\/+$/, '')}${m.path ?? '/'}`;
-  const text = `${m.title}\n${m.body}\n\n${w.open}: ${url}\n`;
+  const actions = (m.actions ?? []).map((a) => `${a.label}: ${a.url}\n`).join('');
+  const text = `${m.title}\n${m.body}\n\n${actions}${w.open}: ${url}\n`;
   const html = emailHtml({
     language,
     appUrl,
     title: m.subject,
     heading: m.title,
     paragraphs: [m.body],
+    ...(m.actions && { actions: m.actions }),
     button: { label: w.open, url },
     note: w.why,
   });

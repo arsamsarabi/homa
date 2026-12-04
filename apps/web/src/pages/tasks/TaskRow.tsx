@@ -1,16 +1,25 @@
-import { Badge, Checkbox, Group, Text, UnstyledButton } from '@mantine/core';
+import { Badge, Checkbox, Group, Text, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { IconBell, IconCalendarTime, IconRepeat } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Task } from '@/schemas';
+import { travelDuration } from '@/services/event-form';
 import { dueState, type TaskItem } from '@/services/tasks';
 import { useTasksPageModel } from './model';
 import classes from './TasksPage.module.css';
 
+/** "1 hour 30 minutes", for screen readers. */
+function longDuration(minutes: number, locale: string): string {
+  const unit = (u: 'hour' | 'minute', n: number): string =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit: u, unitDisplay: 'long' }).format(n);
+  const h = Math.floor(minutes / 60);
+  return [h && unit('hour', h), minutes % 60 && unit('minute', minutes % 60)].filter(Boolean).join(' ');
+}
+
 const PRIORITY = ['', classes.p1, classes.p2, classes.p3] as const;
 
 function Row({ task, parent }: { task: Task; parent?: Task }): JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const m = useTasksPageModel();
   const done = task.completedAt !== null;
   const state = dueState(task, m.today, new Date());
@@ -44,6 +53,16 @@ function Row({ task, parent }: { task: Task; parent?: Task }): JSX.Element {
           {task.block && (
             <Text size="xs" c="dimmed">
               <IconCalendarTime size={12} aria-hidden /> {t('tasks.blocked', { when: m.labels.block(task.block) })}
+            </Text>
+          )}
+          {task.estimateMinutes !== null && (
+            <Text size="xs" c="dimmed">
+              <span aria-hidden>
+                {t('tasks.estimateShort', { time: travelDuration(task.estimateMinutes, i18n.language) })}
+              </span>
+              <VisuallyHidden>
+                {t('tasks.estimateLabel', { time: longDuration(task.estimateMinutes, i18n.language) })}
+              </VisuallyHidden>
             </Text>
           )}
           {task.priority > 0 && (

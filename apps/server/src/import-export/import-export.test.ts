@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { ICS_LIMITS } from '@homa/core';
+import { ICS_LIMITS, parseIcs } from '@homa/core';
 import { schema } from '@homa/db';
 import { eq } from 'drizzle-orm';
+import { writeIcsEvents } from '@/calendar';
 import { createApp } from '@/http';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
 
@@ -128,6 +129,49 @@ describe.skipIf(!testDatabaseUrl)('ICS import and JSON export', () => {
     await t.db.delete(schema.calendars).where(eq(schema.calendars.id, otherId));
   });
 
+  test('updating by UID keeps travel time, and drops it when the event becomes all-day', async () => {
+    const trip = (dates: string[]): string =>
+      [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'BEGIN:VEVENT',
+        'UID:trip@example.com',
+        'SUMMARY:Trip',
+        ...dates,
+        'END:VEVENT',
+        'END:VCALENDAR',
+      ].join('\r\n');
+    const timed = trip(['DTSTART:20260320T090000Z', 'DTEND:20260320T100000Z']);
+    expect((await importInto(adaCalendar, timed)).status).toBe(200);
+    const byUid = eq(schema.events.uid, 'trip@example.com');
+    await t.db.update(schema.events).set({ travelMinutes: 20 }).where(byUid);
+    expect((await importInto(adaCalendar, timed)).status).toBe(200);
+    expect((await t.db.select().from(schema.events).where(byUid))[0]?.travelMinutes).toBe(20);
+    expect(
+      (await importInto(adaCalendar, trip(['DTSTART;VALUE=DATE:20260320', 'DTEND;VALUE=DATE:20260321']))).status,
+    ).toBe(200);
+    expect((await t.db.select().from(schema.events).where(byUid))[0]?.travelMinutes).toBeNull();
+    await t.db.delete(schema.events).where(byUid);
+  });
+
+  test('a provider that carries travel time sets it and clears it (an iCloud pull)', async () => {
+    const [calendar] = await t.db.select().from(schema.calendars).where(eq(schema.calendars.id, adaCalendar));
+    if (!calendar) throw new Error('no calendar');
+    const [event] = parseIcs(standup(), { floatingTz: 'UTC' }).events;
+    if (!event) throw new Error('no event');
+    const write = (travelMinutes: number | null): Promise<unknown> =>
+      t.db.transaction((tx) =>
+        writeIcsEvents(tx, calendar.ownerUserId, adaCalendar, [{ ...event, uid: 'icloud-trip', travelMinutes }]),
+      );
+    const travel = async (): Promise<number | null | undefined> =>
+      (await t.db.select().from(schema.events).where(eq(schema.events.uid, 'icloud-trip')))[0]?.travelMinutes;
+    await write(25);
+    expect(await travel()).toBe(25);
+    await write(null);
+    expect(await travel()).toBeNull();
+    await t.db.delete(schema.events).where(eq(schema.events.uid, 'icloud-trip'));
+  });
+
   test("you can't import into someone else's calendar, or read theirs", async () => {
     expect((await importInto(adaCalendar, standup(), bob)).status).toBe(404);
     expect((await importInto('00000000-0000-4000-8000-000000000000', standup(), bob)).status).toBe(404);
@@ -163,7 +207,8 @@ describe.skipIf(!testDatabaseUrl)('ICS import and JSON export', () => {
       'RRULE:FREQ=MINUTELY',
       'END:VEVENT',
     ];
-    const ics = ['BEGIN:VCALENDAR', ...Array.from({ length: 21 }, (_, i) => minutely(i)).flat(), 'END:VCALENDAR'];
+    // Each minutely rule caches DENSE_CACHE_SIZE (5,000) occurrences, so 41 pass the 200,000 limit.
+    const ics = ['BEGIN:VCALENDAR', ...Array.from({ length: 41 }, (_, i) => minutely(i)).flat(), 'END:VCALENDAR'];
     const res = await importInto(bobCalendar, ics.join('\r\n'), bob);
     expect(res.status).toBe(400);
     expect(String(res.body.error)).toContain('occurrences');

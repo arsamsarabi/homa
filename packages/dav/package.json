@@ -1,0 +1,16 @@
+{
+  "name": "@homa/dav",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@homa/core": "workspace:*",
+    "@xmldom/xmldom": "0.9.12"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

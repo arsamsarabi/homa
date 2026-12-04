@@ -1,4 +1,12 @@
-export { type SerializableEvent, type SerializableOverride, type SerializableReminder, serializeEvent } from './export';
+export {
+  type FeedEvent,
+  type SerializableEvent,
+  type SerializableOverride,
+  type SerializableReminder,
+  serializeEvent,
+  serializeFeed,
+} from './export';
+export type { IcsExtension, IcsExtras } from './extension';
 export {
   ICS_LIMITS,
   type IcsEvent,
@@ -8,4 +16,5 @@ export {
   type IcsReminder,
   parseIcs,
 } from './import';
+export { type ParsedTodo, parseTodo, priorityFromIcal, type SerializableTodo, serializeTodo } from './todo';
 export { canonicalZone, WINDOWS_ZONES, zoneForTzid } from './zones';

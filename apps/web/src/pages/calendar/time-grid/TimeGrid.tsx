@@ -69,6 +69,7 @@ export function TimeGrid(): JSX.Element {
                   variant="chip"
                   title={occurrenceTitle(o.summary, access, labels)}
                   color={colors[o.calendarId]}
+                  session={o.routineRun?.status}
                   freeBusy={access === 'freebusy'}
                   onClick={() => grid.open(o)}
                 />
@@ -95,7 +96,6 @@ export function TimeGrid(): JSX.Element {
                 index={i}
                 items={grid.columns[i] ?? []}
                 ghost={grid.ghost}
-                draft={grid.draft}
                 draftTitle={draftTitle}
                 colors={colors}
                 time={formats.time}

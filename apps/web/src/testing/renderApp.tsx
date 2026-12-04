@@ -50,7 +50,15 @@ export const sessionBody = (role = 'user'): unknown => ({
 
 /** Signed in as Ada, with `settings` (default: the browser's zone, no second calendar). */
 export const signedInWith =
-  (settings: { homeTz: string | null; secondaryCalendar: string; weekStart?: number | null }, role = 'user'): FakeApi =>
+  (
+    settings: {
+      homeTz: string | null;
+      secondaryCalendar: string;
+      weekStart?: number | null;
+      showShortcutHints?: boolean;
+    },
+    role = 'user',
+  ): FakeApi =>
   (url) =>
     url.pathname === '/api/settings'
       ? json(settings)
@@ -62,7 +70,7 @@ export const signedInWith =
             ? json({ items: [], unread: 0 })
             : url.pathname === '/api/notification-channels'
               ? json({ items: [], email: false })
-              : ['/api/people', '/api/circles', '/api/invites'].includes(url.pathname)
+              : ['/api/people', '/api/circles', '/api/invites', '/api/holds', '/api/follows'].includes(url.pathname)
                 ? json([])
                 : json({ error: `unexpected ${url.pathname}` }, 404);
 
@@ -78,7 +86,7 @@ export function renderApp(path: string, api: FakeApi): RenderResult {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createAppRouter(queryClient, createMemoryHistory({ initialEntries: [path] }));
   return render(
-    <MantineProvider theme={theme}>
+    <MantineProvider theme={theme} env="test">
       <Notifications position="bottom-right" />
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />

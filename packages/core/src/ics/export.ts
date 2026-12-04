@@ -5,8 +5,9 @@
 // shortcut: no VTIMEZONE is written (RFC 5545 asks for one per TZID); Radicale, Nextcloud and
 // Fastmail accept IANA TZIDs without it. Generate one from Temporal transitions if a server refuses.
 import ICAL from 'ical.js';
+import type { IcsExtension, IcsExtras } from './extension';
 
-export type SerializableEvent = {
+export type SerializableEvent = IcsExtras & {
   uid: string;
   summary: string;
   description: string | null;
@@ -93,6 +94,8 @@ export function serializeEvent(
   overrides: readonly SerializableOverride[] = [],
   now = new Date(),
   reminders: readonly SerializableReminder[] = [],
+  /** The provider's own properties to write (its adaptor), if it has any. */
+  extension?: IcsExtension,
 ): string {
   const cal = new ICAL.Component('vcalendar');
   cal.addPropertyWithValue('version', '2.0');
@@ -109,6 +112,7 @@ export function serializeEvent(
   for (const d of e.exdates) addTime(master, 'exdate', d, e);
   for (const d of e.rdates) addTime(master, 'rdate', d, e);
   addAlarms(master, reminders, e.summary);
+  extension?.write(master, { travelMinutes: e.travelMinutes ?? null });
   cal.addSubcomponent(master);
 
   for (const o of overrides) {
@@ -121,6 +125,50 @@ export function serializeEvent(
     addText(c, 'location', o.location ?? e.location);
     // Clients read alarms per VEVENT, so a moved occurrence carries the series' alarms too.
     addAlarms(c, reminders, o.summary ?? e.summary);
+    cal.addSubcomponent(c);
+  }
+  return `${cal.toString()}\r\n`;
+}
+
+/** One occurrence in a subscribed feed: already expanded, and already cut to what the reader may see. */
+export type FeedEvent = {
+  uid: string;
+  summary: string;
+  location: string | null;
+  start: Date;
+  end: Date;
+  allDay: boolean;
+  /** Free/busy blocks: CLASS:PRIVATE. */
+  private: boolean;
+};
+
+/**
+ * A read-only subscription calendar (7g feeds): one VEVENT per occurrence, timed ones in UTC, no
+ * descriptions, with the calendar name and an hourly refresh hint for Apple and Google.
+ */
+export function serializeFeed(name: string, events: readonly FeedEvent[], now = new Date()): string {
+  const cal = new ICAL.Component('vcalendar');
+  cal.addPropertyWithValue('version', '2.0');
+  cal.addPropertyWithValue('prodid', '-//Homa//Calendar//EN');
+  cal.addPropertyWithValue('calscale', 'GREGORIAN');
+  cal.addPropertyWithValue('method', 'PUBLISH');
+  cal.addPropertyWithValue('x-wr-calname', name);
+  const refresh = new ICAL.Property('refresh-interval', cal);
+  refresh.setParameter('value', 'DURATION');
+  refresh.setValue('PT1H');
+  cal.addProperty(refresh);
+  cal.addPropertyWithValue('x-published-ttl', 'PT1H');
+  const stamp = ICAL.Time.fromJSDate(now, true);
+  for (const e of events) {
+    const c = new ICAL.Component('vevent');
+    c.addPropertyWithValue('uid', e.uid);
+    c.addPropertyWithValue('dtstamp', stamp);
+    c.addPropertyWithValue('dtstart', timeOf(e.start, e.allDay, 'UTC'));
+    c.addPropertyWithValue('dtend', timeOf(e.end, e.allDay, 'UTC'));
+    c.addPropertyWithValue('summary', e.summary);
+    addText(c, 'location', e.location);
+    if (e.private) c.addPropertyWithValue('class', 'PRIVATE');
+    c.addPropertyWithValue('transp', 'OPAQUE');
     cal.addSubcomponent(c);
   }
   return `${cal.toString()}\r\n`;

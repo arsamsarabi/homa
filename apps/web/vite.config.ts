@@ -27,7 +27,19 @@ export default defineConfig({
         ],
       },
       // The API is never cached by the service worker. push-sw.js adds web push (reminders).
-      workbox: { navigateFallbackDenylist: [/^\/api\//], importScripts: ['/push-sw.js'] },
+      // /b/{username}/{slug} is an SPA page (booking, 9c), but the server answers a booking's links.
+      workbox: {
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/feeds\//,
+          /^\/r\//,
+          /^\/b\/(cancel|approve|decline)\//,
+          /^\/mcp$/,
+          /^\/dav(\/|$)/,
+          /^\/\.well-known\/caldav/,
+        ],
+        importScripts: ['/push-sw.js'],
+      },
     }),
   ],
   server: {
@@ -35,7 +47,15 @@ export default defineConfig({
     port: 5180,
     strictPort: true,
     // Override when PORT≠3000 (e.g. HOMA_API_ORIGIN=http://localhost:3001).
-    proxy: { '/api': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000' },
+    proxy: {
+      '/api': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
+      '/feeds': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
+      '/r/': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
+      '^/b/(cancel|approve|decline)/': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
+      '/mcp': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
+      '^/dav(/|$)': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
+      '/.well-known/caldav': process.env.HOMA_API_ORIGIN ?? 'http://localhost:3000',
+    },
     ...(process.env.CHOKIDAR_USEPOLLING === 'true' && { watch: { usePolling: true } }),
   },
 });

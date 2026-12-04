@@ -20,6 +20,8 @@ export const TaskSchema = z.object({
   dueTime: z.string().nullable(),
   tz: z.string(),
   rrule: z.string().nullable(),
+  /** How long it takes, 15 to 240 minutes; null for no estimate. */
+  estimateMinutes: z.number().int().min(15).max(240).nullable().default(null),
   /** Minutes before the due (09:00 for a date-only due). */
   reminders: z.array(z.number().int()),
   /** The time block on the calendar. */
@@ -52,6 +54,8 @@ export const TasksSearchSchema = z.object({
   list: z.enum(TASK_LISTS).optional().catch(undefined),
   project: z.string().max(100).optional().catch(undefined),
   tag: z.string().max(100).optional().catch(undefined),
+  /** The task open in the drawer. */
+  task: z.string().max(100).optional().catch(undefined),
 });
 export type TasksSearch = z.infer<typeof TasksSearchSchema>;
 

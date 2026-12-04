@@ -1,1 +1,9 @@
-export { ForbiddenError, NotFoundError, ReadOnlyError, UnavailableError, ValidationError } from './errors';
+export {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ReadOnlyError,
+  TooManyRequestsError,
+  UnavailableError,
+  ValidationError,
+} from './errors';

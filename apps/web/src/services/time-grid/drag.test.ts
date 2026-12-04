@@ -95,6 +95,9 @@ test('the ghost follows a move', () => {
 
 test('blocks are at least 18 pixels tall', () => {
   expect(blockBox(60, 65)).toEqual({ top: 48, height: 18 });
+  // ...but never past where the next block starts.
+  expect(blockBox(60, 65, 75)).toEqual({ top: 48, height: 12 });
+  expect(blockBox(60, 120, 75)).toEqual({ top: 48, height: 48 });
 });
 
 describe('scrollTopForNow', () => {

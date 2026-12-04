@@ -2,6 +2,7 @@
 // tags, repeating tasks, limits and the JSON export.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { schema } from '@homa/db';
+import { eq } from 'drizzle-orm';
 import { createApp } from '@/http';
 import { deliverReminders } from '@/reminders';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
@@ -97,6 +98,9 @@ describe.skipIf(!testDatabaseUrl)('tasks', () => {
       { title: 'x', dueDate: '2026-02-30' },
       { title: 'x', dueDate: '2026-11-27', dueTime: '24:00' },
       { title: 'x', priority: 4 },
+      { title: 'x', estimateMinutes: 10 },
+      { title: 'x', estimateMinutes: 241 },
+      { title: 'x', estimateMinutes: 20.5 },
       { title: '' },
       { title: 'x', tz: 'Mars/Olympus' },
       { title: 'x', rrule: 'FREQ=HOURLY', dueDate: '2026-11-27' },
@@ -405,5 +409,28 @@ describe.skipIf(!testDatabaseUrl)('tasks', () => {
       expect(await open()).toEqual([]);
       expect((await open(bob)).length).toBe(4);
     });
+  });
+
+  test('an estimate is saved, kept when omitted from a patch, and cleared by null', async () => {
+    const made = await task({ title: 'Write report', estimateMinutes: 90 });
+    expect(made.estimateMinutes).toBe(90);
+    expect((await task({ title: 'No estimate' })).estimateMinutes).toBeNull();
+    const id = String(made.id);
+    expect((await call('PATCH', `/tasks/${id}`, { title: 'Write the report' })).body.estimateMinutes).toBe(90);
+    expect((await call('PATCH', `/tasks/${id}`, { estimateMinutes: 15 })).body.estimateMinutes).toBe(15);
+    expect((await call('PATCH', `/tasks/${id}`, { estimateMinutes: 5 })).status).toBe(400);
+    expect((await call('PATCH', `/tasks/${id}`, { estimateMinutes: null })).body.estimateMinutes).toBeNull();
+    const exported = await call('GET', '/export');
+    expect((exported.body.tasks as unknown as Json[]).every((x) => 'estimateMinutes' in x)).toBe(true);
+  });
+
+  test('the database refuses an estimate outside 15–240 but accepts null', async () => {
+    const id = String((await task({ title: 'Check' })).id);
+    const set = (v: number | null) =>
+      t.db.update(schema.tasks).set({ estimateMinutes: v }).where(eq(schema.tasks.id, id));
+    await set(null);
+    await set(240);
+    await expect(Promise.resolve().then(() => set(10))).rejects.toThrow();
+    await expect(Promise.resolve().then(() => set(241))).rejects.toThrow();
   });
 });
