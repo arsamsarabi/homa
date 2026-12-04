@@ -1,4 +1,5 @@
 import { Alert, Button, Code, Group, List, Stack, Switch, Text, TextInput, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { type ChangeEvent, type FocusEvent, type FormEvent, type JSX, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApiKeyMutations, useApiKeys } from '@/hooks/api-keys';
@@ -82,7 +83,7 @@ export function CalendarAppsSection(): JSX.Element {
         </Text>
       </Stack>
       {error && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('developer.failed', { message: error.message })}
         </Alert>
       )}

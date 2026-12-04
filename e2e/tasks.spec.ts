@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { goTo } from './nav';
 
 // Uses its own account, so it runs on an instance that already has users and tasks.
 const email = `tasks-${Date.now()}@example.com`;
@@ -11,8 +12,8 @@ test('tasks: quick add, lists, projects, tags, subtasks and completing @smoke', 
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.getByRole('button', { name: 'Go to my calendar' }).click();
 
-  // The header links to Tasks, which opens on Today.
-  await page.getByRole('link', { name: 'Tasks' }).click();
+  // The account menu goes to Tasks, which opens on Today.
+  await goTo(page, 'Tasks');
   const today = page.getByRole('region', { name: 'Today' });
   await expect(today.getByText('Nothing due today.')).toBeVisible();
 

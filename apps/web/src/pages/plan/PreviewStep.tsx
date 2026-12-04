@@ -1,4 +1,5 @@
 import { Alert, Stack } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePlan } from './model';
@@ -14,7 +15,7 @@ export function PreviewStep(): JSX.Element {
   return (
     <Stack gap="md">
       {m.clashNotice && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('plan.clashNotice')}
         </Alert>
       )}

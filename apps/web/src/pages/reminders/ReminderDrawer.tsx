@@ -1,7 +1,8 @@
-import { Alert, Button, Drawer, Group, Stack, TextInput } from '@mantine/core';
+import { Stack, TextInput } from '@mantine/core';
+import { IconBell } from '@tabler/icons-react';
 import { type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmCloseModal, RepeatPicker } from '@/components';
+import { FormDrawer, FormFooter, RepeatPicker } from '@/components';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { useReminderMutations } from '@/hooks/reminders';
 import type { Reminder } from '@/schemas';
@@ -61,60 +62,49 @@ export function ReminderDrawer({ draft, tz, onClose }: ReminderDrawerProps): JSX
   };
 
   return (
-    <>
-      <Drawer
-        opened={draft !== undefined}
-        onClose={guard.requestClose}
-        position="right"
-        size="md"
-        padding="lg"
-        title={editing ? t('reminders.editTitle') : t('reminders.newTitle')}
-      >
-        {draft && (
-          <form onSubmit={submit} onInput={guard.markDirty} onChange={guard.markDirty}>
-            <Stack>
-              {error && (
-                <Alert color="red" role="alert">
-                  {t('reminders.saveFailed', { message: error })}
-                </Alert>
-              )}
-              <TextInput
-                name="title"
-                label={t('reminders.title')}
-                defaultValue={editing?.title ?? ''}
-                maxLength={200}
-                required
-                data-autofocus
-              />
-              <TextInput
-                name="at"
-                type="datetime-local"
-                label={t('reminders.when')}
-                description={t('reminders.zone', { tz: zone })}
-                defaultValue={isoLocal(wallOf(at, zone))}
-                required
-              />
-              <RepeatPicker
-                value={rrule}
-                onChange={(v: string | null): void => {
-                  guard.markDirty();
-                  setRrule(v);
-                }}
-                startDay={weekdayOf(wallOf(at, zone))}
-              />
-              <Group justify="flex-end">
-                <Button variant="default" onClick={guard.requestClose}>
-                  {t('common.cancel')}
-                </Button>
-                <Button type="submit" loading={busy}>
-                  {t('reminders.save')}
-                </Button>
-              </Group>
-            </Stack>
-          </form>
-        )}
-      </Drawer>
-      <ConfirmCloseModal opened={guard.asking} onDiscard={guard.discard} onKeep={guard.keepEditing} />
-    </>
+    <FormDrawer
+      opened={draft !== undefined}
+      onClose={guard.requestClose}
+      guard={guard}
+      title={editing ? t('reminders.editTitle') : t('reminders.newTitle')}
+      icon={<IconBell size={20} />}
+    >
+      {draft && (
+        <form onSubmit={submit} onInput={guard.markDirty} onChange={guard.markDirty}>
+          <Stack>
+            <TextInput
+              name="title"
+              label={t('reminders.title')}
+              defaultValue={editing?.title ?? ''}
+              maxLength={200}
+              required
+              data-autofocus
+            />
+            <TextInput
+              name="at"
+              type="datetime-local"
+              label={t('reminders.when')}
+              description={t('reminders.zone', { tz: zone })}
+              defaultValue={isoLocal(wallOf(at, zone))}
+              required
+            />
+            <RepeatPicker
+              value={rrule}
+              onChange={(v: string | null): void => {
+                guard.markDirty();
+                setRrule(v);
+              }}
+              startDay={weekdayOf(wallOf(at, zone))}
+            />
+            <FormFooter
+              submitLabel={t('reminders.save')}
+              submitting={busy}
+              onCancel={guard.requestClose}
+              error={error && t('reminders.saveFailed', { message: error })}
+            />
+          </Stack>
+        </form>
+      )}
+    </FormDrawer>
   );
 }

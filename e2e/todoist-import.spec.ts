@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { goTo } from './nav';
 
 // Uses its own account, so it runs on an instance that already has users and tasks.
 const email = `todoist-${Date.now()}@example.com`;
@@ -25,7 +26,7 @@ test('import a Todoist project CSV into tasks @smoke', async ({ page }) => {
   await expect(section.getByText('Tasks added: 2. Already there: 0. New projects: 1.')).toBeVisible();
 
   // Due every day, so it's on Today, with its subtask and tag; the project is in the nav.
-  await page.getByRole('link', { name: 'Tasks' }).click();
+  await goTo(page, 'Tasks');
   const today = page.getByRole('region', { name: 'Today' });
   await expect(today.getByText('Plant bulbs')).toBeVisible();
   await expect(today.getByText('High priority')).toBeVisible();

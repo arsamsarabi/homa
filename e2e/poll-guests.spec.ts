@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { goTo } from './nav';
 
 // Ada asks a guest by email and shares a link; Lee answers from the link with no account, then makes one.
 const stamp = Date.now();
@@ -33,7 +34,7 @@ test('guests answer from a link and make an account @smoke', async ({ page, brow
   await signUp(page, 'Ada Guests', ada);
 
   // Ada asks a guest by email about two afternoons.
-  await page.getByRole('link', { name: 'Polls' }).click();
+  await goTo(page, 'Polls');
   await page.getByRole('button', { name: 'New poll' }).first().click();
   const editor = page.getByRole('dialog', { name: 'New poll' });
   await editor.getByLabel('Title').fill(title);

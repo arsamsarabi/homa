@@ -1,4 +1,5 @@
 import { Alert, Button, Checkbox, ColorSwatch, Group, Loader, Stack, Text } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '@/components';
@@ -80,7 +81,7 @@ export function RemoteCalendarPicker({ connectionId, onDone }: RemoteCalendarPic
         </Checkbox.Group>
       )}
       {choose.isError && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {choose.error.message}
         </Alert>
       )}

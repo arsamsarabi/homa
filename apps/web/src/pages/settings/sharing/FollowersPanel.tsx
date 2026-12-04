@@ -1,7 +1,7 @@
-import { Alert, Button, Group, Loader, Modal, Stack, Text, Title } from '@mantine/core';
+import { Button, Group, Loader, Stack, Text, Title } from '@mantine/core';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { QueryErrorAlert } from '@/components';
+import { ConfirmDialog, QueryErrorAlert } from '@/components';
 import { useFollowers, useRemoveFollower } from '@/hooks/people';
 import type { Follower } from '@/schemas';
 import classes from '../people/PeopleSection.module.css';
@@ -64,28 +64,20 @@ export function FollowersPanel(): JSX.Element {
           </Group>
         ))}
       </Stack>
-      <Modal opened={target !== undefined} onClose={close} title={t('sharing.followers.confirmTitle', { name })}>
-        <Stack>
-          <Text size="sm">{t('sharing.followers.confirmBody')}</Text>
-          {remove.error && (
-            <Alert color="red" role="alert">
-              {remove.error.message}
-            </Alert>
-          )}
-          <Group justify="flex-end">
-            <Button variant="default" onClick={close}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              color="red"
-              loading={remove.isPending}
-              onClick={(): void => target && remove.mutate(target.person.id, { onSuccess: close })}
-            >
-              {t('sharing.people.remove')}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+      <ConfirmDialog
+        opened={target !== undefined}
+        onClose={close}
+        title={t('sharing.followers.confirmTitle', { name })}
+        confirmLabel={t('sharing.people.remove')}
+        onConfirm={(): void => {
+          if (target) remove.mutate(target.person.id, { onSuccess: close });
+        }}
+        danger
+        busy={remove.isPending}
+        error={remove.error?.message}
+      >
+        <Text size="sm">{t('sharing.followers.confirmBody')}</Text>
+      </ConfirmDialog>
     </Stack>
   );
 }

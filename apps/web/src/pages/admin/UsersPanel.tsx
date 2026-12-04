@@ -1,21 +1,9 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Group,
-  Loader,
-  Modal,
-  Stack,
-  Table,
-  Text,
-  TextInput,
-  VisuallyHidden,
-} from '@mantine/core';
+import { Badge, Button, Group, Loader, Stack, Table, Text, TextInput, VisuallyHidden } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ChangeEvent, type FormEvent, type JSX, useState } from 'react';
+import { type ChangeEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authClient } from '@/api';
-import { QueryErrorAlert } from '@/components';
+import { ConfirmDialog, QueryErrorAlert } from '@/components';
 import { useSession } from '@/hooks/session';
 import { isolate } from '@/lib/i18n';
 import { notifySuccess } from '@/lib/notify';
@@ -121,45 +109,33 @@ export function UsersPanel(): JSX.Element {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-      <Modal opened={target !== undefined} onClose={close} title={t('adminUsers.confirmTitle')}>
+      <ConfirmDialog
+        opened={target !== undefined}
+        onClose={close}
+        title={t('adminUsers.confirmTitle')}
+        confirmLabel={t('adminUsers.confirm')}
+        onConfirm={(): void => {
+          if (target) remove.mutate(target);
+        }}
+        danger
+        busy={remove.isPending}
+        confirmDisabled={!target || typed.trim().toLowerCase() !== target.email.toLowerCase()}
+        error={remove.error?.message}
+        autofocusConfirm={false}
+      >
         {target && (
-          <form
-            onSubmit={(e: FormEvent): void => {
-              e.preventDefault();
-              remove.mutate(target);
-            }}
-          >
-            <Stack>
-              <Text size="sm">{t('adminUsers.confirmBody', { email: isolate(target.email) })}</Text>
-              <TextInput
-                label={t('adminUsers.typeEmail')}
-                value={typed}
-                onChange={(e: ChangeEvent<HTMLInputElement>): void => setTyped(e.currentTarget.value)}
-                autoComplete="off"
-                data-autofocus
-              />
-              {remove.error && (
-                <Alert color="red" role="alert">
-                  {remove.error.message}
-                </Alert>
-              )}
-              <Group justify="flex-end">
-                <Button variant="default" onClick={close}>
-                  {t('common.cancel')}
-                </Button>
-                <Button
-                  type="submit"
-                  color="red"
-                  loading={remove.isPending}
-                  disabled={typed.trim().toLowerCase() !== target.email.toLowerCase()}
-                >
-                  {t('adminUsers.confirm')}
-                </Button>
-              </Group>
-            </Stack>
-          </form>
+          <>
+            <Text size="sm">{t('adminUsers.confirmBody', { email: isolate(target.email) })}</Text>
+            <TextInput
+              label={t('adminUsers.typeEmail')}
+              value={typed}
+              onChange={(e: ChangeEvent<HTMLInputElement>): void => setTyped(e.currentTarget.value)}
+              autoComplete="off"
+              data-autofocus
+            />
+          </>
         )}
-      </Modal>
+      </ConfirmDialog>
     </Stack>
   );
 }

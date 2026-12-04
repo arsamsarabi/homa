@@ -1,20 +1,11 @@
-import {
-  Alert,
-  Button,
-  Drawer,
-  Group,
-  NativeSelect,
-  NumberInput,
-  Stack,
-  Switch,
-  Text,
-  Textarea,
-  TextInput,
-} from '@mantine/core';
-import { type ChangeEvent, type FormEvent, type JSX, useState } from 'react';
+import { Button, Group, NativeSelect, NumberInput, Stack, Switch, Text, Textarea, TextInput } from '@mantine/core';
+import { IconCalendarUser } from '@tabler/icons-react';
+import { type ChangeEvent, type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FormDrawer, FormFooter } from '@/components';
 import { useBookingTypeMutations } from '@/hooks/booking';
 import { useCalendars } from '@/hooks/calendar';
+import { useConfirmClose } from '@/hooks/confirm-close';
 import { useSettings } from '@/hooks/settings';
 import { PlanningHoursFields } from '@/pages/settings/PlanningFields';
 import { type BookingType, type BookingTypeInput, DEFAULT_PLANNING_HOURS } from '@/schemas';
@@ -31,21 +22,34 @@ type Props = { opened: boolean; type: BookingType | null; onClose: () => void };
 /** Make or change a booking type. The form lives in the content, so each open starts fresh. */
 export function BookingTypeDrawer({ opened, type, onClose }: Props): JSX.Element {
   const { t } = useTranslation();
+  const guard = useConfirmClose(onClose);
+  useEffect(() => {
+    if (opened) guard.resetDirty();
+  }, [opened]);
   return (
-    <Drawer
+    <FormDrawer
       opened={opened}
       onClose={onClose}
-      position="right"
-      size="md"
-      padding="lg"
+      guard={guard}
       title={t(type ? 'booking.form.editTitle' : 'booking.form.newTitle')}
+      icon={<IconCalendarUser size={20} />}
     >
-      <BookingTypeForm type={type} onDone={onClose} />
-    </Drawer>
+      <BookingTypeForm type={type} onCancel={guard.requestClose} onDone={guard.forceClose} onDirty={guard.markDirty} />
+    </FormDrawer>
   );
 }
 
-function BookingTypeForm({ type, onDone }: { type: BookingType | null; onDone: () => void }): JSX.Element {
+function BookingTypeForm({
+  type,
+  onCancel,
+  onDone,
+  onDirty,
+}: {
+  type: BookingType | null;
+  onCancel: () => void;
+  onDone: () => void;
+  onDirty: () => void;
+}): JSX.Element {
   const { t } = useTranslation();
   const settings = useSettings().data;
   const calendars = (useCalendars().data ?? []).filter((c) => c.access === 'owner' && !c.readOnly);
@@ -71,7 +75,10 @@ function BookingTypeForm({ type, onDone }: { type: BookingType | null; onDone: (
   // A new type's slug follows its title until the slug is edited.
   const [slugEdited, setSlugEdited] = useState(type !== null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const set = (patch: Partial<BookingTypeInput>): void => setV((old) => ({ ...old, ...patch }));
+  const set = (patch: Partial<BookingTypeInput>): void => {
+    onDirty();
+    setV((old) => ({ ...old, ...patch }));
+  };
   const calendarId = v.calendarId || calendars[0]?.id || '';
   const save = type ? update : create;
   const slugBad = v.slug !== '' && !SLUG.test(v.slug);
@@ -188,44 +195,34 @@ function BookingTypeForm({ type, onDone }: { type: BookingType | null; onDone: (
           checked={v.enabled}
           onChange={(e: ChangeEvent<HTMLInputElement>): void => set({ enabled: e.currentTarget.checked })}
         />
-        {(save.error ?? remove.error) && (
-          <Alert color="red" role="alert">
-            {t('booking.saveFailed', { message: (save.error ?? remove.error)?.message })}
-          </Alert>
-        )}
         {confirmDelete && (
           <Text size="sm" role="status">
             {t('booking.form.deleteWarning')}
           </Text>
         )}
-        <Group justify="space-between">
-          {type ? (
-            <Button
-              variant="subtle"
-              color="red"
-              loading={remove.isPending}
-              onClick={(): void =>
-                confirmDelete ? remove.mutate(type.id, { onSuccess: onDone }) : setConfirmDelete(true)
-              }
-            >
-              {t(confirmDelete ? 'booking.form.deleteConfirm' : 'booking.form.delete')}
-            </Button>
-          ) : (
-            <span />
-          )}
-          <Group>
-            <Button variant="default" onClick={onDone}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              type="submit"
-              loading={save.isPending}
-              disabled={!v.title.trim() || !v.slug || slugBad || !calendarId || v.hours.from >= v.hours.to}
-            >
-              {t('booking.form.save')}
-            </Button>
-          </Group>
-        </Group>
+        <FormFooter
+          submitLabel={t('booking.form.save')}
+          submitting={save.isPending}
+          submitDisabled={!v.title.trim() || !v.slug || slugBad || !calendarId || v.hours.from >= v.hours.to}
+          onCancel={onCancel}
+          error={
+            (save.error ?? remove.error) && t('booking.saveFailed', { message: (save.error ?? remove.error)?.message })
+          }
+          start={
+            type && (
+              <Button
+                variant="subtle"
+                color="red"
+                loading={remove.isPending}
+                onClick={(): void =>
+                  confirmDelete ? remove.mutate(type.id, { onSuccess: onDone }) : setConfirmDelete(true)
+                }
+              >
+                {t(confirmDelete ? 'booking.form.deleteConfirm' : 'booking.form.delete')}
+              </Button>
+            )
+          }
+        />
       </Stack>
     </form>
   );

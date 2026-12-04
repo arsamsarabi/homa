@@ -1,6 +1,6 @@
-.heading:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: 2px;
+/* Focus lands here on each step for screen readers; a heading isn't a control, so no ring. */
+.heading:focus {
+  outline: none;
 }
 
 .taskList,
@@ -29,7 +29,8 @@
   gap: var(--mantine-spacing-lg);
 }
 
-@media (min-width: 62em) {
+/* The panel's width, not the window's: the planner sits in a side panel. */
+@container (min-width: 40rem) {
   .preview {
     grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
   }
