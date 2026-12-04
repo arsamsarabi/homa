@@ -1,4 +1,5 @@
 import { Alert, Anchor, Button, Loader, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { type ChangeEvent, type FormEvent, type JSX, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -64,7 +65,7 @@ function NameStep({ token, onNamed }: { token: string; onNamed: () => void }): J
           onChange={(e: ChangeEvent<HTMLInputElement>): void => setValue(e.currentTarget.value)}
         />
         {name.error && (
-          <Alert color="red" role="alert">
+          <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
             {t('polls.actionFailed', { message: name.error.message })}
           </Alert>
         )}

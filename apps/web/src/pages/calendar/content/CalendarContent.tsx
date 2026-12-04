@@ -1,4 +1,5 @@
 import { Alert, Center, Loader } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '@/components';
@@ -31,7 +32,14 @@ export function CalendarContent(): JSX.Element {
   return (
     <>
       {actions.error && (
-        <Alert color="red" role="alert" withCloseButton onClose={actions.clearError} mb="sm">
+        <Alert
+          color="red"
+          role="alert"
+          withCloseButton
+          onClose={actions.clearError}
+          mb="sm"
+          icon={<IconAlertTriangle size={18} aria-hidden />}
+        >
           {t('calendar.moveFailed', { message: actions.error })}
         </Alert>
       )}

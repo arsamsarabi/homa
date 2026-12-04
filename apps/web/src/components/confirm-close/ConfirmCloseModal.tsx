@@ -1,6 +1,7 @@
-import { Button, Group, Modal, Stack, Text } from '@mantine/core';
+import { Text } from '@mantine/core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 export type ConfirmCloseModalProps = {
   opened: boolean;
@@ -12,18 +13,17 @@ export type ConfirmCloseModalProps = {
 export function ConfirmCloseModal({ opened, onDiscard, onKeep }: ConfirmCloseModalProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <Modal opened={opened} onClose={onKeep} title={t('common.unsavedTitle')} centered>
-      <Stack>
-        <Text size="sm">{t('common.unsavedBody')}</Text>
-        <Group justify="flex-end" gap="xs">
-          <Button variant="default" onClick={onKeep}>
-            {t('common.keepEditing')}
-          </Button>
-          <Button color="red" onClick={onDiscard}>
-            {t('common.discard')}
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
+    <ConfirmDialog
+      opened={opened}
+      onClose={onKeep}
+      title={t('common.unsavedTitle')}
+      confirmLabel={t('common.discard')}
+      cancelLabel={t('common.keepEditing')}
+      onConfirm={onDiscard}
+      danger
+      autofocusConfirm={false}
+    >
+      <Text size="sm">{t('common.unsavedBody')}</Text>
+    </ConfirmDialog>
   );
 }

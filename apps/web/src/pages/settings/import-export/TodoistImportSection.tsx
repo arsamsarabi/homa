@@ -1,4 +1,5 @@
 import { Alert, Button, FileInput, Group, Stack, Text, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { type JSX, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHomeZone } from '@/hooks/settings';
@@ -53,7 +54,7 @@ export function TodoistImportSection(): JSX.Element {
         )}
       </Group>
       {importer.isError && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('todoist.failed', { message: importer.error.message })}
         </Alert>
       )}

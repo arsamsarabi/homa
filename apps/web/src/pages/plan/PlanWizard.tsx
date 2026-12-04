@@ -1,8 +1,8 @@
-import { Alert, Button, Group, Loader, Modal, Stack, Stepper, Title } from '@mantine/core';
-import { useReducedMotion } from '@mantine/hooks';
+import { Alert, Button, Group, Progress, Stack, Text, Title } from '@mantine/core';
+import { IconAlertTriangle, IconWand } from '@tabler/icons-react';
 import { type JSX, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { QueryErrorAlert } from '@/components';
+import { FormDrawer, FormFooter } from '@/components';
 import { useSettings } from '@/hooks/settings';
 import { usePlanWizard } from '@/stores';
 import { ConfirmStep } from './ConfirmStep';
@@ -32,72 +32,72 @@ function Wizard(): JSX.Element {
   const blocked = m.step === 0 ? Boolean(m.rangeProblem) || m.hoursProblem : m.step === 1 ? m.ticked.size === 0 : false;
   return (
     <Stack gap="lg">
-      <Stepper active={m.step} size="sm" allowNextStepsSelect={false}>
-        {STEPS.map((s) => (
-          <Stepper.Step key={s} label={t(`plan.steps.${s}`)} />
-        ))}
-      </Stepper>
-      <Title order={2} size="h3" ref={heading} tabIndex={-1} className={classes.heading} data-autofocus>
+      <Stack gap={6}>
+        <Group justify="space-between" gap="xs">
+          <Text size="sm" fw={500}>
+            {t(`plan.steps.${STEPS[m.step]}`)}
+          </Text>
+          <Text size="xs" c="dimmed">
+            {t('plan.stepOf', { step: m.step + 1, total: STEPS.length })}
+          </Text>
+        </Group>
+        <Group gap={4} grow aria-hidden>
+          {STEPS.map((s, i) => (
+            <Progress key={s} value={i <= m.step ? 100 : 0} size="sm" radius="xl" />
+          ))}
+        </Group>
+      </Stack>
+      <Title order={2} size="h4" ref={heading} tabIndex={-1} className={classes.heading} data-autofocus>
         {t(`plan.headings.${STEPS[m.step]}`)}
       </Title>
       {m.error && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('plan.loadFailed', { message: m.error.message })}
         </Alert>
       )}
       <Body />
-      <Group justify="space-between">
-        {m.step > 0 ? (
-          <Button variant="default" className={classes.target} onClick={(): void => m.setStep((m.step - 1) as Step)}>
-            {t('plan.back')}
-          </Button>
-        ) : (
-          <span />
-        )}
-        {m.step < 3 && (
-          <Button
-            className={classes.target}
-            loading={m.loading}
-            disabled={blocked}
-            onClick={(): void => (m.step === 2 ? m.setStep(3) : m.next())}
-          >
-            {t('plan.next')}
-          </Button>
-        )}
-      </Group>
+      <FormFooter
+        submitLabel={m.step < 3 ? t('plan.next') : undefined}
+        submitting={m.loading}
+        submitDisabled={blocked}
+        onSubmit={(): void => (m.step === 2 ? m.setStep(3) : m.next())}
+        start={
+          m.step > 0 && (
+            <Button variant="default" onClick={(): void => m.setStep((m.step - 1) as Step)}>
+              {t('plan.back')}
+            </Button>
+          )
+        }
+      />
     </Stack>
   );
 }
 
-/** The planning wizard: Range, Tasks, Preview and Confirm, full screen. Mounted once in the app layout. */
+/** The planning wizard: Range, Tasks, Preview and Confirm, in a wide side panel. Mounted once in the app layout. */
 export function PlanWizard(): JSX.Element {
   const { t } = useTranslation();
   const opened = usePlanWizard((s) => s.opened);
   const close = usePlanWizard((s) => s.close);
-  const reduceMotion = useReducedMotion();
   const settings = useSettings();
   return (
-    <Modal
+    <FormDrawer
       opened={opened}
       onClose={close}
-      fullScreen
+      size="xl"
       title={t('plan.title')}
-      transitionProps={reduceMotion ? { duration: 0 } : undefined}
+      icon={<IconWand size={20} />}
+      loading={opened && !settings.data && !settings.error}
+      loadError={
+        settings.error
+          ? { title: t('plan.settingsFailed'), error: settings.error, onRetry: (): void => void settings.refetch() }
+          : undefined
+      }
     >
-      {opened &&
-        (settings.data ? (
-          <PlanModelProvider settings={settings.data}>
-            <Wizard />
-          </PlanModelProvider>
-        ) : settings.error ? (
-          <QueryErrorAlert
-            title={t('plan.settingsFailed')}
-            error={settings.error}
-            onRetry={(): void => void settings.refetch()}
-          />
-        ) : (
-          <Loader size="sm" aria-label={t('common.loading')} />
-        ))}
-    </Modal>
+      {opened && settings.data && (
+        <PlanModelProvider settings={settings.data}>
+          <Wizard />
+        </PlanModelProvider>
+      )}
+    </FormDrawer>
   );
 }

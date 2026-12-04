@@ -1,7 +1,8 @@
-import { Alert, Button, Drawer, Group, PasswordInput, Select, Stack, Text, TextInput } from '@mantine/core';
+import { PasswordInput, Select, Stack, Text, TextInput } from '@mantine/core';
+import { IconServer2 } from '@tabler/icons-react';
 import { type ChangeEvent, type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmCloseModal } from '@/components';
+import { FormDrawer, FormFooter } from '@/components';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { useConnectionMutations } from '@/hooks/connections';
 import type { Connection } from '@/schemas';
@@ -75,67 +76,56 @@ export function CaldavDrawer({ opened, connectionId, preset: initial, onClose }:
   };
 
   return (
-    <>
-      <Drawer
-        opened={opened}
-        onClose={choosing ? guard.forceClose : guard.requestClose}
-        position="right"
-        size="md"
-        padding="lg"
-        title={choosing ? t('caldav.chooseTitle') : t('caldav.title')}
-      >
-        {choosing ? (
-          <RemoteCalendarPicker connectionId={choosing} onDone={guard.forceClose} />
-        ) : (
-          <form onSubmit={submit} onInput={guard.markDirty} onChange={guard.markDirty}>
-            <Stack>
-              <Select
-                label={t('caldav.provider')}
-                data={(Object.keys(PRESETS) as Preset[]).map((p) => ({ value: p, label: t(`caldav.presets.${p}`) }))}
-                value={preset}
-                onChange={pick}
-                allowDeselect={false}
-              />
-              <TextInput
-                label={t('caldav.server')}
-                description={t(`caldav.hints.${preset}`)}
-                value={serverUrl}
-                onChange={(e: ChangeEvent<HTMLInputElement>): void => setServerUrl(e.currentTarget.value)}
-                placeholder="https://"
-                type="url"
-                required
-              />
-              <TextInput name="username" label={t('caldav.username')} autoComplete="username" required data-autofocus />
-              <PasswordInput
-                name="password"
-                label={t('caldav.password')}
-                description={t('caldav.passwordHint')}
-                autoComplete="off"
-                required
-              />
-              {addCaldav.isError && (
-                <Alert color="red" role="alert">
-                  {addCaldav.error.message}
-                </Alert>
-              )}
-              {addCaldav.isPending && (
-                <Text size="sm" role="status">
-                  {t('caldav.checking')}
-                </Text>
-              )}
-              <Group justify="flex-end">
-                <Button variant="default" onClick={guard.requestClose}>
-                  {t('common.cancel')}
-                </Button>
-                <Button type="submit" loading={addCaldav.isPending}>
-                  {t('caldav.connect')}
-                </Button>
-              </Group>
-            </Stack>
-          </form>
-        )}
-      </Drawer>
-      <ConfirmCloseModal opened={guard.asking} onDiscard={guard.discard} onKeep={guard.keepEditing} />
-    </>
+    <FormDrawer
+      opened={opened}
+      onClose={choosing ? guard.forceClose : guard.requestClose}
+      guard={guard}
+      title={choosing ? t('caldav.chooseTitle') : t('caldav.title')}
+      icon={<IconServer2 size={20} />}
+    >
+      {choosing ? (
+        <RemoteCalendarPicker connectionId={choosing} onDone={guard.forceClose} />
+      ) : (
+        <form onSubmit={submit} onInput={guard.markDirty} onChange={guard.markDirty}>
+          <Stack>
+            <Select
+              label={t('caldav.provider')}
+              data={(Object.keys(PRESETS) as Preset[]).map((p) => ({ value: p, label: t(`caldav.presets.${p}`) }))}
+              value={preset}
+              onChange={pick}
+              allowDeselect={false}
+            />
+            <TextInput
+              label={t('caldav.server')}
+              description={t(`caldav.hints.${preset}`)}
+              value={serverUrl}
+              onChange={(e: ChangeEvent<HTMLInputElement>): void => setServerUrl(e.currentTarget.value)}
+              placeholder="https://"
+              type="url"
+              required
+            />
+            <TextInput name="username" label={t('caldav.username')} autoComplete="username" required data-autofocus />
+            <PasswordInput
+              name="password"
+              label={t('caldav.password')}
+              description={t('caldav.passwordHint')}
+              autoComplete="off"
+              required
+            />
+            {addCaldav.isPending && (
+              <Text size="sm" role="status">
+                {t('caldav.checking')}
+              </Text>
+            )}
+            <FormFooter
+              submitLabel={t('caldav.connect')}
+              submitting={addCaldav.isPending}
+              onCancel={guard.requestClose}
+              error={addCaldav.isError && addCaldav.error.message}
+            />
+          </Stack>
+        </form>
+      )}
+    </FormDrawer>
   );
 }

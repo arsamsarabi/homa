@@ -1,6 +1,8 @@
-import { Alert, Button, Checkbox, Drawer, Group, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Button, Checkbox, Group, Select, Stack, Text, TextInput } from '@mantine/core';
+import { IconKey } from '@tabler/icons-react';
 import { type ChangeEvent, type FocusEvent, type FormEvent, type JSX, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FormDrawer, FormFooter } from '@/components';
 import { type NewApiKey, useApiKeyMutations } from '@/hooks/api-keys';
 import { API_KEY_EXPIRIES, API_KEY_SCOPES, type ApiKeyExpiry, type CreatedApiKey } from '@/schemas';
 
@@ -13,16 +15,9 @@ export function CreateKeyDrawer({ opened, onClose }: Props): JSX.Element {
   const { t } = useTranslation();
   // The form lives in the content, which unmounts on close: the next open starts empty, secret gone.
   return (
-    <Drawer
-      opened={opened}
-      onClose={onClose}
-      position="right"
-      size="md"
-      padding="lg"
-      title={t('developer.create.title')}
-    >
+    <FormDrawer opened={opened} onClose={onClose} title={t('developer.create.title')} icon={<IconKey size={20} />}>
       <CreateKeyContent onClose={onClose} />
-    </Drawer>
+    </FormDrawer>
   );
 }
 
@@ -81,9 +76,7 @@ function CreateKeyContent({ onClose }: { onClose: () => void }): JSX.Element {
               {copyNote && t(copyNote === 'copied' ? 'developer.create.copied' : 'developer.create.copyByHand')}
             </Text>
           </Stack>
-          <Group justify="flex-end">
-            <Button onClick={onClose}>{t('common.done')}</Button>
-          </Group>
+          <FormFooter submitLabel={t('common.done')} onSubmit={onClose} />
         </Stack>
       ) : (
         <form onSubmit={submit}>
@@ -120,19 +113,13 @@ function CreateKeyContent({ onClose }: { onClose: () => void }): JSX.Element {
               allowDeselect={false}
               onChange={(v: string | null): void => setExpiry((v ?? 'never') as ApiKeyExpiry)}
             />
-            {create.error && (
-              <Alert color="red" role="alert">
-                {t('developer.failed', { message: create.error.message })}
-              </Alert>
-            )}
-            <Group justify="flex-end">
-              <Button variant="default" onClick={onClose}>
-                {t('common.cancel')}
-              </Button>
-              <Button type="submit" loading={create.isPending} disabled={name.trim() === '' || scopes.length === 0}>
-                {t('developer.create.submit')}
-              </Button>
-            </Group>
+            <FormFooter
+              submitLabel={t('developer.create.submit')}
+              submitting={create.isPending}
+              submitDisabled={name.trim() === '' || scopes.length === 0}
+              onCancel={onClose}
+              error={create.error && t('developer.failed', { message: create.error.message })}
+            />
           </Stack>
         </form>
       )}

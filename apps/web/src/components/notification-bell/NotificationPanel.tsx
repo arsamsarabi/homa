@@ -12,7 +12,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core';
-import { IconBellCheck, IconSettings } from '@tabler/icons-react';
+import { IconAlertTriangle, IconBellCheck, IconSettings } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -101,7 +101,7 @@ export function NotificationPanel(p: NotificationPanelProps): JSX.Element {
           </Group>
         )}
         {p.error && (
-          <Alert color="red" role="alert" m="md">
+          <Alert color="red" role="alert" m="md" icon={<IconAlertTriangle size={18} aria-hidden />}>
             <Group justify="space-between">
               <Text size="sm">{t('notifications.loadFailed', { message: p.error })}</Text>
               <Button size="xs" variant="light" onClick={p.onRetry}>

@@ -1,4 +1,5 @@
 import { Alert, Button, FileInput, Group, List, Select, Stack, Text, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { type JSX, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '@/components';
@@ -65,7 +66,7 @@ export function ImportExportSection(): JSX.Element {
         )}
       </Group>
       {importer.isError && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('importExport.failed', { message: importer.error.message })}
         </Alert>
       )}

@@ -1,4 +1,5 @@
 import { Alert, Anchor, Badge, Button, Group, Stack, Text, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApiKeyMutations, useApiKeys } from '@/hooks/api-keys';
@@ -46,7 +47,7 @@ export function DeveloperSection(): JSX.Element {
         </Group>
       </Stack>
       {(keys.error ?? revoke.error) && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('developer.failed', { message: (keys.error ?? revoke.error)?.message })}
         </Alert>
       )}

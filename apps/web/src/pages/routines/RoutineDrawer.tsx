@@ -1,8 +1,5 @@
 import {
-  Alert,
-  Button,
   ColorInput,
-  Drawer,
   Group,
   MultiSelect,
   NativeSelect,
@@ -13,9 +10,10 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core';
+import { IconTargetArrow } from '@tabler/icons-react';
 import { type ChangeEvent, type FormEvent, type JSX, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmCloseModal, ReminderChips } from '@/components';
+import { FormDrawer, FormFooter, ReminderChips } from '@/components';
 import { useCalendars } from '@/hooks/calendar';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { usePeople } from '@/hooks/people';
@@ -104,11 +102,6 @@ function RoutineFormFields({
   return (
     <form onSubmit={submit} noValidate>
       <Stack>
-        {error && (
-          <Alert color="red" role="alert">
-            {t('routines.saveFailed', { message: error })}
-          </Alert>
-        )}
         <TextInput
           label={t('routines.fields.title')}
           value={f.title}
@@ -215,14 +208,12 @@ function RoutineFormFields({
           minRows={2}
           maxLength={5000}
         />
-        <Group justify="flex-end" gap="xs">
-          <Button variant="default" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button type="submit" loading={create.isPending || update.isPending}>
-            {t('routines.save')}
-          </Button>
-        </Group>
+        <FormFooter
+          submitLabel={t('routines.save')}
+          submitting={create.isPending || update.isPending}
+          onCancel={onClose}
+          error={error && t('routines.saveFailed', { message: error })}
+        />
       </Stack>
     </form>
   );
@@ -244,29 +235,25 @@ export function RoutineDrawer({ opened, routine, onClose, onSaved }: RoutineDraw
     if (opened) guard.resetDirty();
   }, [opened]);
   return (
-    <>
-      <Drawer
-        opened={opened}
-        onClose={guard.requestClose}
-        position="right"
-        size="md"
-        padding="lg"
-        title={routine ? t('routines.editTitle') : t('routines.newTitle')}
-      >
-        {opened && (
-          <RoutineFormFields
-            key={routine?.id ?? 'new'}
-            routine={routine}
-            onClose={guard.requestClose}
-            onSaved={(id: string): void => {
-              guard.forceClose();
-              onSaved(id);
-            }}
-            onDirty={guard.markDirty}
-          />
-        )}
-      </Drawer>
-      <ConfirmCloseModal opened={guard.asking} onDiscard={guard.discard} onKeep={guard.keepEditing} />
-    </>
+    <FormDrawer
+      opened={opened}
+      onClose={guard.requestClose}
+      guard={guard}
+      title={routine ? t('routines.editTitle') : t('routines.newTitle')}
+      icon={<IconTargetArrow size={20} />}
+    >
+      {opened && (
+        <RoutineFormFields
+          key={routine?.id ?? 'new'}
+          routine={routine}
+          onClose={guard.requestClose}
+          onSaved={(id: string): void => {
+            guard.forceClose();
+            onSaved(id);
+          }}
+          onDirty={guard.markDirty}
+        />
+      )}
+    </FormDrawer>
   );
 }

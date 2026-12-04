@@ -1,4 +1,5 @@
 import { Alert, Button, Stack, TextInput } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useResendVerification } from '@/hooks/session';
@@ -21,7 +22,7 @@ export function ResendVerification({ email }: { email?: string }): JSX.Element {
           </Alert>
         )}
         {state === 'failed' && (
-          <Alert color="red" role="alert">
+          <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
             {t('auth.sendFailed')}
           </Alert>
         )}

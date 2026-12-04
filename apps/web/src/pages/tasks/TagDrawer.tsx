@@ -1,8 +1,9 @@
-import { Alert, Button, Drawer, Group, Stack, Text, TextInput } from '@mantine/core';
+import { Button, Stack, Text, TextInput } from '@mantine/core';
+import { IconTag } from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
 import { type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmCloseModal } from '@/components';
+import { FormDrawer, FormFooter } from '@/components';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { useTagMutations } from '@/hooks/tasks';
 import type { Tag } from '@/schemas';
@@ -58,11 +59,6 @@ function TagForm({
   return (
     <form onSubmit={submit} onInput={onDirty} onChange={onDirty}>
       <Stack>
-        {error && (
-          <Alert color="red" role="alert">
-            {t('tasks.tagFailed', { message: error })}
-          </Alert>
-        )}
         <TextInput
           name="name"
           label={t('tasks.tagName')}
@@ -71,22 +67,20 @@ function TagForm({
           required
           data-autofocus
         />
-        <Group justify="space-between">
-          <Button variant="light" color="red" onClick={onDelete} loading={remove.isPending}>
-            {t('tasks.tagDelete')}
-          </Button>
-          <Group gap="xs">
-            <Button variant="default" onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" loading={rename.isPending}>
-              {t('tasks.tagSave')}
-            </Button>
-          </Group>
-        </Group>
         <Text size="xs" c="dimmed">
           {t('tasks.tagDeleteHint')}
         </Text>
+        <FormFooter
+          submitLabel={t('tasks.tagSave')}
+          submitting={rename.isPending}
+          onCancel={onClose}
+          error={error && t('tasks.tagFailed', { message: error })}
+          start={
+            <Button variant="subtle" color="red" onClick={onDelete} loading={remove.isPending}>
+              {t('tasks.tagDelete')}
+            </Button>
+          }
+        />
       </Stack>
     </form>
   );
@@ -101,26 +95,22 @@ export function TagDrawer(): JSX.Element {
     guard.resetDirty();
   }, [m.tagEditing?.id]);
   return (
-    <>
-      <Drawer
-        opened={m.tagEditing !== undefined}
-        onClose={guard.requestClose}
-        position="right"
-        size="md"
-        padding="lg"
-        title={t('tasks.editTag')}
-      >
-        {m.tagEditing && (
-          <TagForm
-            key={m.tagEditing.id}
-            tag={m.tagEditing}
-            onClose={guard.requestClose}
-            onSaved={guard.forceClose}
-            onDirty={guard.markDirty}
-          />
-        )}
-      </Drawer>
-      <ConfirmCloseModal opened={guard.asking} onDiscard={guard.discard} onKeep={guard.keepEditing} />
-    </>
+    <FormDrawer
+      opened={m.tagEditing !== undefined}
+      onClose={guard.requestClose}
+      guard={guard}
+      title={t('tasks.editTag')}
+      icon={<IconTag size={20} />}
+    >
+      {m.tagEditing && (
+        <TagForm
+          key={m.tagEditing.id}
+          tag={m.tagEditing}
+          onClose={guard.requestClose}
+          onSaved={guard.forceClose}
+          onDirty={guard.markDirty}
+        />
+      )}
+    </FormDrawer>
   );
 }

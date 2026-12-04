@@ -8,7 +8,14 @@ export function RunDeleteModal(): JSX.Element {
   const { t } = useTranslation();
   const { runQuestion, answerRun } = useCalendarPageModel().scope;
   return (
-    <Modal opened={runQuestion} onClose={() => answerRun(null)} title={t('routines.sessions.askTitle')} size="sm">
+    <Modal
+      opened={runQuestion}
+      onClose={() => answerRun(null)}
+      title={t('routines.sessions.askTitle')}
+      size="sm"
+      centered
+      radius="lg"
+    >
       <Stack>
         <Text size="sm">{t('routines.sessions.askBody')}</Text>
         <Button onClick={() => answerRun('refill')} data-autofocus>

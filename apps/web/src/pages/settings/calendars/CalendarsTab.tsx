@@ -1,8 +1,8 @@
-import { Alert, Button, Group, Loader, Modal, Stack, Text, Title } from '@mantine/core';
-import { IconPlus } from '@tabler/icons-react';
+import { Alert, Button, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { IconAlertTriangle, IconPlus } from '@tabler/icons-react';
 import { type JSX, useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { QueryErrorAlert } from '@/components';
+import { ConfirmDialog, QueryErrorAlert } from '@/components';
 import { CaldavDrawer, SubscribeDrawer } from '@/pages/settings/connections';
 import { AddCalendarDrawer } from './AddCalendarDrawer';
 import { CalendarEditDrawer } from './CalendarEditDrawer';
@@ -47,7 +47,13 @@ function CalendarsTabBody(): JSX.Element {
         </Button>
       </Group>
       {tab.oauth.errorKey && (
-        <Alert color="red" role="alert" withCloseButton onClose={tab.oauth.clearError}>
+        <Alert
+          color="red"
+          role="alert"
+          withCloseButton
+          onClose={tab.oauth.clearError}
+          icon={<IconAlertTriangle size={18} aria-hidden />}
+        >
           {t(tab.oauth.errorKey)}
         </Alert>
       )}
@@ -75,50 +81,34 @@ function CalendarsTabBody(): JSX.Element {
         onClose={tab.caldav.close}
       />
       <CalendarEditDrawer calendar={tab.editing.calendar} onClose={tab.editing.close} />
-      <Modal opened={removing.connection !== undefined} onClose={removing.close} title={t('connections.removeTitle')}>
-        <Stack>
-          <Text size="sm">
-            {t(removing.connection && isAccount(removing.connection) ? 'caldav.removeBody' : 'connections.removeBody', {
-              name: removing.connection ? connectionName(removing.connection, t('connections.untitled')) : '',
-            })}
-          </Text>
-          {removing.error && (
-            <Alert color="red" role="alert">
-              {removing.error}
-            </Alert>
-          )}
-          <Group justify="flex-end">
-            <Button variant="default" onClick={removing.close}>
-              {t('common.cancel')}
-            </Button>
-            <Button color="red" onClick={removing.confirm} loading={removing.busy}>
-              {t('connections.remove')}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
-      <Modal
+      <ConfirmDialog
+        opened={removing.connection !== undefined}
+        onClose={removing.close}
+        title={t('connections.removeTitle')}
+        confirmLabel={t('connections.remove')}
+        onConfirm={removing.confirm}
+        danger
+        busy={removing.busy}
+        error={removing.error}
+      >
+        <Text size="sm">
+          {t(removing.connection && isAccount(removing.connection) ? 'caldav.removeBody' : 'connections.removeBody', {
+            name: removing.connection ? connectionName(removing.connection, t('connections.untitled')) : '',
+          })}
+        </Text>
+      </ConfirmDialog>
+      <ConfirmDialog
         opened={removingCalendar.calendar !== undefined}
         onClose={removingCalendar.close}
         title={t('connections.removeTitle')}
+        confirmLabel={t('connections.removeFromHoma')}
+        onConfirm={removingCalendar.confirm}
+        danger
+        busy={removingCalendar.busy}
+        error={removingCalendar.error}
       >
-        <Stack>
-          <Text size="sm">{t('connections.removeMissingBody', { name: removingCalendar.calendar?.name ?? '' })}</Text>
-          {removingCalendar.error && (
-            <Alert color="red" role="alert">
-              {removingCalendar.error}
-            </Alert>
-          )}
-          <Group justify="flex-end">
-            <Button variant="default" onClick={removingCalendar.close}>
-              {t('common.cancel')}
-            </Button>
-            <Button color="red" onClick={removingCalendar.confirm} loading={removingCalendar.busy}>
-              {t('connections.removeFromHoma')}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+        <Text size="sm">{t('connections.removeMissingBody', { name: removingCalendar.calendar?.name ?? '' })}</Text>
+      </ConfirmDialog>
     </Stack>
   );
 }

@@ -22,7 +22,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 
 ## 2. Booking types (Booking page)
 
-- [ ] The top bar has a **Booking** icon. The page lists **Booking types** and **Upcoming bookings**, with empty-state text for each.
+- [ ] The account menu has **Booking** under **Go to**. The page lists **Booking types** and **Upcoming bookings**, with empty-state text for each.
 - [ ] **New booking type** opens a drawer: Title, Link name (follows the title until you edit it), Length (15 minutes to 4 hours), Description, hours and days (your planning hours by default), Free time before and after, Minimum notice (default 4 hours), Days ahead (1 to 365, default 30), Calendar (your own writable ones), **Ask me to approve** (off) and **On**.
 - [ ] Save is disabled with no title, no link name, a bad link name or an end before the start.
 - [ ] A link name you already use is refused with a message.

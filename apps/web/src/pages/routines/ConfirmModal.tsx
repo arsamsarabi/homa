@@ -1,6 +1,6 @@
-import { Button, Group, Modal, Stack, Text } from '@mantine/core';
+import { Text } from '@mantine/core';
 import type { JSX } from 'react';
-import { useTranslation } from 'react-i18next';
+import { ConfirmDialog } from '@/components';
 
 export type ConfirmModalProps = {
   opened: boolean;
@@ -14,20 +14,16 @@ export type ConfirmModalProps = {
 
 /** A short "are you sure?" with the consequence spelled out. */
 export function ConfirmModal(p: ConfirmModalProps): JSX.Element {
-  const { t } = useTranslation();
   return (
-    <Modal opened={p.opened} onClose={p.onClose} title={p.title}>
-      <Stack>
-        <Text size="sm">{p.body}</Text>
-        <Group justify="flex-end" gap="xs">
-          <Button variant="default" onClick={p.onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button color={p.danger ? 'red' : undefined} onClick={p.onConfirm} data-autofocus>
-            {p.confirmLabel}
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
+    <ConfirmDialog
+      opened={p.opened}
+      onClose={p.onClose}
+      title={p.title}
+      confirmLabel={p.confirmLabel}
+      onConfirm={p.onConfirm}
+      danger={p.danger}
+    >
+      <Text size="sm">{p.body}</Text>
+    </ConfirmDialog>
   );
 }

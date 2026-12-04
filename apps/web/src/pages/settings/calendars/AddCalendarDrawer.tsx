@@ -1,7 +1,8 @@
-import { Drawer, Stack, Text, UnstyledButton } from '@mantine/core';
-import { IconChevronRight } from '@tabler/icons-react';
+import { Stack, Text, UnstyledButton } from '@mantine/core';
+import { IconCalendarPlus, IconChevronRight } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FormDrawer } from '@/components';
 import classes from './AddCalendarDrawer.module.css';
 import { useCalendarsTabModel } from './CalendarsTabProvider';
 import type { AddSource } from './useCalendarsTab';
@@ -28,13 +29,11 @@ export function AddCalendarDrawer(): JSX.Element {
     (o) => (o.source.kind !== 'google' && o.source.kind !== 'microsoft') || tab.providers[o.source.kind],
   );
   return (
-    <Drawer
+    <FormDrawer
       opened={tab.picker.opened}
       onClose={tab.picker.close}
-      position="right"
-      size="md"
-      padding="lg"
       title={t('addCalendar.title')}
+      icon={<IconCalendarPlus size={20} />}
     >
       <Stack gap="xs">
         <Text size="sm" c="dimmed">
@@ -58,6 +57,6 @@ export function AddCalendarDrawer(): JSX.Element {
           ))}
         </Stack>
       </Stack>
-    </Drawer>
+    </FormDrawer>
   );
 }

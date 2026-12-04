@@ -1,4 +1,5 @@
 import { Alert, Anchor, Button, Divider, Loader, Stack, Text } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { type JSX, useState } from 'react';
@@ -86,7 +87,7 @@ export function AuthPage({ mode, invite }: { mode: AuthMode; invite?: string }):
             </Alert>
           )}
           {(error || altError) && (
-            <Alert color="red" role="alert">
+            <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
               {t('auth.failed', { message: error ?? altError })}
             </Alert>
           )}

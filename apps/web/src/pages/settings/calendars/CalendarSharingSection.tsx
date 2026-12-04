@@ -1,6 +1,6 @@
 // Per-calendar sharing: default access plus person and circle grants (owner only).
 import { ActionIcon, Alert, Button, Group, Loader, NativeSelect, Stack, Text, Title } from '@mantine/core';
-import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconAlertTriangle, IconPlus, IconTrash } from '@tabler/icons-react';
 import { type ChangeEvent, type JSX, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '@/components';
@@ -191,7 +191,7 @@ export function CalendarSharingSection({ calendarId }: CalendarSharingSectionPro
             </Button>
           </Stack>
           {(error || put.isError) && (
-            <Alert color="red" role="alert">
+            <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
               {t('sharing.saveFailed', { message: error ?? put.error?.message })}
             </Alert>
           )}

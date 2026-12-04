@@ -1,0 +1,49 @@
+/* No bottom padding: the footer brings its own, so it sits flush when it sticks. */
+.body {
+  padding-block-end: 0;
+}
+
+.header {
+  align-items: flex-start;
+  border-block-end: 1px solid var(--mantine-color-default-border);
+  margin-block-end: var(--mantine-spacing-lg);
+}
+
+.titleSlot {
+  min-inline-size: 0;
+}
+
+/* Body text font, not the display face used for page headings. */
+.title {
+  font-family: var(--mantine-font-family);
+  line-height: 1.3;
+}
+
+/* Layouts inside can size to the panel with container queries. */
+.content {
+  container-type: inline-size;
+}
+
+/* Forms without a FormFooter (loading, read-only) still get space at the end. */
+.content:not(:has(.footer)) {
+  padding-block-end: var(--mantine-spacing-lg);
+}
+
+.footer {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  margin-block-start: var(--mantine-spacing-xs);
+  margin-inline: calc(-1 * var(--mantine-spacing-lg));
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  padding-block-end: max(var(--mantine-spacing-md), env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+}
+
+/* Finger-sized actions on touch screens. */
+@media (pointer: coarse) {
+  .footer button {
+    min-block-size: 44px;
+  }
+}

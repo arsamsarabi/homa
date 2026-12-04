@@ -1,4 +1,5 @@
 import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert, SettingsFields } from '@/components';
@@ -31,7 +32,7 @@ export function PersonalStep({ onDone, onBack }: { onDone: () => void; onBack: (
       <Text size="sm">{t('setup.personalIntro')}</Text>
       <SettingsFields value={draft.value} browserTz={browserTimeZone()} onChange={draft.change} />
       {draft.error && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('settings.saveFailed', { message: draft.error })}
         </Alert>
       )}
