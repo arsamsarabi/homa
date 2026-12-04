@@ -111,6 +111,8 @@ describe('usernameBase', () => {
   test('from the name, else the email, else "user"', () => {
     expect(usernameBase('Ada Lovelace', 'x@example.com')).toBe('ada-lovelace');
     expect(usernameBase('  Ada!! ', 'x@example.com')).toBe('ada');
+    expect(usernameBase('--Ada---Lovelace--', 'x@example.com')).toBe('ada-lovelace');
+    expect(usernameBase(`${'-'.repeat(50_000)}xyz`, 'x@example.com')).toBe('xyz');
     expect(usernameBase('آدا', 'ada.l@example.com')).toBe('ada-l');
     expect(usernameBase('x', 'yo@example.com')).toBe('user');
     expect(usernameBase('a'.repeat(40), 'x@example.com')).toHaveLength(26);

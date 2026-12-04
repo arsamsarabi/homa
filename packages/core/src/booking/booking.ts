@@ -99,7 +99,8 @@ export const USERNAME_PATTERN: RegExp = /^[a-z0-9-]{3,30}$/;
 export const RESERVED_USERNAMES: ReadonlySet<string> = new Set(['cancel', 'approve', 'decline']);
 
 const slug = (s: string): string => {
-  const trim = (x: string): string => x.replace(/^-+|-+$/g, '');
+  // Runs of non-alphanumerics are already one dash, so trimming a single dash each end is enough.
+  const trim = (x: string): string => x.replace(/^-|-$/g, '');
   return trim(trim(s.toLowerCase().replace(/[^a-z0-9]+/g, '-')).slice(0, 26));
 };
 
