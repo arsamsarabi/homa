@@ -97,6 +97,8 @@ const Env = z
       .enum(['true', 'false'])
       .default('true')
       .transform((v) => v === 'true'),
+    // Requests per minute from one address to /api, /mcp and /dav; 0 turns the limit off.
+    HOMA_API_RATE_LIMIT: z.coerce.number().int().min(0).default(600),
     // Behind a reverse proxy that appends the real client address to X-Forwarded-For (the
     // bundled nginx does): rate limits then key on the last entry instead of the socket peer.
     HOMA_TRUSTED_PROXY: z

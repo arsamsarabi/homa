@@ -10,7 +10,7 @@ import { ImportExportSection, TodoistImportSection } from '@/pages/settings/impo
 import { ChannelsSection, NotificationsSection } from '@/pages/settings/notifications';
 import { PlanningFields } from '@/pages/settings/PlanningFields';
 import { PeopleSection } from '@/pages/settings/people';
-import { SecuritySection } from '@/pages/settings/security';
+import { DeleteAccountSection, SecuritySection } from '@/pages/settings/security';
 import { SharingTab } from '@/pages/settings/sharing';
 import { UsernameSection } from '@/pages/settings/username';
 import { SETTINGS_TABS, type SettingsTab } from '@/schemas';
@@ -92,6 +92,7 @@ export function SettingsPage(): JSX.Element {
           <Tabs.Panel value="security">
             <Stack gap="xl">
               <SecuritySection />
+              <DeleteAccountSection />
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="developer">

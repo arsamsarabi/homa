@@ -72,6 +72,17 @@ const poll: Poll = {
 };
 
 describe('poll page', () => {
+  test('a deleted account’s place is named "Deleted account"', async () => {
+    const gone = { ...poll.participants[1], id: 'pc', userId: null, guest: true, name: '', deleted: true };
+    const withGone = { ...poll, participants: [...poll.participants, gone] } as Poll;
+    renderApp('/polls/p1', (url, req) => {
+      if (url.pathname === '/api/polls/p1/prefill') return json({ cannot: [] });
+      if (url.pathname === '/api/polls/p1') return json(withGone);
+      return user(url, req);
+    });
+    expect((await screen.findAllByText('Deleted account')).length).toBeGreaterThan(0);
+  });
+
   test('the ballot starts with clashes under can’t, ranks with buttons and saves the answer', async () => {
     const sent: unknown[] = [];
     renderApp('/polls/p1', async (url, req) => {

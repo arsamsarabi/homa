@@ -56,6 +56,14 @@ Moving or deleting an event right after creating it, before the save has finishe
 
 Fixed: in the day and week views, events, tentative holds, task blocks, routine sessions and the open event's placeholder that overlap in time now sit side by side in their own lanes instead of on top of each other. Text is clipped to its block, very short events show only their title on one line, and a short block no longer covers the start of the next one. The planning wizard's preview lays out busy time and proposed blocks the same way.
 
+Delete your account in Settings → Security → **Delete account**: the dialog lists what goes and asks for your password (passkey and single sign-on accounts delete within 10 minutes of signing in). Your calendars, events, tasks, routines, reminders, polls you organize, booking pages, API keys and shares are deleted; guests with upcoming bookings get a cancellation email, and your answers in other people's polls stay as "Deleted account". The only admin can't delete their own account. Admins have a new **People** tab on the Admin page listing every account, where they can delete one after typing its email address. With email set up, a deleted account's address gets a notice. `POST /api/auth/delete-user` is on; `PollParticipant` gains `deleted`.
+
+A general rate limit: one address may send 600 requests a minute to `/api`, `/mcp` and `/dav`, and gets `429` with `Retry-After` past that. `HOMA_API_RATE_LIMIT` changes the number, and `0` turns it off. Behind a reverse proxy, set `HOMA_TRUSTED_PROXY=true`, or every client shares the proxy's address and its budget.
+
+Security fixes from the v1 review. Sign-in, sign-up and password limits now count the client address Homa resolves (the connection's, or with `HOMA_TRUSTED_PROXY=true` the proxy's last `X-Forwarded-For` entry) instead of an `X-Forwarded-For` header a client could set itself, so changing that header no longer gets around them. The first-run setup code stops taking guesses after 25 wrong tries in all, until Homa restarts. Request bodies are capped at 8 MB before any route reads them. Every answer sends `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`, so Homa can't be framed by another site. Changing an ntfy or Gotify channel's server now needs its token again ("Enter the token again when you change the server"), so a saved token never goes to a new server.
+
+The self-hosting docs gain **Upgrading from 0.3 to 1.0**, **Check a backup** (restoring a dump into a scratch database) and **Deleting accounts**, and the security policy now covers the latest release.
+
 ## [0.3.0] - 2026-11-27
 
 Settings → Security explains when adding or removing a passkey needs a recent sign-in (Better Auth's `SESSION_NOT_FRESH`), with a button to sign out and back in, instead of showing "Session is not fresh".

@@ -7,8 +7,9 @@ import type { OpenAPIHono } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
 import type { Context } from 'hono';
 import { serveStatic } from 'hono/bun';
+import { secureHeaders } from 'hono/secure-headers';
 import { apiKeyAuth, apiKeysApi } from '@/api-keys';
-import type { Auth } from '@/auth';
+import { type Auth, CLIENT_IP_HEADER } from '@/auth';
 import { bookingApi, bookingLinksApi, bookingMail, publicBookingApi } from '@/booking';
 import { calendarApi } from '@/calendar';
 import type { OidcSettings } from '@/config';
@@ -27,6 +28,8 @@ import { routineLinksApi, routinesApi } from '@/routines';
 import { searchApi } from '@/search';
 import { settingsApi } from '@/settings';
 import { tasksApi } from '@/tasks';
+import { apiRateLimit } from './api-rate-limit';
+import { clientIp } from './client-ip';
 import { handleError, notFound } from './errors';
 import { healthApi } from './health';
 import { addSecuritySchemes, newApi, openApiConfig } from './openapi';
@@ -68,6 +71,8 @@ export type AppDeps = {
   secret?: string;
   /** HOMA_TRUSTED_PROXY: take the client address from X-Forwarded-For (see clientIp). */
   trustedProxy?: boolean;
+  /** HOMA_API_RATE_LIMIT: requests a minute per address on /api, /mcp and /dav; unset or 0 is off. */
+  apiRateLimit?: number;
 };
 
 /** The /api routes. Without `deps` (tests, the OpenAPI dump) routes that need a user answer 401. */
@@ -127,6 +132,16 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
 export function createApp(deps?: AppDeps, webDir?: string): OpenAPIHono {
   const app = newApi();
   const auth = deps?.auth;
+  // No framing (clickjacking), no MIME sniffing, no referrer. HSTS is the reverse proxy's call, and
+  // other origins may load resources such as the logo in emails, so CORP stays off.
+  app.use(
+    '*',
+    secureHeaders({ xFrameOptions: 'DENY', strictTransportSecurity: false, crossOriginResourcePolicy: false }),
+  );
+  if (deps?.apiRateLimit) {
+    const limit = apiRateLimit(deps.apiRateLimit, deps.trustedProxy);
+    for (const path of ['/api/*', '/mcp', '/mcp/*', '/dav', '/dav/*', '/.well-known/caldav']) app.use(path, limit);
+  }
   if (deps?.demo) app.use('/api/*', demoGuard());
   // Any write may change what a follow feed shows (grants, levels, follows, events): drop cached feeds.
   app.use('/api/*', async (c, next) => {
@@ -135,7 +150,13 @@ export function createApp(deps?: AppDeps, webDir?: string): OpenAPIHono {
   });
   // API keys (9b): before the auth handler, so no key reaches /api/auth.
   if (deps) app.use('/api/*', apiKeyAuth(deps));
-  if (auth) app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
+  if (auth)
+    app.on(['GET', 'POST'], '/api/auth/*', (c) => {
+      // Whatever the client sent in this header is replaced by the address Homa trusts.
+      const req = new Request(c.req.raw);
+      req.headers.set(CLIENT_IP_HEADER, clientIp(c, deps?.trustedProxy));
+      return auth.handler(req);
+    });
   app.route('/api', createApi(deps));
   app.all('/api/*', notFound);
   // Private follow feeds (7g): outside /api and its session middleware, the token is the credential.

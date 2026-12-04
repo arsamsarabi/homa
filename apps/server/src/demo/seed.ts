@@ -26,7 +26,7 @@ const ymd = (d: Date): string => d.toISOString().slice(0, 10);
 export async function seedDemo(db: Db, opts: SeedAuth, now = new Date()): Promise<string> {
   const auth = createAuth(db, {
     ...opts,
-    setupGate: { current: (): string => '', check: (): boolean => true },
+    setupGate: { current: (): string => '', check: (): boolean => true, locked: (): boolean => false },
     passkey: { rpID: 'localhost', rpName: 'Homa', origin: opts.baseURL },
   });
   const { user } = await auth.api.signUpEmail({ body: { ...DEMO_ACCOUNT } });

@@ -29,7 +29,7 @@ Open http://localhost:3000 to set up the instance. The first account becomes the
 docker compose -f deploy/docker/compose.yaml logs api | grep 'first-run setup code'
 ```
 
-Five wrong tries replace the code with a new one, also printed in the log.
+Five wrong tries replace the code with a new one, also printed in the log. After 25 wrong tries in all, setup stops taking codes until you restart Homa (`docker compose -f deploy/docker/compose.yaml restart api`), so nobody can guess their way in.
 
 `HOMA_VERSION` pins the release you run; pick the newest from [Releases](https://github.com/arsamsarabi/homa/releases). Without it Compose runs `latest`. To check that the image came from this repository's release workflow, see [Verify the image](./operations.md#verify-the-image). To build the image from your checkout instead, add `--build` to `docker compose up`.
 

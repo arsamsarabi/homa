@@ -127,6 +127,14 @@ describe.skipIf(!testDatabaseUrl)('notification channels', () => {
     // The stored config is ciphertext.
     const [row] = await t.db.select().from(schema.notificationChannels).limit(1);
     expect(row?.config).toMatch(/^v1\./);
+    // A new server needs the token again: the saved one never goes to another server.
+    const moved = await call('PATCH', `/notification-channels/${ntfy.body.id}`, { server: `${base}/other` });
+    expect(moved.status).toBe(400);
+    const movedWithToken = await call('PATCH', `/notification-channels/${ntfy.body.id}`, {
+      server: `${base}/other`,
+      token: 'tk_new',
+    });
+    expect(movedWithToken.body).toMatchObject({ server: `${base}/other`, hasToken: true });
     // Removing the token, renaming; a rotated secret is shown again.
     const patched = await call('PATCH', `/notification-channels/${ntfy.body.id}`, { token: null, name: 'Mobile' });
     expect(patched.body).toMatchObject({ name: 'Mobile', hasToken: false, topic: 'ada-123' });

@@ -152,6 +152,8 @@ One PR in five parts: 9-0 calendar overlap fixes, 9a search, 9b API keys and MCP
 
 ## Phase 10: v1 release
 
+Designed in [phase-10-v1.md](../design/phase-10-v1.md). Account deletion, a general rate limit, the security review and the docs (10a to 10d) are built on `feat/v1`, 2026-12-04; email confirmation was already on by default with SMTP. The sites (10e, `homa-infra`) and the release (10f) follow.
+
 - Self-hosting docs, upgrade notes, backup guide.
 - Hardening: rate limits, email verification, account deletion, security review.
 - Marketing site and docs site in `homa-infra`; launch.

@@ -19,6 +19,8 @@ export const PollParticipantSchema = z.object({
   required: z.boolean(),
   responded: z.boolean(),
   holds: z.boolean(),
+  /** The account was deleted; the web app names it "Deleted account". */
+  deleted: z.boolean().optional(),
 });
 export type PollParticipant = z.infer<typeof PollParticipantSchema>;
 

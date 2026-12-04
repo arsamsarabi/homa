@@ -7,6 +7,8 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { homaClient, unwrap } from '@/api';
 import { calendarKeys } from '@/hooks/calendar';
@@ -39,13 +41,24 @@ export const usePolls = (view: PollView): UseQueryResult<PollSummary[]> =>
       PollSummaryListSchema.parse(await unwrap(homaClient.GET('/polls', { params: { query: { view } } }))),
   });
 
-export const usePoll = (id: string | undefined): UseQueryResult<Poll> =>
-  useQuery({
+export function usePoll(id: string | undefined): UseQueryResult<Poll> {
+  const { t } = useTranslation();
+  // A deleted account's place has no name of its own; it's named here so every view shows it.
+  const select = useCallback(
+    (p: Poll): Poll =>
+      p.participants.some((x) => x.deleted)
+        ? { ...p, participants: p.participants.map((x) => (x.deleted ? { ...x, name: t('polls.deletedPerson') } : x)) }
+        : p,
+    [t],
+  );
+  return useQuery({
     queryKey: pollKeys.one(id ?? ''),
     enabled: Boolean(id),
     queryFn: async (): Promise<Poll> =>
       PollSchema.parse(await unwrap(homaClient.GET('/polls/{id}', { params: { path: { id: id ?? '' } } }))),
+    select,
   });
+}
 
 /** What clashes with your calendars, where your answer starts it: slot ids, or painted cells (ISO). */
 export type PollPrefill = { cannot: string[]; cells: string[] };

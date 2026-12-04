@@ -3802,6 +3802,10 @@
           },
           "holds": {
             "type": "boolean"
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "A place whose account was deleted; its answers still count"
           }
         },
         "required": [
@@ -3812,7 +3816,8 @@
           "email",
           "required",
           "responded",
-          "holds"
+          "holds",
+          "deleted"
         ]
       },
       "PollAnswer": {

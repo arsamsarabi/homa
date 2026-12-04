@@ -2,12 +2,13 @@
 
 ## Supported versions
 
-Homa is pre-v1. There are no releases or published images yet: people build it from this repository. Security fixes land on `main`.
+Security fixes go into the latest release and `main`. Upgrade to the latest release to get them; see [Upgrades](../docs/self-hosting/operations.md#upgrades).
 
 | Version | Supported |
 | --- | --- |
+| Latest 1.x release | Yes |
 | `main` | Yes |
-| Older commits | No: update to the latest `main` |
+| Older releases, including 0.x | No: upgrade to the latest release |
 
 ## Reporting a vulnerability
 
@@ -18,7 +19,7 @@ Report it privately through GitHub: open the repository's **Security** tab and c
 Include:
 
 - What the problem is and what an attacker could do with it: read, change or take over what, and with what access to start with
-- The commit you tested (`git rev-parse --short HEAD`)
+- The version you tested (the `version` from `/api/health`), or the commit if you built it yourself (`git rev-parse --short HEAD`)
 - How the instance was set up, if it matters: behind a reverse proxy or not, which connections are in use (ICS, CalDAV, Google, Microsoft), and any non-default settings such as `HOMA_SYNC_ALLOW_PRIVATE_NETWORKS`
 - Steps to reproduce, or a proof of concept
 
@@ -48,4 +49,4 @@ Out of scope (report these as normal bugs):
 - Setups that go against the [self-hosting docs](../docs/self-hosting/quick-start.md), such as test-only settings (`HOMA_SETUP_CODE`, `HOMA_AUTH_RATE_LIMIT=false`) in production, or a published Postgres port
 - What an instance admin can do by design
 - Attacks that need an already compromised host, browser or account
-- Denial of service through request volume alone
+- Denial of service through request volume alone (the per-address limits, such as `HOMA_API_RATE_LIMIT`, are the defense)

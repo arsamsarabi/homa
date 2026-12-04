@@ -2,6 +2,7 @@
 import { createDb, repo, runMigrations } from '@homa/db';
 import type { PgBoss } from 'pg-boss';
 import { createAuth } from './auth';
+import { bookingMail } from './booking';
 import { type Config, loadConfig, oidcFrom, passkeyFrom } from './config';
 import { syncSettingsFrom } from './connections';
 import { seedDemo } from './demo';
@@ -27,10 +28,15 @@ if (role !== 'worker') {
 }
 
 // Until the first account exists, signing up needs this code; print it now so it's in the log.
+/** Every request body, before routes and their own limits. */
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
+
 const setupGate = createSetupGate({
   fixed: config.HOMA_SETUP_CODE,
   announce: (code: string): void =>
     log.warn(`first-run setup code: ${code} (enter it on the setup page to create the admin)`, { setupCode: code }),
+  onLock: (): void =>
+    log.error('too many wrong setup codes: restart Homa to get a new code and set up the admin account'),
 });
 // A demo instance seeds its shared account instead of waiting for an admin.
 if (role !== 'worker' && config.HOMA_DEMO && (await repo.countUsers(db)) === 0) {
@@ -53,6 +59,8 @@ const server =
     ? undefined
     : Bun.serve({
         port: config.PORT,
+        // The largest bodies are imports (5 MB); Bun's default would read 128 MB before any check.
+        maxRequestBodySize: MAX_BODY_BYTES,
         fetch: createApp(
           {
             db,
@@ -66,6 +74,7 @@ const server =
               // rpName is the instance name at start; renaming needs a restart for the WebAuthn prompt.
               passkey: passkeyFrom(config, (await getInstanceSettings(db)).name),
               oidc,
+              bookingMail: bookingMail({ notify, secret: config.BETTER_AUTH_SECRET }),
             }),
             sync,
             push,
@@ -74,6 +83,7 @@ const server =
             oidc,
             secret: config.BETTER_AUTH_SECRET,
             trustedProxy: config.HOMA_TRUSTED_PROXY,
+            apiRateLimit: config.HOMA_API_RATE_LIMIT,
           },
           config.HOMA_WEB_DIR,
         ).fetch,

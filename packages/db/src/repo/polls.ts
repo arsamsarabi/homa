@@ -256,6 +256,20 @@ async function claimWhere(db: Executor, userId: string, match: SQL): Promise<str
   return rows.map((r) => r.id);
 }
 
+/**
+ * Before an account is deleted: its places in other people's polls become nameless guests, so the
+ * answers still count. A guest row with no name and no email is how a deleted account shows (no
+ * real guest has neither). Link version 0 was never signed into a link.
+ */
+export async function detachParticipations(db: Executor, userId: string): Promise<number> {
+  const rows = await db
+    .update(pollParticipants)
+    .set({ userId: null, guestEmail: null, guestName: null, linkVersion: 0, holds: false })
+    .where(eq(pollParticipants.userId, userId))
+    .returning({ id: pollParticipants.id });
+  return rows.length;
+}
+
 export async function findParticipant(
   db: Executor,
   pollId: string,
