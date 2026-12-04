@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.0.0 (Unraid already follows `latest`).
+
 ## [1.0.0] - 2026-12-04
 
 The first stable release. It includes everything in [1.0.0-rc.1](https://github.com/arsamsarabi/homa/releases/tag/v1.0.0-rc.1), plus:
