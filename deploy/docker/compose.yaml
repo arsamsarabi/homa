@@ -40,6 +40,8 @@ x-homa: &homa
     HOMA_MICROSOFT_CLIENT_SECRET: ${HOMA_MICROSOFT_CLIENT_SECRET:-}
     # Only for automated tests: false lifts the sign-in and sign-up rate limits.
     HOMA_AUTH_RATE_LIMIT: ${HOMA_AUTH_RATE_LIMIT:-true}
+    # Requests a minute from one address to /api, /mcp and /dav; 0 turns the limit off.
+    HOMA_API_RATE_LIMIT: ${HOMA_API_RATE_LIMIT:-600}
 
 services:
   api:

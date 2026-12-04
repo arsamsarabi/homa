@@ -42,6 +42,8 @@ export const pollOut = (v: PollView): z.infer<typeof Poll> => ({
     required: x.required,
     responded: x.respondedAt !== null,
     holds: x.holds,
+    // repo.detachParticipations: no real guest has neither a name nor an email.
+    deleted: x.userId === null && !x.guestName && !x.email,
   })),
   answers: v.answers,
   results: v.results.map((r) => ({

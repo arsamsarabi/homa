@@ -322,6 +322,7 @@
     "tabs": {
       "general": "General",
       "access": "Sign-ups and invites",
+      "users": "People",
       "sso": "Single sign-on"
     }
   },
@@ -1308,7 +1309,8 @@
       "dayMix": "{{free}} free, {{maybe}} maybe, {{cannot}} can't, {{unknown}} not answered",
       "zoomDay": "{{date}}: show half hours",
       "allDays": "Back to all days"
-    }
+    },
+    "deletedPerson": "Deleted account"
   },
   "guestPoll": {
     "namePrompt": "What's your name?",
@@ -1700,5 +1702,38 @@
     "bookedHint": "Check your email for the invite and a link to cancel.",
     "requestedHint": "You'll get an email when it's approved or declined.",
     "approvalNote": "Bookings here wait for approval. You'll get an email either way."
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "hint": "Delete your Homa account and everything in it. This cannot be undone.",
+    "open": "Delete account…",
+    "confirmTitle": "Delete your account?",
+    "whatGoes": "Deleting your account removes:",
+    "goesData": "Your calendars, events, tasks, routines and reminders",
+    "goesShares": "Everything you share with people, and what they share with you",
+    "goesBookings": "Your booking pages. Guests with upcoming bookings are emailed that they are cancelled",
+    "goesPolls": "Polls you organize. Your answers in other people's polls stay, as \"Deleted account\"",
+    "noUndo": "You can't undo this.",
+    "password": "Your password",
+    "recentSignIn": "You signed in without a password, so this works within 10 minutes of signing in.",
+    "signInAgain": "Your sign-in is too old to delete the account with. Sign in again, then delete it within 10 minutes.",
+    "confirm": "Delete my account",
+    "done": "Your account was deleted."
+  },
+  "adminUsers": {
+    "hint": "Everyone with an account on this Homa. Deleting an account removes everything in it; you can't undo it. To delete your own, use Settings → Security.",
+    "name": "Name",
+    "email": "Email",
+    "joined": "Joined",
+    "actions": "Actions",
+    "admin": "Admin",
+    "delete": "Delete",
+    "deleteLabel": "Delete {{email}}",
+    "confirmTitle": "Delete this account?",
+    "confirmBody": "{{email}}'s calendars, events, tasks, routines, polls and booking pages will be deleted, and their upcoming booking guests emailed. You can't undo this.",
+    "typeEmail": "Type their email address to confirm",
+    "confirm": "Delete account",
+    "deleted": "{{email}} was deleted.",
+    "loadFailed": "Couldn't load the accounts"
   }
 }

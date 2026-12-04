@@ -2970,6 +2970,8 @@ export interface components {
             required: boolean;
             responded: boolean;
             holds: boolean;
+            /** @description A place whose account was deleted; its answers still count */
+            deleted: boolean;
         };
         PollAnswer: {
             /** Format: uuid */

@@ -75,6 +75,7 @@ jobs:
           echo "HOMA_ENCRYPTION_KEY=$key" >> "$GITHUB_ENV"
           # The specs sign up several accounts from one address within seconds.
           echo "HOMA_AUTH_RATE_LIMIT=false" >> "$GITHUB_ENV"
+          echo "HOMA_API_RATE_LIMIT=0" >> "$GITHUB_ENV"
       - run: docker compose build
       - run: docker compose up -d --wait --wait-timeout 120
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0

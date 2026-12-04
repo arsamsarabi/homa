@@ -7,6 +7,7 @@ import { useInstance, useInstanceSettingsDraft } from '@/hooks/instance';
 import { isolate } from '@/lib/i18n';
 import { ADMIN_TABS, type AdminTab } from '@/schemas';
 import { useAnnouncer } from '@/stores';
+import { UsersPanel } from './UsersPanel';
 
 /** The instance's settings, for its admins, in tabs kept in the URL (`?tab=`) like Settings. */
 export function AdminPage(): JSX.Element {
@@ -59,6 +60,9 @@ export function AdminPage(): JSX.Element {
         >
           <Tabs.Panel value="general">{form('general')}</Tabs.Panel>
           <Tabs.Panel value="access">{form('access')}</Tabs.Panel>
+          <Tabs.Panel value="users">
+            <UsersPanel />
+          </Tabs.Panel>
           <Tabs.Panel value="sso">
             <Stack gap="xs" component="section" aria-labelledby="oidc-status">
               <Title order={2} size="h4" id="oidc-status">

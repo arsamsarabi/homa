@@ -23,6 +23,12 @@ const TEXT = {
       button: 'Choose a new password',
       note: "The link works once, for 1 hour. If you didn't ask for this, ignore this email and your password stays the same.",
     },
+    deleted: {
+      subject: 'Your Homa account was deleted',
+      heading: 'Your account was deleted',
+      body: 'Your Homa account and everything in it (calendars, events, tasks, routines, polls and booking pages) have been deleted. Guests with upcoming bookings were told they are cancelled.',
+      note: "If you didn't do this, contact the person who runs this Homa.",
+    },
   },
   fa: {
     hi: (name: string): string => `سلام ${name}،`,
@@ -40,6 +46,12 @@ const TEXT = {
       body: 'درخواستی برای بازنشانی گذرواژهٔ حساب همای شما رسیده است. با دکمهٔ زیر گذرواژهٔ تازه‌ای انتخاب کنید.',
       button: 'انتخاب گذرواژهٔ تازه',
       note: 'این پیوند فقط یک بار و تا یک ساعت کار می‌کند. اگر این درخواست از شما نبوده، این ایمیل را نادیده بگیرید؛ گذرواژه‌تان تغییر نمی‌کند.',
+    },
+    deleted: {
+      subject: 'حساب همای شما حذف شد',
+      heading: 'حساب شما حذف شد',
+      body: 'حساب همای شما و همهٔ محتوای آن (تقویم‌ها، رویدادها، کارها، روال‌ها، نظرسنجی‌ها و صفحه‌های رزرو) حذف شد. به مهمانانی که رزرو پیش رو داشتند اطلاع داده شد که رزروشان لغو شده است.',
+      note: 'اگر این کار را شما انجام نداده‌اید، با گردانندهٔ این هما تماس بگیرید.',
     },
   },
 } as const;
@@ -74,6 +86,27 @@ export function accountEmail(
     heading: m.heading,
     paragraphs: [hi, m.body],
     button: { label: m.button, url, fallback: w.orLink },
+    note: m.note,
+  });
+  return { to: to.email, subject: m.subject, text, html };
+}
+
+/** The notice after an account is deleted: no link, nothing left to open. */
+export function accountDeletedEmail(
+  language: EmailLanguage,
+  to: { email: string; name: string },
+  appUrl: string,
+): Mail {
+  const w = TEXT[language];
+  const m = w.deleted;
+  const hi = w.hi(to.name.trim() || to.email);
+  const text = `${hi}\n\n${m.body}\n\n${m.note}\n`;
+  const html = emailHtml({
+    language,
+    appUrl,
+    title: m.subject,
+    heading: m.heading,
+    paragraphs: [hi, m.body],
     note: m.note,
   });
   return { to: to.email, subject: m.subject, text, html };

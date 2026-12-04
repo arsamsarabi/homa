@@ -27,6 +27,7 @@ import { routineLinksApi, routinesApi } from '@/routines';
 import { searchApi } from '@/search';
 import { settingsApi } from '@/settings';
 import { tasksApi } from '@/tasks';
+import { apiRateLimit } from './api-rate-limit';
 import { handleError, notFound } from './errors';
 import { healthApi } from './health';
 import { addSecuritySchemes, newApi, openApiConfig } from './openapi';
@@ -68,6 +69,8 @@ export type AppDeps = {
   secret?: string;
   /** HOMA_TRUSTED_PROXY: take the client address from X-Forwarded-For (see clientIp). */
   trustedProxy?: boolean;
+  /** HOMA_API_RATE_LIMIT: requests a minute per address on /api, /mcp and /dav; unset or 0 is off. */
+  apiRateLimit?: number;
 };
 
 /** The /api routes. Without `deps` (tests, the OpenAPI dump) routes that need a user answer 401. */
@@ -127,6 +130,10 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
 export function createApp(deps?: AppDeps, webDir?: string): OpenAPIHono {
   const app = newApi();
   const auth = deps?.auth;
+  if (deps?.apiRateLimit) {
+    const limit = apiRateLimit(deps.apiRateLimit, deps.trustedProxy);
+    for (const path of ['/api/*', '/mcp', '/mcp/*', '/dav', '/dav/*', '/.well-known/caldav']) app.use(path, limit);
+  }
   if (deps?.demo) app.use('/api/*', demoGuard());
   // Any write may change what a follow feed shows (grants, levels, follows, events): drop cached feeds.
   app.use('/api/*', async (c, next) => {

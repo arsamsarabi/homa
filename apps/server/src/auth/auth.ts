@@ -18,8 +18,9 @@ import { passkey } from '@better-auth/passkey';
 import { type Db, schema } from '@homa/db';
 import { type BetterAuthOptions, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { admin, genericOAuth } from 'better-auth/plugins';
+import type { BookingMail } from '@/booking/bookings-service';
 import { assignUsername } from '@/booking/usernames';
 import { createCalendar } from '@/calendar/calendars-service';
 import type { OidcSettings, PasskeySettings } from '@/config';
@@ -30,7 +31,8 @@ import { claimInviteForSignUp, INVITE_HEADER, recordInviteUse } from '@/people/i
 import { guestLinks } from '@/polls/guest-links';
 import { claimGuestSignUp } from '@/polls/guests-service';
 import type { Mail } from '@/reminders';
-import { type AccountEmail, accountEmail, emailLanguage } from './emails';
+import { checkSelfDeletion, prepareAccountDeletion } from './account-deletion';
+import { type AccountEmail, accountDeletedEmail, accountEmail, emailLanguage } from './emails';
 
 export const SIGN_UPS_CLOSED = 'Sign-ups are closed on this Homa. Ask its admin for an account.';
 export const WRONG_SETUP_CODE = "That setup code isn't right. Find the current one in the server log.";
@@ -56,6 +58,8 @@ type AuthOptions = {
   passkey: PasskeySettings;
   /** One OIDC provider, or null/undefined when unset. */
   oidc?: OidcSettings | null;
+  /** Booking emails, so deleting an account tells its upcoming guests. */
+  bookingMail?: BookingMail;
 };
 
 /** Where the links in account emails land in the web app. */
@@ -160,8 +164,40 @@ function authConfig(db: Db, opts: AuthOptions) {
       },
     }),
     plugins,
+    // Self-service deletion (phase 10): POST /api/auth/delete-user, checked in hooks.before.
+    user: { deleteUser: { enabled: true } },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== '/delete-user') return;
+        const session = await getSessionFromCtx(ctx);
+        if (!session) return; // Better Auth answers 401 itself.
+        const accounts = await ctx.context.internalAdapter.findAccounts(session.user.id);
+        await checkSelfDeletion(db, session.user, session.session, {
+          password: (ctx.body as { password?: unknown } | undefined)?.password,
+          hasPassword: accounts.some((a) => a.providerId === 'credential' && Boolean(a.password)),
+        });
+      }),
+    },
     databaseHooks: {
       user: {
+        // Both self-deletion and an admin's remove-user end here.
+        delete: {
+          before: async (user: { id: string }): Promise<void> => {
+            await prepareAccountDeletion(db, user.id, opts.bookingMail);
+          },
+          after: async (
+            user: { id: string; email: string; name: string },
+            ctx: { request?: Request } | null,
+          ): Promise<void> => {
+            log.info('account deleted', { userId: user.id });
+            const send = opts.sendMail;
+            if (!send) return;
+            const { defaultLanguage } = await getInstanceSettings(db);
+            await send(accountDeletedEmail(emailLanguage(ctx?.request, defaultLanguage), user, opts.baseURL)).catch(
+              (err: unknown) => log.warn('account deleted email failed', { userId: user.id, ...errorFields(err) }),
+            );
+          },
+        },
         create: {
           // shortcut: two sign-ups racing on an empty instance could both become admin; add an
           // advisory lock if that ever matters (the setup journey makes the first sign-up deliberate).

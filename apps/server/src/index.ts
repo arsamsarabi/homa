@@ -2,6 +2,7 @@
 import { createDb, repo, runMigrations } from '@homa/db';
 import type { PgBoss } from 'pg-boss';
 import { createAuth } from './auth';
+import { bookingMail } from './booking';
 import { type Config, loadConfig, oidcFrom, passkeyFrom } from './config';
 import { syncSettingsFrom } from './connections';
 import { seedDemo } from './demo';
@@ -66,6 +67,7 @@ const server =
               // rpName is the instance name at start; renaming needs a restart for the WebAuthn prompt.
               passkey: passkeyFrom(config, (await getInstanceSettings(db)).name),
               oidc,
+              bookingMail: bookingMail({ notify, secret: config.BETTER_AUTH_SECRET }),
             }),
             sync,
             push,
@@ -74,6 +76,7 @@ const server =
             oidc,
             secret: config.BETTER_AUTH_SECRET,
             trustedProxy: config.HOMA_TRUSTED_PROXY,
+            apiRateLimit: config.HOMA_API_RATE_LIMIT,
           },
           config.HOMA_WEB_DIR,
         ).fetch,

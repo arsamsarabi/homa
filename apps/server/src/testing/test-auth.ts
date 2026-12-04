@@ -1,5 +1,6 @@
 import type { Db } from '@homa/db';
 import { type Auth, createAuth } from '@/auth';
+import type { BookingMail } from '@/booking/bookings-service';
 import type { SetupGate } from '@/instance';
 import type { Mail } from '@/reminders';
 
@@ -13,7 +14,7 @@ export const OPEN_SETUP_GATE: SetupGate = { current: () => '0000', check: () => 
 export const testAuth = (
   db: Db,
   setupGate: SetupGate = OPEN_SETUP_GATE,
-  email: { sendMail?: (m: Mail) => Promise<void>; requireEmailVerification?: boolean } = {},
+  email: { sendMail?: (m: Mail) => Promise<void>; requireEmailVerification?: boolean; bookingMail?: BookingMail } = {},
 ): Auth =>
   createAuth(db, {
     secret: 'x'.repeat(32),

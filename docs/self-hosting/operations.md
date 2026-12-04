@@ -33,6 +33,14 @@ If you built the image yourself with `--build`, run `pull` before `up`, or Compo
 
 To check that it worked, look for `migrations applied` in `docker compose -f deploy/docker/compose.yaml logs api`, and check [health](#health).
 
+### Upgrading from 0.3 to 1.0
+
+1.0 has no breaking steps, and migrations `0020` to `0034` apply on start. Take a backup first all the same: they add several tables and indexes, and there's no going back without one. Then check your setup against what 1.0 adds:
+
+- **Reverse proxy.** If your proxy forwards only some paths, also forward `/mcp` (MCP), `/dav` and `/.well-known/caldav` (CalDAV, with every method and the `Authorization` header), `/b/` (booking links) and `/r/` (routine nudge links). The [reverse proxy](#reverse-proxy) examples forward everything already.
+- **`HOMA_URL`.** Booking, nudge and feed links are built from it, so it must be an address guests and phones can reach.
+- **`HOMA_TRUSTED_PROXY`.** Behind a proxy that appends `X-Forwarded-For`, set it to `true`, or every client counts as the proxy's address in the rate limits, including the new general one (`HOMA_API_RATE_LIMIT`, 600 requests a minute per address).
+
 ## Verify the image
 
 Each release image is signed with [cosign](https://docs.sigstore.dev/cosign/) by the release workflow, without a long-lived key, and carries an SBOM and a provenance attestation. To check a version before you run it:
@@ -68,6 +76,19 @@ docker compose -f deploy/docker/compose.yaml up -d --wait
 ```
 
 Use the `HOMA_ENCRYPTION_KEY` the backup was made with. A dump from an older version is migrated when `api` starts.
+
+### Check a backup
+
+A backup you haven't restored is a guess. Now and then, restore the latest dump into a scratch database next to the real one and count what's in it:
+
+```sh
+docker compose -f deploy/docker/compose.yaml exec -T postgres createdb -U homa homa_check
+docker compose -f deploy/docker/compose.yaml exec -T postgres psql -U homa -d homa_check -v ON_ERROR_STOP=1 -q < homa-2026-11-20.sql
+docker compose -f deploy/docker/compose.yaml exec -T postgres psql -U homa -d homa_check -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM events) AS events;"
+docker compose -f deploy/docker/compose.yaml exec -T postgres dropdb -U homa homa_check
+```
+
+The restore must finish without errors, and the counts should match the live database.
 
 ## Roles
 
@@ -108,9 +129,25 @@ Without email, the sign-in page tells people to ask the admin instead. To set a 
 docker compose -f deploy/docker/compose.yaml exec api bun apps/server/src/auth/set-password.ts ada@example.com
 ```
 
-There's no admin page for accounts yet. To mark an address confirmed by hand, for someone whose confirmation emails don't arrive:
+To mark an address confirmed by hand, for someone whose confirmation emails don't arrive:
 
 ```sh
 docker compose -f deploy/docker/compose.yaml exec postgres \
   psql -U homa -d homa -c "UPDATE users SET email_verified = true WHERE email = 'ada@example.com';"
+```
+
+## Deleting accounts
+
+People delete their own account in Settings → Security → **Delete account**, with their password (or, for passkey and single sign-on accounts, within 10 minutes of signing in). Admins see everyone under Admin → **People** and can delete any account but their own, after typing its email address. Either way:
+
+- The account's calendars, events, tasks, routines, reminders, polls it organizes, booking pages, API keys and app passwords, and its shares in both directions, are deleted. There's no undo short of a [restore](#restore).
+- Guests with upcoming bookings get the usual cancellation email.
+- Its answers in other people's polls stay, shown as "Deleted account", so those results don't change.
+- With email set up, the address gets a notice that the account was deleted.
+
+The only admin can't delete their own account: make someone else an admin first. The demo account can't be deleted. To make an account an admin:
+
+```sh
+docker compose -f deploy/docker/compose.yaml exec postgres \
+  psql -U homa -d homa -c "UPDATE users SET role = 'admin' WHERE email = 'ada@example.com';"
 ```

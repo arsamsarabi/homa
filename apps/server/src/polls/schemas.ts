@@ -24,6 +24,7 @@ export const PollParticipant = z
     required: z.boolean(),
     responded: z.boolean(),
     holds: z.boolean(),
+    deleted: z.boolean().openapi({ description: 'A place whose account was deleted; its answers still count' }),
   })
   .openapi('PollParticipant');
 
