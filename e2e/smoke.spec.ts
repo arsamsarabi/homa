@@ -29,7 +29,7 @@ test('sign up, onboard, see the calendar, switch to Farsi, sign out @smoke', asy
   await expect(page.getByRole('region', { name: 'Week', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Account menu' }).click();
-  await page.getByRole('menuitem', { name: 'فارسی' }).click();
+  await page.getByRole('menu').getByText('فارسی').click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 
   await page.reload();
