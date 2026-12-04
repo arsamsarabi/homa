@@ -57,7 +57,7 @@ const r = {
     tags,
     summary: 'Delete a booking type and its bookings (their events stay)',
     request: { params: Id },
-    responses: { 204: { description: 'Deleted' }, 401: errors[401], 404: errors[404] },
+    responses: { 204: { description: 'Deleted' }, 401: errors[401], 404: errors[404], 409: errors[409] },
   }),
   list: createRoute({
     method: 'get',

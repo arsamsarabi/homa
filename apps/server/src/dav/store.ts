@@ -1,6 +1,7 @@
 // The DavStore for one signed-in person (9d): their native calendars, served through the events
 // service, so access rules, routine sessions and poll events behave as in the app. An ETag is the
-// object's change number in the change log (written by triggers, see migration 0034).
+// object's change number in the change log (written by triggers, see migration 0034); the log also
+// keeps the object's URL name when a client chose one that isn't the UID.
 import { ForbiddenError, type IcsEvent, NotFoundError, parseIcs, serializeEvent, ValidationError } from '@homa/core';
 import {
   checkPreconditions,
@@ -14,20 +15,18 @@ import {
 } from '@homa/dav';
 import { type Db, type Executor, repo } from '@homa/db';
 import { deleteEvent, putIcsEvent } from '@/calendar/events-service';
-import { etagOf } from './etag';
+import { claimName, etagOf } from './etag';
 import { TASKS_COLLECTION, taskObjects } from './tasks';
 
-/** The one event in a PUT body, which must have the UID its URL names. */
-export function oneEvent(ics: string, uid: string, floatingTz: string): IcsEvent {
+/** The one event in a PUT body. */
+export function oneEvent(ics: string, floatingTz: string): IcsEvent {
   const parsed = parseIcs(ics, { floatingTz });
   if (parsed.events.length === 0) {
     if (parsed.skipped) throw new ValidationError(parsed.warnings[0] ?? 'The event could not be read');
     throw new ForbiddenError('This calendar holds events only');
   }
   if (parsed.events.length > 1) throw new ValidationError('One event (with its overrides) per object');
-  const [event] = parsed.events as [IcsEvent];
-  if (event.uid !== uid) throw new ValidationError('The UID does not match the URL');
-  return event;
+  return parsed.events[0] as IcsEvent;
 }
 
 async function serializeEvents(db: Executor, c: DavCollection, uids: readonly string[]): Promise<DavObject[]> {
@@ -39,10 +38,11 @@ async function serializeEvents(db: Executor, c: DavCollection, uids: readonly st
   const [overrides, alarms] = await Promise.all([repo.listOverrides(db, ids), repo.listEventReminders(db, ids)]);
   const byEvent = Map.groupBy(overrides, (o) => o.eventId);
   return rows.flatMap((e): DavObject[] => {
-    const etag = etagOf(etags.get(e.uid));
-    if (!etag) return [];
+    const known = etags.get(e.uid);
+    if (!known) return [];
     // DTSTAMP is the last change, so the same version always serialises the same.
-    return [{ uid: e.uid, etag, ics: serializeEvent(e, byEvent.get(e.id) ?? [], e.updatedAt, alarms.get(e.id) ?? []) }];
+    const ics = serializeEvent(e, byEvent.get(e.id) ?? [], e.updatedAt, alarms.get(e.id) ?? []);
+    return [{ name: known.name, etag: etagOf(known.seq) ?? '', ics }];
   });
 }
 
@@ -54,37 +54,36 @@ function eventObjects(db: Db, userId: string): Omit<DavStore, 'user' | 'collecti
       const etags = await repo.davEtags(db, scope(c));
       const uids = range ? await repo.davEventUidsInRange(db, c.id, range.start, range.end) : [...etags.keys()];
       return uids.flatMap((uid): DavEtag[] => {
-        const etag = etagOf(etags.get(uid));
-        return etag ? [{ uid, etag }] : [];
+        const known = etags.get(uid);
+        return known ? [{ name: known.name, etag: etagOf(known.seq) ?? '' }] : [];
       });
     },
 
-    get: (c: DavCollection, uids: readonly string[]): Promise<DavObject[]> => serializeEvents(db, c, uids),
+    get: async (c: DavCollection, names: readonly string[]): Promise<DavObject[]> =>
+      serializeEvents(db, c, [...(await repo.davUidsByName(db, scope(c), names)).values()]),
 
     changes: (c: DavCollection, since: number): Promise<DavChange[]> => repo.davChangesSince(db, scope(c), since),
 
     async put(
       c: DavCollection,
-      uid: string,
+      name: string,
       ics: string,
       pre: Preconditions,
     ): Promise<{ etag: string; created: boolean }> {
       const floatingTz = (await repo.findSettings(db, userId))?.homeTz ?? 'UTC';
-      const event = oneEvent(ics, uid, floatingTz);
-      const created = await putIcsEvent(db, userId, c.id, event, async (tx) =>
-        checkPreconditions(etagOf(await repo.lockDavEtag(tx, scope(c), uid)), pre),
-      );
-      const etag = etagOf((await repo.davEtags(db, scope(c), [uid])).get(uid));
+      const event = oneEvent(ics, floatingTz);
+      const created = await putIcsEvent(db, userId, c.id, event, (tx) => claimName(tx, scope(c), name, event.uid, pre));
+      const etag = etagOf((await repo.davEtags(db, scope(c), [event.uid])).get(event.uid)?.seq);
       if (!etag) throw new NotFoundError();
       return { etag, created };
     },
 
-    async remove(c: DavCollection, uid: string, pre: Preconditions): Promise<void> {
+    async remove(c: DavCollection, name: string, pre: Preconditions): Promise<void> {
       await db.transaction(async (tx) => {
-        const current = etagOf(await repo.lockDavEtag(tx, scope(c), uid));
-        const [e] = await repo.listEventsByUid(tx, c.id, [uid]);
-        if (!current || !e) throw new NotFoundError();
-        checkPreconditions(current, pre);
+        const at = await repo.lockDavObject(tx, scope(c), name);
+        const [e] = at ? await repo.listEventsByUid(tx, c.id, [at.uid]) : [];
+        if (!at || !e) throw new NotFoundError();
+        checkPreconditions(etagOf(at.seq), pre);
         await deleteEvent(tx, userId, e.id);
       });
     },
@@ -110,14 +109,14 @@ export function davStore(db: Db, user: repo.DavLogin): DavStore {
       ];
     },
     list: (c: DavCollection, range: TimeRange | null): Promise<DavEtag[]> => of(c).list(c, range),
-    get: (c: DavCollection, uids: readonly string[]): Promise<DavObject[]> => of(c).get(c, uids),
+    get: (c: DavCollection, names: readonly string[]): Promise<DavObject[]> => of(c).get(c, names),
     changes: (c: DavCollection, since: number): Promise<DavChange[]> => of(c).changes(c, since),
     put: (
       c: DavCollection,
-      uid: string,
+      name: string,
       ics: string,
       pre: Preconditions,
-    ): Promise<{ etag: string; created: boolean }> => of(c).put(c, uid, ics, pre),
-    remove: (c: DavCollection, uid: string, pre: Preconditions): Promise<void> => of(c).remove(c, uid, pre),
+    ): Promise<{ etag: string; created: boolean }> => of(c).put(c, name, ics, pre),
+    remove: (c: DavCollection, name: string, pre: Preconditions): Promise<void> => of(c).remove(c, name, pre),
   };
 }

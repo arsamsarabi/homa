@@ -3,13 +3,13 @@
 import { afterAll, afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { schema } from '@homa/db';
+import { isUniqueViolation, repo, schema } from '@homa/db';
 import { eq, isNull, sql } from 'drizzle-orm';
 import { createEvent } from '@/calendar/events-service';
 import { createApp } from '@/http';
 import type { Mail, NotifySettings } from '@/reminders';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
-import { expirePendingBookings } from './bookings-service';
+import { cancel, expirePendingBookings } from './bookings-service';
 
 type Json = Record<string, unknown>;
 
@@ -140,6 +140,23 @@ describe.skipIf(!testDatabaseUrl)('booking (9c)', () => {
       expect((await call('PATCH', '/settings', { username: ada.username })).status).toBe(200);
     });
 
+    test('two people taking one free username at once: one 200, one 409, never a 500', async () => {
+      const [one, two] = [
+        await signUp('race-1-booking@example.com', 'Race One'),
+        await signUp('race-2-booking@example.com', 'Race Two'),
+      ];
+      const statuses = await Promise.all(
+        [one, two].map(async (u) => (await call('PATCH', '/settings', { username: 'raced-name' }, u.cookie)).status),
+      );
+      expect(statuses.sort()).toEqual([200, 409]);
+      const clash = await t.db
+        .update(schema.users)
+        .set({ username: 'raced-name' })
+        .where(eq(schema.users.id, bob.id))
+        .catch((err: unknown) => err);
+      expect(isUniqueViolation(clash)).toBe(true);
+    });
+
     test('the migration backfills accounts without one, de-duplicated', async () => {
       const file = fileURLToPath(new URL('../../../../packages/db/drizzle/0033_booking.sql', import.meta.url));
       const backfill = readFileSync(file, 'utf8').match(/DO \$\$[\s\S]*?END \$\$;/)?.[0] ?? '';
@@ -198,6 +215,17 @@ describe.skipIf(!testDatabaseUrl)('booking (9c)', () => {
       expect((await call('GET', '/booking-types', undefined, bob.cookie)).body).toHaveLength(0);
       const patched = await call('PATCH', `/booking-types/${made.id}`, { title: 'Chat', bufferAfter: 10 });
       expect([patched.body.title, patched.body.bufferAfter, patched.body.minNoticeMinutes]).toEqual(['Chat', 10, 0]);
+    });
+
+    test('a type with upcoming bookings is not deleted (409) until they are cancelled', async () => {
+      const type = await makeType();
+      await guest('POST', `/${ada.username}/${type.slug}/book`, bookBody());
+      const row = await bookingRow(type.id);
+      const refused = await call('DELETE', `/booking-types/${type.id}`);
+      expect([refused.status, refused.body.error]).toEqual([409, 'Cancel its upcoming bookings first']);
+      expect((await call('DELETE', `/booking-types/${type.id}`, undefined, bob.cookie)).status).toBe(404);
+      await call('POST', `/bookings/${row?.id}/cancel`);
+      expect((await call('DELETE', `/booking-types/${type.id}`)).status).toBe(204);
     });
   });
 
@@ -291,6 +319,9 @@ describe.skipIf(!testDatabaseUrl)('booking (9c)', () => {
       expect(toGuest?.attachments?.[0]?.content).toContain('BEGIN:VEVENT');
       expect(linkIn(toGuest, 'cancel')).not.toBe('');
       expect(mailTo('ada-booking@example.com')?.subject).toStartWith('Sara booked Intro call');
+      // The guest's own text goes to the owner only, never back out to the address the guest gave.
+      expect(mailTo('ada-booking@example.com')?.text).toContain('About the garden');
+      expect(`${toGuest?.text}${toGuest?.html}`).not.toContain('About the garden');
       expect(await slotsOf(type.slug)).not.toContain(MON_10);
       // The owner sees it listed, and was notified.
       const list = await call('GET', '/bookings');
@@ -369,6 +400,62 @@ describe.skipIf(!testDatabaseUrl)('booking (9c)', () => {
       // Answered: the link is used now.
       expect((await request(approve.replace(ORIGIN, ''), { method: 'POST' })).status).toBe(410);
       expect((await call('GET', '/holds?from=2030-01-07T00:00:00Z&to=2030-01-08T00:00:00Z')).body).toHaveLength(0);
+    });
+
+    test('the Decline link asks first: its page has a button and never submits itself', async () => {
+      const type = await makeType({ requiresApproval: true });
+      await guest('POST', `/${ada.username}/${type.slug}/book`, bookBody());
+      const decline = linkIn(mailTo('ada-booking@example.com'), 'decline').replace(ORIGIN, '');
+      const page = await request(decline);
+      const html = await page.text();
+      expect(page.status).toBe(200);
+      expect(html).toContain('<form method="post"><button type="submit">Decline Intro call with Sara</button>');
+      expect(html).not.toContain('submit()');
+      expect((await bookingRow(type.id))?.status).toBe('pending');
+      expect((await request(decline, { method: 'POST' })).status).toBe(200);
+      expect((await bookingRow(type.id))?.status).toBe('declined');
+    });
+
+    test('approving a time that filled meanwhile is a 409 and leaves the request pending', async () => {
+      const type = await makeType({ requiresApproval: true });
+      await guest('POST', `/${ada.username}/${type.slug}/book`, bookBody());
+      const row = await bookingRow(type.id);
+      const approve = linkIn(mailTo('ada-booking@example.com'), 'approve').replace(ORIGIN, '');
+      await createEvent(t.db, ada.id, {
+        calendarId: ada.calendarId,
+        summary: 'Dentist',
+        description: null,
+        location: null,
+        start: new Date('2030-01-07T10:15:00Z'),
+        end: new Date('2030-01-07T11:00:00Z'),
+        allDay: false,
+        tz: TZ,
+        rrule: null,
+      });
+      mails.length = 0;
+      const res = await call('POST', `/bookings/${row?.id}/approve`);
+      expect(res.status).toBe(409);
+      expect(String(res.body.error)).toStartWith('That time is no longer free');
+      const page = await request(approve, { method: 'POST' });
+      expect(page.status).toBe(409);
+      expect(await page.text()).toContain('no longer free');
+      expect((await bookingRow(type.id))?.status).toBe('pending');
+      expect(mails).toHaveLength(0);
+      expect((await call('POST', `/bookings/${row?.id}/decline`)).body.status).toBe('declined');
+    });
+
+    test('a cancel that read the booking before it was approved still deletes the new event', async () => {
+      const type = await makeType({ requiresApproval: true });
+      await guest('POST', `/${ada.username}/${type.slug}/book`, bookBody());
+      const row = await bookingRow(type.id);
+      const stale = await repo.findBookingWithType(t.db, String(row?.id));
+      if (!stale) throw new Error('booking not found');
+      expect(stale.booking.eventId).toBeNull();
+      expect((await call('POST', `/bookings/${row?.id}/approve`)).status).toBe(200);
+      const eventId = String((await bookingRow(type.id))?.eventId);
+      expect(await t.db.$count(schema.events, eq(schema.events.id, eventId))).toBe(1);
+      expect((await cancel(t.db, stale, NOW, 'owner'))?.status).toBe('cancelled');
+      expect(await t.db.$count(schema.events, eq(schema.events.id, eventId))).toBe(0);
     });
 
     test('declining frees the time and tells the guest; answering twice is a 409', async () => {

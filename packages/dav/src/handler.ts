@@ -5,7 +5,7 @@
 //   /dav/principals/<user>/                the principal: points at the calendar home
 //   /dav/calendars/<user>/                 the home: one collection per calendar, and `tasks`
 //   /dav/calendars/<user>/<calendar>/      a calendar collection
-//   /dav/calendars/<user>/<calendar>/<uid>.ics   one object (a series with its overrides, or a task)
+//   /dav/calendars/<user>/<calendar>/<name>.ics   one object (a series with its overrides, or a task)
 //
 // The ctag and sync-token are the collection's highest change number; ETags are an object's own.
 // Making, moving and copying collections or objects is refused (make calendars in Homa), and so
@@ -116,7 +116,7 @@ type Target =
   | { kind: 'principal' }
   | { kind: 'home' }
   | { kind: 'collection'; c: DavCollection }
-  | { kind: 'object'; c: DavCollection; uid: string };
+  | { kind: 'object'; c: DavCollection; name: string };
 
 const enc: (s: string) => string = encodeURIComponent;
 
@@ -124,14 +124,14 @@ function hrefs(userId: string): {
   principal: string;
   home: string;
   collection: (c: DavCollection) => string;
-  object: (c: DavCollection, uid: string) => string;
+  object: (c: DavCollection, name: string) => string;
 } {
   const home = `${DAV_ROOT}/calendars/${enc(userId)}/`;
   return {
     principal: `${DAV_ROOT}/principals/${enc(userId)}/`,
     home,
     collection: (c: DavCollection): string => `${home}${enc(c.id)}/`,
-    object: (c: DavCollection, uid: string): string => `${home}${enc(c.id)}/${enc(uid)}.ics`,
+    object: (c: DavCollection, name: string): string => `${home}${enc(c.id)}/${enc(name)}.ics`,
   };
 }
 
@@ -162,7 +162,7 @@ class Handler {
     return this.collectionsCache;
   }
 
-  /** The target of a path, or null (404). An object path names a UID that may not exist yet. */
+  /** The target of a path, or null (404). An object path names an object that may not exist yet. */
   async resolve(pathname: string): Promise<Target | null> {
     const s = segments(pathname);
     if (!s) return null;
@@ -176,7 +176,7 @@ class Handler {
     if (!c) return null;
     if (name === undefined) return { kind: 'collection', c };
     if (!name.endsWith('.ics') || name.length === 4) return null;
-    return { kind: 'object', c, uid: name.slice(0, -4) };
+    return { kind: 'object', c, name: name.slice(0, -4) };
   }
 
   private privileges(readOnly: boolean): string {
@@ -260,7 +260,7 @@ class Handler {
       case 'collection':
         return this.h.collection(t.c);
       case 'object':
-        return this.h.object(t.c, t.uid);
+        return this.h.object(t.c, t.name);
     }
   }
 
@@ -276,7 +276,7 @@ class Handler {
     };
     const out: DavResponse[] = [];
     if (t.kind === 'object') {
-      const [o] = await this.store.get(t.c, [t.uid]);
+      const [o] = await this.store.get(t.c, [t.name]);
       if (!o) return new Response('Not found', { status: 404 });
       out.push(answer(this.hrefOf(t), t, o.etag));
     } else {
@@ -287,7 +287,7 @@ class Handler {
         for (const c of await this.collections()) out.push(answer(this.h.collection(c), { kind: 'collection', c }));
       if (t.kind === 'collection')
         for (const o of await this.store.list(t.c, null))
-          out.push(answer(this.h.object(t.c, o.uid), { kind: 'object', c: t.c, uid: o.uid }, o.etag));
+          out.push(answer(this.h.object(t.c, o.name), { kind: 'object', c: t.c, name: o.name }, o.etag));
     }
     return new Response(multistatus(out), { status: 207, headers: XML });
   }
@@ -295,25 +295,27 @@ class Handler {
   /** Responses for objects listed with their ETags; calendar-data is fetched only when asked for. */
   private async listed(
     c: DavCollection,
-    list: readonly { uid: string; etag: string }[],
+    list: readonly { name: string; etag: string }[],
     props: readonly PropKey[],
   ): Promise<DavResponse[]> {
     if (props.includes(P.calendarData))
       return this.fetched(
         c,
-        list.map((o) => o.uid),
+        list.map((o) => o.name),
         props,
       );
-    return list.map(({ uid, etag }) => this.response(this.h.object(c, uid), { kind: 'object', c, uid }, props, etag));
+    return list.map(({ name, etag }) =>
+      this.response(this.h.object(c, name), { kind: 'object', c, name }, props, etag),
+    );
   }
 
-  /** Responses for these UIDs, read from the store; a missing one is a 404 response. */
-  private async fetched(c: DavCollection, uids: readonly string[], props: readonly PropKey[]): Promise<DavResponse[]> {
-    const found = new Map((await this.store.get(c, uids)).map((o) => [o.uid, o]));
-    return uids.map((uid): DavResponse => {
-      const o = found.get(uid);
-      const href = this.h.object(c, uid);
-      return o ? this.response(href, { kind: 'object', c, uid }, props, o.etag, o.ics) : { href, status: 404 };
+  /** Responses for these names, read from the store; a missing one is a 404 response. */
+  private async fetched(c: DavCollection, names: readonly string[], props: readonly PropKey[]): Promise<DavResponse[]> {
+    const found = new Map((await this.store.get(c, names)).map((o) => [o.name, o]));
+    return names.map((name): DavResponse => {
+      const o = found.get(name);
+      const href = this.h.object(c, name);
+      return o ? this.response(href, { kind: 'object', c, name }, props, o.etag, o.ics) : { href, status: 404 };
     });
   }
 
@@ -326,7 +328,7 @@ class Handler {
     if (is(body, CALDAV, 'calendar-query')) {
       const { component, range } = parseFilter(child(body, CALDAV, 'filter'));
       const list = component && component !== c.component ? [] : await this.store.list(c, range);
-      const scoped = t.kind === 'object' ? list.filter((o) => o.uid === t.uid) : list;
+      const scoped = t.kind === 'object' ? list.filter((o) => o.name === t.name) : list;
       return new Response(multistatus(await this.listed(c, scoped, props)), { status: 207, headers: XML });
     }
 
@@ -341,7 +343,7 @@ class Handler {
           continue;
         }
         const target = await this.resolve(path);
-        if (target?.kind === 'object' && target.c.id === c.id) wanted.push(target.uid);
+        if (target?.kind === 'object' && target.c.id === c.id) wanted.push(target.name);
         else out.push({ href: h, status: 404 });
       }
       out.push(...(await this.fetched(c, wanted, props)));
@@ -366,10 +368,10 @@ class Handler {
       const live = changes.filter((x) => !x.deleted);
       const gone: DavResponse[] = changes
         .filter((x) => x.deleted)
-        .map((x) => ({ href: this.h.object(c, x.uid), status: 404 }));
+        .map((x) => ({ href: this.h.object(c, x.name), status: 404 }));
       const changed = await this.fetched(
         c,
-        live.map((x) => x.uid),
+        live.map((x) => x.name),
         props,
       );
       return new Response(multistatus([...changed, ...gone], syncToken(next)), {
@@ -383,7 +385,7 @@ class Handler {
 
   async get(t: Target, head: boolean): Promise<Response> {
     if (t.kind !== 'object') return new Response('Not a calendar object', { status: 405, headers: DAV_HEADERS });
-    const [o] = await this.store.get(t.c, [t.uid]);
+    const [o] = await this.store.get(t.c, [t.name]);
     if (!o) return new Response('Not found', { status: 404 });
     return new Response(head ? null : o.ics, {
       status: 200,
@@ -395,7 +397,7 @@ class Handler {
     if (t.kind !== 'object') return forbidden('Objects go inside a calendar');
     if (t.c.readOnly) return forbidden('This calendar is read-only');
     const pre = { ifMatch: req.headers.get('if-match'), ifNoneMatch: req.headers.get('if-none-match') };
-    const { etag, created } = await this.store.put(t.c, t.uid, body, pre);
+    const { etag, created } = await this.store.put(t.c, t.name, body, pre);
     return new Response(null, { status: created ? 201 : 204, headers: { etag } });
   }
 
@@ -403,7 +405,7 @@ class Handler {
     if (t.kind !== 'object') return forbidden('Delete calendars in Homa');
     if (t.c.readOnly) return forbidden('This calendar is read-only');
     const pre = { ifMatch: req.headers.get('if-match'), ifNoneMatch: null };
-    await this.store.remove(t.c, t.uid, pre);
+    await this.store.remove(t.c, t.name, pre);
     return new Response(null, { status: 204 });
   }
 
@@ -425,13 +427,30 @@ const escapeText = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g,
 
 const forbidden = (message: string): Response => new Response(message, { status: 403 });
 
-/** Reads at most MAX_BODY_BYTES of the body; null when it's larger. */
-async function readBody(req: Request): Promise<string | null> {
-  const length = Number(req.headers.get('content-length') ?? 0);
-  if (length > MAX_BODY_BYTES) return null;
-  const buf = await req.arrayBuffer();
-  if (buf.byteLength > MAX_BODY_BYTES) return null;
-  return new TextDecoder().decode(buf);
+/** Reads at most MAX_BODY_BYTES of the body, counting as it streams; null (and stops) when it's larger. */
+export async function readBody(req: Request): Promise<string | null> {
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return null;
+  if (!req.body) return '';
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = req.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
 }
 
 /**

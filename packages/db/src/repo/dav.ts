@@ -45,43 +45,93 @@ export async function davTasksCtag(db: Executor, userId: string): Promise<number
 /** A collection: a calendar's events, or a person's tasks. */
 export type DavScope = { calendarId: string } | { userId: string };
 
-function scoped(s: DavScope): { table: typeof davChanges | typeof davTaskChanges; where: SQL } {
+function scoped(s: DavScope): { table: typeof davChanges | typeof davTaskChanges; where: SQL; lockKey: string } {
   return 'calendarId' in s
-    ? { table: davChanges, where: eq(davChanges.calendarId, s.calendarId) }
-    : { table: davTaskChanges, where: eq(davTaskChanges.userId, s.userId) };
+    ? { table: davChanges, where: eq(davChanges.calendarId, s.calendarId), lockKey: `dav:${s.calendarId}` }
+    : { table: davTaskChanges, where: eq(davTaskChanges.userId, s.userId), lockKey: `dav-tasks:${s.userId}` };
 }
 
-/** uid → change number of the live objects (all, or only these UIDs). */
-export async function davEtags(db: Executor, s: DavScope, uids?: readonly string[]): Promise<Map<string, number>> {
+/** An object's name in its URL (`<name>.ics`): the one a client chose, else the UID. */
+const nameOf = (table: typeof davChanges | typeof davTaskChanges): SQL<string> =>
+  sql<string>`coalesce(${table.name}, ${table.uid})`;
+
+/** uid → change number and URL name of the live objects (all, or only these UIDs). */
+export async function davEtags(
+  db: Executor,
+  s: DavScope,
+  uids?: readonly string[],
+): Promise<Map<string, { seq: number; name: string }>> {
   if (uids?.length === 0) return new Map();
   const { table, where } = scoped(s);
   const rows = await db
-    .select({ uid: table.uid, seq: table.seq })
+    .select({ uid: table.uid, seq: table.seq, name: nameOf(table) })
     .from(table)
     .where(and(where, eq(table.deleted, false), uids ? inArray(table.uid, [...uids]) : undefined));
-  return new Map(rows.map((r) => [r.uid, Number(r.seq)]));
+  return new Map(rows.map((r) => [r.uid, { seq: Number(r.seq), name: r.name }]));
 }
 
-/** The current change number of one object, live or deleted, locked for the caller's transaction. */
-export async function lockDavEtag(db: Executor, s: DavScope, uid: string): Promise<number | null> {
+/** URL name → UID of the live objects with these names. */
+export async function davUidsByName(db: Executor, s: DavScope, names: readonly string[]): Promise<Map<string, string>> {
+  if (names.length === 0) return new Map();
   const { table, where } = scoped(s);
-  const [row] = await db
-    .select({ seq: table.seq, deleted: table.deleted })
+  const rows = await db
+    .select({ uid: table.uid, name: nameOf(table) })
     .from(table)
-    .where(and(where, eq(table.uid, uid)))
-    .for('update');
-  return row && !row.deleted ? Number(row.seq) : null;
+    .where(and(where, eq(table.deleted, false), inArray(nameOf(table), [...names])));
+  return new Map(rows.map((r) => [r.name, r.uid]));
 }
 
-/** Objects changed or deleted after `since`. */
+/**
+ * Locks the collection for the caller's transaction (the lock the change-log triggers take, so
+ * writes to one collection run one at a time), then finds the live object named `name`.
+ */
+export async function lockDavObject(
+  tx: Executor,
+  s: DavScope,
+  name: string,
+): Promise<{ uid: string; seq: number } | undefined> {
+  const { table, where, lockKey } = scoped(s);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${lockKey}))`);
+  const [row] = await tx
+    .select({ uid: table.uid, seq: table.seq })
+    .from(table)
+    .where(and(where, eq(table.deleted, false), sql`${nameOf(table)} = ${name}`))
+    .limit(1);
+  return row && { uid: row.uid, seq: Number(row.seq) };
+}
+
+/**
+ * Gives a new object (by UID) its URL name, before it's written: drops deleted objects that had the
+ * name, and adds or renames the UID's row as a tombstone that the write's trigger then revives.
+ * Call with the collection locked (lockDavObject).
+ */
+export async function nameDavObject(tx: Executor, s: DavScope, uid: string, name: string): Promise<void> {
+  const { table, where } = scoped(s);
+  await tx
+    .delete(table)
+    .where(and(where, eq(table.deleted, true), sql`${nameOf(table)} = ${name}`, sql`${table.uid} <> ${uid}`));
+  const values = { uid, name: name === uid ? null : name, deleted: true };
+  if ('calendarId' in s)
+    await tx
+      .insert(davChanges)
+      .values({ ...values, calendarId: s.calendarId })
+      .onConflictDoUpdate({ target: [davChanges.calendarId, davChanges.uid], set: { name: values.name } });
+  else
+    await tx
+      .insert(davTaskChanges)
+      .values({ ...values, userId: s.userId })
+      .onConflictDoUpdate({ target: [davTaskChanges.userId, davTaskChanges.uid], set: { name: values.name } });
+}
+
+/** Objects changed or deleted after `since`, by URL name. */
 export async function davChangesSince(
   db: Executor,
   s: DavScope,
   since: number,
-): Promise<{ uid: string; deleted: boolean; seq: number }[]> {
+): Promise<{ name: string; deleted: boolean; seq: number }[]> {
   const { table, where } = scoped(s);
   const rows = await db
-    .select({ uid: table.uid, deleted: table.deleted, seq: table.seq })
+    .select({ name: nameOf(table), deleted: table.deleted, seq: table.seq })
     .from(table)
     .where(and(where, gt(table.seq, since)))
     .orderBy(asc(table.seq));

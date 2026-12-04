@@ -1,8 +1,10 @@
 // The links in booking emails (9c), outside /api: no session, the token is the credential.
 // - /b/cancel/{token}: the guest's cancel link. GET shows what it cancels with a button; POST cancels.
 //   It never submits itself, since cancelling can't be undone.
-// - /b/approve/{token} and /b/decline/{token}: the owner's one-tap answers. As for 8a nudges, GET is a
-//   page that submits itself as a POST (mail scanners fetch links without scripts) and POST acts.
+// - /b/approve/{token} and /b/decline/{token}: the owner's answers. GET is a page and POST acts (mail
+//   scanners fetch links). Approve's page submits itself, as for 8a nudges; Decline's waits for its
+//   button, since a declined guest can't be un-declined. An approve whose time has filled meanwhile
+//   is a 409 page and stays pending.
 // Invalid links are a 404 page, used or expired ones a 410 page.
 import type { Db } from '@homa/db';
 import { Hono } from 'hono';
@@ -22,6 +24,7 @@ const TEXT = {
     approved: (t: string, g: string): string => `Approved ${t} with ${g}`,
     declined: (t: string, g: string): string => `Declined ${t} with ${g}`,
     answerUsed: 'This booking was already answered or cancelled. See it in Homa.',
+    clash: 'That time is no longer free, so the request is still waiting. Decline it, or free the time first.',
     expired: 'This request lapsed after 48 hours without an answer.',
     invalid: "This link doesn't work.",
     open: 'Open Homa',
@@ -37,13 +40,14 @@ const TEXT = {
     approved: (t: string, g: string): string => `${t} با ${g} تأیید شد`,
     declined: (t: string, g: string): string => `${t} با ${g} رد شد`,
     answerUsed: 'به این رزرو قبلاً پاسخ داده شده یا لغو شده است. آن را در هما ببینید.',
+    clash: 'این زمان دیگر آزاد نیست، پس درخواست هنوز منتظر است. آن را رد کنید یا اول زمان را آزاد کنید.',
     expired: 'این درخواست پس از ۴۸ ساعت بی‌پاسخ ماندن از اعتبار افتاد.',
     invalid: 'این پیوند کار نمی‌کند.',
     open: 'باز کردن هما',
   },
 } as const;
 
-const html = (language: 'en' | 'fa', code: 200 | 404 | 410, heading: string, body: string): Response =>
+const html = (language: 'en' | 'fa', code: 200 | 404 | 409 | 410, heading: string, body: string): Response =>
   new Response(linkPage(language, heading, body), {
     status: code,
     // The token is in the URL: never send it on, never keep the page.
@@ -98,13 +102,16 @@ export function bookingLinksApi(deps: { db: Db; secret: string; mail?: () => Boo
         return html(a.language, 410, a.title, `${p(w.expired)}${open}`);
       case 'used':
         return html(a.language, 410, a.title, `${p(w.answerUsed)}${open}`);
+      case 'clash':
+        return html(a.language, 409, a.title, `${p(w.clash)}${open}`);
       case 'confirm':
         return html(
           a.language,
           200,
           a.title,
-          `${p(a.when)}<form method="post"><button type="submit">${escapeHtml(w[action](a.title, a.guest))}</button></form>
-<script>document.forms[0].submit()</script>`,
+          `${p(a.when)}<form method="post"><button type="submit">${escapeHtml(w[action](a.title, a.guest))}</button></form>${
+            action === 'approve' ? '\n<script>document.forms[0].submit()</script>' : ''
+          }`,
         );
       case 'answered':
         return html(

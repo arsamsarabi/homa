@@ -1,7 +1,7 @@
 // The CalDAV Tasks collection (9d), served when Also sync my tasks is on: each task as a VTODO
 // (mapping in @homa/core's todo.ts), written through the tasks service. A client that leaves out
 // CATEGORIES or RELATED-TO (Apple Reminders has neither) keeps the task's project, tags and parent.
-import { instantOf, NotFoundError, parseTodo, serializeTodo, TASK_LIMITS, ValidationError } from '@homa/core';
+import { instantOf, NotFoundError, parseTodo, serializeTodo, TASK_LIMITS } from '@homa/core';
 import {
   checkPreconditions,
   type DavChange,
@@ -15,7 +15,7 @@ import {
 } from '@homa/dav';
 import { type Db, type Executor, repo } from '@homa/db';
 import { completeTask, createTask, deleteTask, reopenTask, type TaskFields, updateTask } from '@/tasks/tasks-service';
-import { etagOf } from './etag';
+import { claimName, etagOf } from './etag';
 
 export const TASKS_COLLECTION = 'tasks';
 const DAY_MS = 86_400_000;
@@ -62,15 +62,15 @@ export function taskObjects(db: Db, userId: string): Omit<DavStore, 'user' | 'co
     const projectName = new Map(projects.map((p) => [p.id, p.name]));
     const wanted = new Set(uids);
     return all.flatMap((t): DavObject[] => {
-      const etag = etagOf(etags.get(t.uid));
-      if (!wanted.has(t.uid) || !etag) return [];
+      const known = etags.get(t.uid);
+      if (!wanted.has(t.uid) || !known) return [];
       const project = t.projectId ? projectName.get(t.projectId) : undefined;
       const ics = serializeTodo({
         ...t,
         parentUid: t.parentId ? (byId.get(t.parentId)?.uid ?? null) : null,
         categories: [...(project ? [project] : []), ...t.tags],
       });
-      return [{ uid: t.uid, etag, ics }];
+      return [{ name: known.name, etag: etagOf(known.seq) ?? '', ics }];
     });
   }
 
@@ -86,24 +86,28 @@ export function taskObjects(db: Db, userId: string): Omit<DavStore, 'user' | 'co
           return !span || overlaps(range, span.start, span.end);
         });
       }
-      return uids.map((uid) => ({ uid, etag: etagOf(etags.get(uid)) ?? '' }));
+      return uids.flatMap((uid): DavEtag[] => {
+        const known = etags.get(uid);
+        return known ? [{ name: known.name, etag: etagOf(known.seq) ?? '' }] : [];
+      });
     },
 
-    get: (_c: DavCollection, uids: readonly string[]): Promise<DavObject[]> => serialize(db, uids),
+    get: async (_c: DavCollection, names: readonly string[]): Promise<DavObject[]> =>
+      serialize(db, [...(await repo.davUidsByName(db, scope, names)).values()]),
 
     changes: (_c: DavCollection, since: number): Promise<DavChange[]> => repo.davChangesSince(db, scope, since),
 
     async put(
       _c: DavCollection,
-      uid: string,
+      name: string,
       ics: string,
       pre: Preconditions,
     ): Promise<{ etag: string; created: boolean }> {
       const floatingTz = (await repo.findSettings(db, userId))?.homeTz ?? 'UTC';
       const todo = parseTodo(ics, { floatingTz });
-      if (todo.uid !== uid) throw new ValidationError('The UID does not match the URL');
+      const { uid } = todo;
       const created = await db.transaction(async (tx) => {
-        checkPreconditions(etagOf(await repo.lockDavEtag(tx, scope, uid)), pre);
+        await claimName(tx, scope, name, uid, pre);
         const [existing] = await repo.listOwnerTasksByUid(tx, userId, [uid]);
         const fields: Partial<TaskFields> & Pick<TaskFields, 'title' | 'tz'> = {
           title: todo.title,
@@ -130,17 +134,17 @@ export function taskObjects(db: Db, userId: string): Omit<DavStore, 'user' | 'co
         if (!todo.completed && t.completedAt) await reopenTask(tx, userId, t.id);
         return !existing;
       });
-      const etag = etagOf((await repo.davEtags(db, scope, [uid])).get(uid));
+      const etag = etagOf((await repo.davEtags(db, scope, [uid])).get(uid)?.seq);
       if (!etag) throw new NotFoundError();
       return { etag, created };
     },
 
-    async remove(_c: DavCollection, uid: string, pre: Preconditions): Promise<void> {
+    async remove(_c: DavCollection, name: string, pre: Preconditions): Promise<void> {
       await db.transaction(async (tx) => {
-        const current = etagOf(await repo.lockDavEtag(tx, scope, uid));
-        const [t] = await repo.listOwnerTasksByUid(tx, userId, [uid]);
-        if (!current || !t) throw new NotFoundError();
-        checkPreconditions(current, pre);
+        const at = await repo.lockDavObject(tx, scope, name);
+        const [t] = at ? await repo.listOwnerTasksByUid(tx, userId, [at.uid]) : [];
+        if (!at || !t) throw new NotFoundError();
+        checkPreconditions(etagOf(at.seq), pre);
         await deleteTask(tx, userId, t.id);
       });
     },

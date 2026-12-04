@@ -62,10 +62,12 @@ export {
   davEtags,
   davEventUidsInRange,
   davTasksCtag,
+  davUidsByName,
   findDavLogin,
   listDavCalendars,
   listEventsByUid,
-  lockDavEtag,
+  lockDavObject,
+  nameDavObject,
 } from './dav';
 export { wipeAllAccounts } from './demo';
 export {

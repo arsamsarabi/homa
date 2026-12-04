@@ -14114,6 +14114,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }

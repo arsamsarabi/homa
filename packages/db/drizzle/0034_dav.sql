@@ -1,6 +1,7 @@
 CREATE TABLE "dav_changes" (
 	"calendar_id" uuid NOT NULL,
 	"uid" text NOT NULL,
+	"name" text,
 	"seq" bigserial NOT NULL,
 	"deleted" boolean DEFAULT false NOT NULL,
 	"at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -10,6 +11,7 @@ CREATE TABLE "dav_changes" (
 CREATE TABLE "dav_task_changes" (
 	"user_id" text NOT NULL,
 	"uid" text NOT NULL,
+	"name" text,
 	"seq" bigserial NOT NULL,
 	"deleted" boolean DEFAULT false NOT NULL,
 	"at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -26,6 +28,10 @@ CREATE FUNCTION dav_touch_event(p_calendar uuid, p_uid text, p_deleted boolean) 
 BEGIN
   -- Only native calendars are served. During a cascade the calendar is already gone: skip.
   IF EXISTS (SELECT 1 FROM calendars WHERE id = p_calendar AND connection_id IS NULL) THEN
+    -- One writer per collection until commit, so change numbers commit in order and a client never
+    -- misses one that commits after a higher one it already synced past. CalDAV writes take the
+    -- same lock first (repo.lockDavObject).
+    PERFORM pg_advisory_xact_lock(hashtext('dav:' || p_calendar::text));
     INSERT INTO dav_changes (calendar_id, uid, deleted) VALUES (p_calendar, p_uid, p_deleted)
     ON CONFLICT (calendar_id, uid) DO UPDATE SET seq = nextval('dav_changes_seq_seq'), deleted = excluded.deleted, at = now();
   END IF;
@@ -66,6 +72,7 @@ CREATE TRIGGER dav_event_reminders AFTER INSERT OR UPDATE OF minutes_before, act
 CREATE FUNCTION dav_touch_task(p_user text, p_uid text, p_deleted boolean) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   IF EXISTS (SELECT 1 FROM users WHERE id = p_user) THEN
+    PERFORM pg_advisory_xact_lock(hashtext('dav-tasks:' || p_user));
     INSERT INTO dav_task_changes (user_id, uid, deleted) VALUES (p_user, p_uid, p_deleted)
     ON CONFLICT (user_id, uid) DO UPDATE SET seq = nextval('dav_task_changes_seq_seq'), deleted = excluded.deleted, at = now();
   END IF;

@@ -18,6 +18,7 @@
     "@homa/sync": "workspace:*",
     "@hono/zod-openapi": "1.6.3",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "@scalar/api-reference": "1.80.0",
     "@scalar/hono-api-reference": "0.12.22",
     "better-auth": "1.7.22",
     "drizzle-orm": "0.45.4",

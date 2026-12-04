@@ -4,11 +4,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { schema } from '@homa/db';
 import { caldavAdapter, DEFAULT_FETCH_POLICY, EMPTY_CURSOR } from '@homa/sync';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { createKey } from '@/api-keys';
 import { createApp } from '@/http';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
-import { DAV_FAILURE_LIMIT } from './routes';
+import { DAV_FAILURE_LIMIT, DAV_IP_FAILURE_LIMIT } from './routes';
 
 const ORIGIN = 'http://localhost:3000';
 type Json = Record<string, unknown>;
@@ -136,11 +136,27 @@ describe.skipIf(!testDatabaseUrl)('CalDAV (9d)', () => {
       expect((await dav('PROPFIND', '/dav/', { login: 'bob-dav@example.com', key: bobKey.key })).status).toBe(401);
     });
 
-    test('too many failures from one address: 429, even with the right key', async () => {
+    test('too many failures for one login from one address: 429 for it, even with the right key', async () => {
       for (let i = 0; i < DAV_FAILURE_LIMIT; i++)
         expect((await dav('PROPFIND', '/dav/', { key: 'homa_wrong', ip: '192.0.2.9' })).status).toBe(401);
       expect((await dav('PROPFIND', '/dav/', { ip: '192.0.2.9' })).status).toBe(429);
+      // The same login in another case is the same login.
+      expect((await dav('PROPFIND', '/dav/', { ip: '192.0.2.9', login: ' ADA-dav@example.com' })).status).toBe(429);
       expect((await dav('PROPFIND', '/dav/', { ip: '192.0.2.10', headers: { depth: '0' } })).status).toBe(207);
+      // Someone else behind the same address still gets in with their own key.
+      const dee = await signUp('dee-dav@example.com');
+      const deeKey = await createKey(auth, dee.id, { name: 'Phone', scopes: ['dav'], expiresInDays: null });
+      const other = { ip: '192.0.2.9', login: 'dee-dav@example.com', key: deeKey.key, headers: { depth: '0' } };
+      expect((await dav('PROPFIND', '/dav/', other)).status).toBe(207);
+    });
+
+    test('too many failures from one address across logins: 429 for every login there', async () => {
+      const ip = '192.0.2.77';
+      for (let i = 0; i < DAV_IP_FAILURE_LIMIT; i++)
+        expect(
+          (await dav('PROPFIND', '/dav/', { ip, login: `nobody-${i}@example.com`, key: 'homa_wrong' })).status,
+        ).toBe(401);
+      expect((await dav('PROPFIND', '/dav/', { ip, headers: { depth: '0' } })).status).toBe(429);
     });
   });
 
@@ -240,7 +256,8 @@ describe.skipIf(!testDatabaseUrl)('CalDAV (9d)', () => {
       expect(moved.headers.get('etag')).not.toBe(etag);
       expect(await (await dav('GET', path)).text()).toContain('RRULE:FREQ=WEEKLY;COUNT=3');
 
-      expect((await dav('PUT', `${cal()}other.ics`, { body: ics('app-1') })).status).toBe(400);
+      // The UID is already in the calendar under another name (no-uid-conflict).
+      expect((await dav('PUT', `${cal()}other.ics`, { body: ics('app-1') })).status).toBe(403);
       expect((await dav('PUT', `${cal()}bad.ics`, { body: 'nonsense' })).status).toBe(400);
 
       expect((await dav('DELETE', path, { headers: { 'if-match': etag } })).status).toBe(412);
@@ -248,6 +265,109 @@ describe.skipIf(!testDatabaseUrl)('CalDAV (9d)', () => {
         204,
       );
       expect((await dav('GET', path)).status).toBe(404);
+    });
+
+    test('an object named other than its UID keeps its name for GET, PUT, DELETE, reports and sync', async () => {
+      const token = tokenIn(await (await dav('REPORT', cal(), { body: SYNC('') })).text());
+      const path = `${cal()}foo.ics`;
+      const made = await dav('PUT', path, { body: ics('named-uid'), headers: { 'if-none-match': '*' } });
+      expect(made.status).toBe(201);
+      expect((await dav('GET', `${cal()}named-uid.ics`)).status).toBe(404);
+      const got = await dav('GET', path);
+      expect(await got.text()).toContain('UID:named-uid');
+      expect(got.headers.get('etag')).toBe(made.headers.get('etag'));
+
+      const listing = await (await dav('PROPFIND', cal(), { headers: { depth: '1' } })).text();
+      expect(listing).toContain(`<d:href>${path}</d:href>`);
+      expect(listing).not.toContain('named-uid.ics');
+      const multiget = `<c:calendar-multiget xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><d:href>${path}</d:href></c:calendar-multiget>`;
+      const mg = await (await dav('REPORT', cal(), { body: multiget })).text();
+      expect(mg).toContain(`<d:href>${path}</d:href><d:propstat>`);
+      expect(mg).toContain('UID:named-uid');
+      const delta = await (await dav('REPORT', cal(), { body: SYNC(token) })).text();
+      expect(delta).toContain(`<d:href>${path}</d:href><d:propstat>`);
+
+      // A change from the app keeps the name.
+      const [row] = await t.db.select().from(schema.events).where(eq(schema.events.uid, 'named-uid'));
+      await api('PATCH', `/events/${row?.id}`, { summary: 'Renamed in Homa' });
+      expect(await (await dav('GET', path)).text()).toContain('SUMMARY:Renamed in Homa');
+
+      const replaced = await dav('PUT', path, {
+        body: ics('named-uid', 'LOCATION:Room 2'),
+        headers: { 'if-match': (await dav('GET', path)).headers.get('etag') ?? '' },
+      });
+      expect(replaced.status).toBe(204);
+      expect((await dav('PUT', path, { body: ics('someone-else') })).status).toBe(400);
+      expect((await dav('PUT', `${cal()}bar.ics`, { body: ics('named-uid') })).status).toBe(403);
+
+      expect((await dav('DELETE', path, { headers: { 'if-match': replaced.headers.get('etag') ?? '' } })).status).toBe(
+        204,
+      );
+      expect((await dav('GET', path)).status).toBe(404);
+      const gone = await (await dav('REPORT', cal(), { body: SYNC(tokenIn(delta)) })).text();
+      expect(gone).toContain(`<d:href>${path}</d:href><d:status>HTTP/1.1 404 Not Found</d:status>`);
+      // The name is free again for another UID, and the old tombstone doesn't show twice.
+      expect((await dav('PUT', path, { body: ics('second-uid') })).status).toBe(201);
+      const again = await (await dav('REPORT', cal(), { body: SYNC(tokenIn(delta)) })).text();
+      expect(again.split(`<d:href>${path}</d:href>`)).toHaveLength(2);
+    });
+
+    test('two PUTs with If-None-Match: * for one new object at once: one 201, one 412', async () => {
+      const path = `${cal()}race.ics`;
+      const put = () => dav('PUT', path, { body: ics('race'), headers: { 'if-none-match': '*' } });
+      const statuses = (await Promise.all([put(), put()])).map((r) => r.status).sort();
+      expect(statuses).toEqual([201, 412]);
+    });
+
+    test('a second write to a calendar waits for the first to commit, so change numbers commit in order', async () => {
+      const mk = async (summary: string) =>
+        String(
+          (
+            await api('POST', '/events', {
+              calendarId: ada.calendarId,
+              summary,
+              start: '2026-12-20T09:00:00Z',
+              end: '2026-12-20T10:00:00Z',
+              tz: 'UTC',
+            })
+          ).body.id,
+        );
+      const [first, second] = [await mk('First'), await mk('Second')];
+      const order: string[] = [];
+      let release = (): void => {};
+      const held = new Promise<void>((r) => {
+        release = r;
+      });
+      let wrote = (): void => {};
+      const firstWrote = new Promise<void>((r) => {
+        wrote = r;
+      });
+      const a = t.db.transaction(async (tx) => {
+        await tx.update(schema.events).set({ summary: 'First, changed' }).where(eq(schema.events.id, first));
+        wrote();
+        await held;
+        order.push('first commits');
+      });
+      await firstWrote;
+      const b = t.db.transaction(async (tx) => {
+        await tx.update(schema.events).set({ summary: 'Second, changed' }).where(eq(schema.events.id, second));
+        order.push('second wrote');
+      });
+      await Bun.sleep(300);
+      expect(order).toEqual([]);
+      release();
+      await Promise.all([a, b]);
+      expect(order).toEqual(['first commits', 'second wrote']);
+      const seqs = await t.db
+        .select({ uid: schema.events.uid, id: schema.events.id, seq: schema.davChanges.seq })
+        .from(schema.events)
+        .innerJoin(
+          schema.davChanges,
+          and(eq(schema.davChanges.calendarId, schema.events.calendarId), eq(schema.davChanges.uid, schema.events.uid)),
+        )
+        .where(inArray(schema.events.id, [first, second]));
+      const seqOf = (id: string) => Number(seqs.find((r) => r.id === id)?.seq);
+      expect(seqOf(first)).toBeLessThan(seqOf(second));
     });
 
     test('calendar-query time range finds the event; overrides come with their series', async () => {
@@ -437,7 +557,10 @@ describe.skipIf(!testDatabaseUrl)('CalDAV (9d)', () => {
 
       const delta = await (await dav('REPORT', tasks(), { body: SYNC(token) })).text();
       expect(delta).toContain('rem-1.ics');
-      expect((await dav('PUT', `${tasks()}x.ics`, { body: vtodo('y', ['SUMMARY:x']) })).status).toBe(400);
+      // A name that isn't the UID is kept; the name now holds that UID.
+      expect((await dav('PUT', `${tasks()}x.ics`, { body: vtodo('y', ['SUMMARY:x']) })).status).toBe(201);
+      expect(await (await dav('GET', `${tasks()}x.ics`)).text()).toContain('UID:y');
+      expect((await dav('PUT', `${tasks()}x.ics`, { body: vtodo('z', ['SUMMARY:x']) })).status).toBe(400);
       expect((await dav('PUT', `${tasks()}rem-1.ics`, { body: ics('rem-1') })).status).toBe(400);
 
       expect((await dav('DELETE', `${tasks()}rem-1.ics`)).status).toBe(204);

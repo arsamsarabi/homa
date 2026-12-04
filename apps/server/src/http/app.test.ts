@@ -28,7 +28,21 @@ describe('api', () => {
     expect(docs.status).toBe(200);
     const html = await docs.text();
     expect(html).toContain('/api/openapi.json');
-    expect(html).toContain('@scalar/api-reference@1.80.0');
+    // Scalar from this server, not a CDN, under a CSP that allows only it and the nonced init script.
+    const src = html.match(/<script src="([^"]+)"/)?.[1];
+    expect(src).toBe('/api/docs/scalar.js');
+    expect(html).not.toContain('cdn.jsdelivr.net');
+    const csp = docs.headers.get('content-security-policy') ?? '';
+    const nonce = html.match(/<script type="text\/javascript" nonce="([^"]+)"/)?.[1];
+    expect(nonce).toBeString();
+    expect(csp).toContain(`script-src 'self' 'nonce-${nonce}'`);
+    expect(csp).not.toContain('unsafe-eval');
+    const again = await app.request('/api/docs');
+    expect(again.headers.get('content-security-policy')).not.toBe(csp);
+    const script = await app.request(String(src));
+    expect(script.status).toBe(200);
+    expect(script.headers.get('content-type')).toContain('javascript');
+    expect(await script.text()).toContain('createApiReference');
   });
 
   test('unknown /api paths are JSON 404s', async () => {

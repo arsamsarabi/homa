@@ -27,7 +27,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 - [ ] `curl -i -X PROPFIND -u "$E:$P" -H 'Depth: 0' $HOMA/dav/` gives 207 with `current-user-principal`.
 - [ ] Your username works in place of the email, and the email in any case.
 - [ ] A wrong password gives 401 with `WWW-Authenticate: Basic`. An API key (read or write) instead of an app password gives 401.
-- [ ] After 10 wrong passwords in 15 minutes from one address, even the right one gives 429 until the window passes.
+- [ ] After 10 wrong passwords in 15 minutes for one user name from one address, even the right one gives 429 for that user name until the window passes. Another account signing in from the same address still gets in.
 - [ ] `curl -i $HOMA/.well-known/caldav` redirects (301) to `/dav/`.
 - [ ] `PROPFIND` depth 1 on the calendar home lists your own Homa calendars only: no connected (Google, CalDAV, ICS) and no shared ones.
 - [ ] `MKCALENDAR`, `MOVE` and `COPY` give 403. `PROPPATCH` (rename or recolour) answers 207 with every property 403.
@@ -75,5 +75,5 @@ Check these and note what each app does. They are known limits, not blockers.
 
 - [ ] **No VTIMEZONE.** Homa sends `TZID`s without `VTIMEZONE` blocks. Apple, Thunderbird and DAVx⁵ should resolve IANA names; note any app that shows events at UTC or a shifted time.
 - [ ] **PROPPATCH refused.** Renaming or recolouring in the app is refused; note any app that shows an error, keeps retrying or keeps its local name.
-- [ ] **Resource name must equal the UID.** A PUT whose file name differs from the event's UID is refused (400). Note any app that names files differently (events from that app would fail to save).
+- [ ] **Resource names.** An app that saves an event under a file name other than its UID keeps that name: the event saves, and later edits and deletes from the app work. Note any app whose events fail to save.
 - [ ] After a sync, Settings → Developer shows the app password's "Last used" as today.

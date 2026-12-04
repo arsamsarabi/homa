@@ -27,7 +27,8 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 - [ ] Save is disabled with no title, no link name, a bad link name or an end before the start.
 - [ ] A link name you already use is refused with a message.
 - [ ] Each type shows its length, "Asks for approval" when on, "Off" when off, and its public link with **Copy link** ("Link copied").
-- [ ] **Edit** changes a type; **Delete** asks first ("Their events stay in your calendar, and guests are not emailed.").
+- [ ] **Edit** changes a type; **Delete** asks first ("Past bookings' events stay in your calendar. A type with upcoming bookings can't be deleted: cancel them first, so guests are told.").
+- [ ] Deleting a type that has a pending or upcoming booking fails with "Cancel its upcoming bookings first"; after cancelling them, it deletes.
 
 ## 3. The public page (guest)
 
@@ -60,7 +61,9 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 - [ ] The pending booking shows on Ada's calendar as a dashed tentative block; clicking it opens Booking.
 - [ ] Its time is busy for other guests, for the planning wizard and for poll suggestions.
 - [ ] **Approve** makes the event and confirms; **Decline** frees the time. **needs SMTP** The guest is emailed either way.
-- [ ] **needs SMTP** Ada's email has one-tap Approve and Decline links; each works once and asks to confirm first.
+- [ ] **needs SMTP** Ada's email has Approve and Decline links; each works once. Approve's page submits itself; Decline's page waits for its **Decline** button.
+- [ ] Make a request, then add an event over its time in Ada's calendar. **Approve** (on the Booking page or from the email link) says "That time is no longer free…" and the request stays waiting; **Decline** still works.
+- [ ] **needs SMTP** The guest's emails never include their note; Ada's do.
 
 ## 6. Limits
 

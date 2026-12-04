@@ -1672,7 +1672,7 @@
       "days_one": "{{count}} day",
       "days_other": "{{count}} days",
       "deleteConfirm": "Delete it and its bookings",
-      "deleteWarning": "Their events stay in your calendar, and guests are not emailed."
+      "deleteWarning": "Past bookings' events stay in your calendar. A type with upcoming bookings can't be deleted: cancel them first, so guests are told."
     }
   },
   "publicBooking": {

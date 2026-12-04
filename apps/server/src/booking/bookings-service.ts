@@ -49,8 +49,14 @@ const rulesOf = (t: repo.BookingTypeRow): BookingRules => ({
 
 const lang = (l: string | undefined): EmailLanguage => (l === 'fa' ? 'fa' : 'en');
 
-async function ownerBusy(db: Executor, t: repo.BookingTypeRow, from: Date, to: Date): Promise<Interval[]> {
-  const a = await getAvailability(db, t.userId, { from, to, userIds: [t.userId] });
+async function ownerBusy(
+  db: Executor,
+  t: repo.BookingTypeRow,
+  from: Date,
+  to: Date,
+  exceptBookingId?: string,
+): Promise<Interval[]> {
+  const a = await getAvailability(db, t.userId, { from, to, userIds: [t.userId], exceptBookingId });
   return a.people[0]?.busy ?? [];
 }
 
@@ -217,7 +223,8 @@ async function mailGuest(
     guest: b.guestName,
     email: b.guestEmail,
     when: bookingWhen(b.startAt, language, b.guestTz),
-    note: b.note,
+    // Never echo what a guest typed back to the address they gave: booking would relay their text.
+    note: null,
   };
   await send(
     mail,
@@ -352,6 +359,13 @@ async function answer(
     if (fresh?.booking.status !== 'pending') return null;
     if (action === 'decline')
       return repo.moveBooking(tx, fresh.booking.id, ['pending'], { status: 'declined', decidedAt: now });
+    // The calendar may have filled since the request: approving then would double-book.
+    const b = fresh.booking;
+    const from = new Date(b.startAt.getTime() - type.bufferBefore * MINUTE);
+    const to = new Date(b.endAt.getTime() + type.bufferAfter * MINUTE);
+    const busy = await ownerBusy(tx, type, from, to, b.id);
+    if (busy.some((i) => i.start < to && i.end > from))
+      throw new ConflictError('That time is no longer free. Decline the request, or free the time first.');
     const eventId = await bookingEvent(tx, type, fresh.booking);
     return repo.moveBooking(tx, fresh.booking.id, ['pending'], {
       status: 'confirmed',
@@ -381,8 +395,11 @@ export async function answerBooking(
   return { booking: moved, type: found.type };
 }
 
-/** Cancels a pending or confirmed booking, deleting its event; null when it was neither. */
-async function cancel(
+/**
+ * Cancels a pending or confirmed booking, deleting its event; null when it was neither. `found` may
+ * be stale (read before the lock): the event comes from the row as cancelled.
+ */
+export async function cancel(
   db: Db,
   found: repo.BookingWithType,
   now: Date,
@@ -396,7 +413,7 @@ async function cancel(
       decidedAt: now,
     });
     if (!moved) return null;
-    await dropEvent(tx, type, found.booking);
+    await dropEvent(tx, type, moved);
     if (by === 'guest') await notifyOwner(tx, type, moved, 'cancelled', now);
     return moved;
   });
@@ -446,7 +463,7 @@ export async function cancelFromLink(
 
 export type AnswerLinkAnswer =
   | { result: 'invalid' }
-  | ({ result: 'expired' | 'used' | 'confirm' | 'answered' } & LinkAbout & { guest: string });
+  | ({ result: 'expired' | 'used' | 'confirm' | 'answered' | 'clash' } & LinkAbout & { guest: string });
 
 /** The owner's signed Approve or Decline link from the request email. */
 export async function answerFromLink(
@@ -472,7 +489,12 @@ export async function answerFromLink(
   if (found.booking.status !== 'pending') return { result: 'used', ...about };
   if (link.expiresAt <= now) return { result: 'expired', ...about };
   if (!apply) return { result: 'confirm', ...about };
-  return { result: (await answer(db, found, action, mail, now)) ? 'answered' : 'used', ...about };
+  try {
+    return { result: (await answer(db, found, action, mail, now)) ? 'answered' : 'used', ...about };
+  } catch (err) {
+    if (err instanceof ConflictError) return { result: 'clash', ...about };
+    throw err;
+  }
 }
 
 /** The expiry job: pending bookings older than 48 hours lapse, freeing the time; guests are emailed. */

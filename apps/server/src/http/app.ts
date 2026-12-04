@@ -1,5 +1,7 @@
 // The HTTP app: the /api routes, Better Auth's handler, the /feeds ICS links, the /mcp server, /dav and
 // (in production) the built web app.
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Db } from '@homa/db';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
@@ -30,7 +32,24 @@ import { healthApi } from './health';
 import { addSecuritySchemes, newApi, openApiConfig } from './openapi';
 import { readyApi } from './ready';
 
-const SCALAR_CDN = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.80.0';
+/** Scalar's single-file browser bundle, served from this server so /api/docs needs no CDN. */
+const SCALAR_JS = join(dirname(fileURLToPath(import.meta.resolve('@scalar/api-reference'))), 'browser/standalone.js');
+
+/** The docs page's policy: Scalar's bundle from here and its nonced init script; no eval, no other origin. */
+const docsCsp = (nonce: string): string =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    // Scalar sets style attributes and injects style tags as it renders.
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "worker-src 'self' blob:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ');
 
 /**
  * `sync` is the connected-calendar settings, `push` web push and `notify` the notification channels;
@@ -77,8 +96,25 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   addSecuritySchemes(api);
   // Public: they describe the API, not anyone's data (9b).
   api.doc31('/openapi.json', openApiConfig);
-  // shortcut: the page loads Scalar's script from jsDelivr (pinned); bundle it if offline docs matter.
-  api.get('/docs', Scalar({ url: '/api/openapi.json', pageTitle: 'Homa API', cdn: SCALAR_CDN }));
+  api.get(
+    '/docs/scalar.js',
+    () =>
+      new Response(Bun.file(SCALAR_JS), {
+        headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=86400' },
+      }),
+  );
+  api.get('/docs', (c, next) => {
+    const nonce = crypto.randomUUID().replaceAll('-', '');
+    c.header('Content-Security-Policy', docsCsp(nonce));
+    return Scalar({
+      url: '/api/openapi.json',
+      pageTitle: 'Homa API',
+      cdn: '/api/docs/scalar.js',
+      nonce,
+      // The default fonts come from fonts.scalar.com.
+      withDefaultFonts: false,
+    })(c, next);
+  });
   api.onError(handleError);
   return api;
 }

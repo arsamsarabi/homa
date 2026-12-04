@@ -48,6 +48,13 @@ export async function updateBookingType(
   });
 }
 
-export async function deleteBookingType(db: Db, userId: string, id: string): Promise<void> {
-  if (!(await repo.deleteOwnedBookingType(db, userId, id))) throw new NotFoundError();
+/** Deletes a type with no upcoming bookings (409 otherwise: cancel them first, so guests are told). */
+export async function deleteBookingType(db: Db, userId: string, id: string, now: Date = new Date()): Promise<void> {
+  await db.transaction(async (tx) => {
+    // Under the bookings lock, so no booking slips in between the check and the delete.
+    await repo.lockBookingOwner(tx, userId);
+    if (!(await repo.findOwnedBookingType(tx, userId, id))) throw new NotFoundError();
+    if (await repo.hasUpcomingBookings(tx, id, now)) throw new ConflictError('Cancel its upcoming bookings first');
+    await repo.deleteOwnedBookingType(tx, userId, id);
+  });
 }

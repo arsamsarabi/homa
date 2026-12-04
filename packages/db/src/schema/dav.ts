@@ -15,6 +15,8 @@ export const davChanges = pgTable(
       .notNull()
       .references(() => calendars.id, { onDelete: 'cascade' }),
     uid: text('uid').notNull(),
+    /** The object's name in its URL (`<name>.ics`) when a client chose one that isn't the UID; null for the UID. */
+    name: text('name'),
     seq: bigserial('seq', { mode: 'number' }).notNull(),
     deleted: boolean('deleted').notNull().default(false),
     at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
@@ -33,6 +35,8 @@ export const davTaskChanges = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     uid: text('uid').notNull(),
+    /** The object's name in its URL (`<name>.ics`) when a client chose one that isn't the UID; null for the UID. */
+    name: text('name'),
     seq: bigserial('seq', { mode: 'number' }).notNull(),
     deleted: boolean('deleted').notNull().default(false),
     at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),

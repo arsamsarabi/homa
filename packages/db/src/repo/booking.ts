@@ -70,6 +70,22 @@ export async function updateOwnedBookingType(
   return row;
 }
 
+/** Whether the type has a pending or confirmed booking that hasn't ended. */
+export async function hasUpcomingBookings(db: Executor, bookingTypeId: string, now: Date): Promise<boolean> {
+  const [row] = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.bookingTypeId, bookingTypeId),
+        inArray(bookings.status, ['pending', 'confirmed']),
+        gt(bookings.endAt, now),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
 /** Deletes the type and (by cascade) its bookings; their events stay. */
 export async function deleteOwnedBookingType(db: Executor, userId: string, id: string): Promise<boolean> {
   const rows = await db

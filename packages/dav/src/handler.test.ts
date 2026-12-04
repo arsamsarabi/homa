@@ -12,7 +12,7 @@ import {
   type TimeRange,
 } from './store';
 
-type Obj = { uid: string; ics: string; start: Date; end: Date; seq: number; deleted: boolean };
+type Obj = { name: string; ics: string; start: Date; end: Date; seq: number; deleted: boolean };
 
 /** An in-memory store: one writable calendar, one read-only, and a tasks list. */
 class MemoryStore implements DavStore {
@@ -37,32 +37,32 @@ class MemoryStore implements DavStore {
   async list(c: DavCollection, range: TimeRange | null) {
     return this.live(c)
       .filter((o) => !range || overlaps(range, o.start, o.end))
-      .map((o) => ({ uid: o.uid, etag: `"${o.seq}"` }));
+      .map((o) => ({ name: o.name, etag: `"${o.seq}"` }));
   }
-  async get(c: DavCollection, uids: readonly string[]) {
+  async get(c: DavCollection, names: readonly string[]) {
     return this.live(c)
-      .filter((o) => uids.includes(o.uid))
-      .map((o) => ({ uid: o.uid, etag: `"${o.seq}"`, ics: o.ics }));
+      .filter((o) => names.includes(o.name))
+      .map((o) => ({ name: o.name, etag: `"${o.seq}"`, ics: o.ics }));
   }
   async changes(c: DavCollection, since: number): Promise<DavChange[]> {
     return (this.objects.get(c.id) ?? [])
       .filter((o) => o.seq > since)
-      .map((o) => ({ uid: o.uid, deleted: o.deleted, seq: o.seq }));
+      .map((o) => ({ name: o.name, deleted: o.deleted, seq: o.seq }));
   }
-  async put(c: DavCollection, uid: string, ics: string, pre: { ifMatch: string | null; ifNoneMatch: string | null }) {
+  async put(c: DavCollection, name: string, ics: string, pre: { ifMatch: string | null; ifNoneMatch: string | null }) {
     if (!ics.includes('BEGIN:VCALENDAR')) throw new ValidationError('Not iCalendar');
-    if (ics.includes('RRULE') && uid === 'session') throw new ForbiddenError("A session can't repeat");
+    if (ics.includes('RRULE') && name === 'session') throw new ForbiddenError("A session can't repeat");
     const list = this.objects.get(c.id) ?? [];
-    const cur = list.find((o) => o.uid === uid && !o.deleted);
+    const cur = list.find((o) => o.name === name && !o.deleted);
     checkPreconditions(cur ? `"${cur.seq}"` : null, pre);
-    const rest = list.filter((o) => o.uid !== uid);
-    const o = { uid, ics, start: new Date('2026-12-03T09:00Z'), end: new Date('2026-12-03T10:00Z') };
+    const rest = list.filter((o) => o.name !== name);
+    const o = { name, ics, start: new Date('2026-12-03T09:00Z'), end: new Date('2026-12-03T10:00Z') };
     this.objects.set(c.id, [...rest, { ...o, seq: ++this.seq, deleted: false }]);
     return { etag: `"${this.seq}"`, created: !cur };
   }
-  async remove(c: DavCollection, uid: string, pre: { ifMatch: string | null; ifNoneMatch: string | null }) {
+  async remove(c: DavCollection, name: string, pre: { ifMatch: string | null; ifNoneMatch: string | null }) {
     const list = this.objects.get(c.id) ?? [];
-    const cur = list.find((o) => o.uid === uid && !o.deleted);
+    const cur = list.find((o) => o.name === name && !o.deleted);
     if (!cur) throw new NotFoundError();
     checkPreconditions(`"${cur.seq}"`, pre);
     cur.deleted = true;
@@ -172,6 +172,22 @@ describe('objects', () => {
     expect((await send('DELETE', '/dav/calendars/u1/ro/a.ics')).status).toBe(403);
     expect((await send('PUT', '/dav/calendars/u1/cal/a.ics', 'hello')).status).toBe(400);
     expect((await send('PUT', '/dav/calendars/u1/cal/session.ics', `${ICS}RRULE`)).status).toBe(403);
+  });
+
+  test('a body over 5 MB is 413 even without a Content-Length, read no further than the cap', async () => {
+    let pulled = 0;
+    const chunk = new Uint8Array(1024 * 1024);
+    const stream = new ReadableStream<Uint8Array>({
+      pull(ctl) {
+        pulled++;
+        ctl.enqueue(chunk);
+        if (pulled > 50) ctl.close();
+      },
+    });
+    const req = new Request(`${BASE}/dav/calendars/u1/cal/big.ics`, { method: 'PUT', body: stream, duplex: 'half' });
+    expect(req.headers.get('content-length')).toBeNull();
+    expect((await handleDav(req, store)).status).toBe(413);
+    expect(pulled).toBeLessThan(10);
   });
 
   test('DELETE honours If-Match and is 404 when gone', async () => {
