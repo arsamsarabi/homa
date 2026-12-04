@@ -190,7 +190,7 @@ What the build changed from the design above, by part.
 - The change log (`dav_changes`, and `dav_task_changes` for tasks) is written by Postgres triggers on events, overrides, event reminders, tasks, task tags and project and tag names, not by the event service, so every write path logs inside its transaction.
 - An object's ETag is its change-log sequence number; a collection's ctag and sync-token are its highest.
 - Events are served with `TZID`s and no `VTIMEZONE` blocks.
-- Paths use the user's id (`/dav/calendars/<user id>/<calendar id>/<uid>.ics`), not the email or username. A PUT's file name must equal the event's UID.
+- Paths use the user's id (`/dav/calendars/<user id>/<calendar id>/<uid>.ics`), not the email or username. A PUT may use any file name: Homa keeps the name the app chose and serves the object under it (a name already holding another UID gets 400; a UID already under another name gets 403, `no-uid-conflict`).
 - PROPPATCH is refused property by property (207 with 403s): names and colours are set in Homa.
 - Only native calendars are served; connected and subscribed ones are left out.
 
