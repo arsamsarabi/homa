@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createSetupGate, MAX_SETUP_ATTEMPTS } from './setup-code';
+import { createSetupGate, MAX_SETUP_ATTEMPTS, MAX_SETUP_FAILURES } from './setup-code';
 
 test('the code is four digits and announced once', () => {
   const seen: string[] = [];
@@ -32,4 +32,13 @@ test('a pinned code never changes', () => {
   const gate = createSetupGate({ fixed: '1234', announce: () => {} });
   for (let i = 0; i < MAX_SETUP_ATTEMPTS * 2; i++) gate.check('9999');
   expect(gate.check('1234')).toBe(true);
+});
+
+test('after MAX_SETUP_FAILURES wrong guesses in all, even the right code fails until a restart', () => {
+  let lockedOnce = 0;
+  const gate = createSetupGate({ announce: () => {}, onLock: () => (lockedOnce += 1) });
+  for (let i = 0; i < MAX_SETUP_FAILURES; i++) gate.check(gate.current() === '0000' ? '0001' : '0000');
+  expect(gate.locked()).toBe(true);
+  expect(gate.check(gate.current())).toBe(false);
+  expect(lockedOnce).toBe(1);
 });

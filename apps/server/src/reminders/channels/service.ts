@@ -138,7 +138,17 @@ export async function updateChannel(
     const old = readConfig(s, ch);
     if (!old) throw new ValidationError("This channel's settings can't be read: remove it and add it again");
     const next: Record<string, unknown> = { ...old };
-    if (server !== undefined && ch.kind !== 'webhook') next.server = (await checkAddress(server, s.allowPrivate)).href;
+    if (server !== undefined && ch.kind !== 'webhook') {
+      next.server = (await checkAddress(server, s.allowPrivate)).href;
+      // The saved token is for the old server: never send it to a new one.
+      if (
+        next.server !== ('server' in old ? old.server : undefined) &&
+        token === undefined &&
+        'token' in old &&
+        old.token !== undefined
+      )
+        throw new ValidationError('Enter the token again when you change the server');
+    }
     if (topic !== undefined && ch.kind === 'ntfy') next.topic = topic;
     if (token !== undefined && ch.kind !== 'webhook') {
       if (token === null && ch.kind === 'gotify') throw new ValidationError('Gotify needs an app token');

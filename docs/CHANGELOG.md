@@ -60,6 +60,8 @@ Delete your account in Settings → Security → **Delete account**: the dialog 
 
 A general rate limit: one address may send 600 requests a minute to `/api`, `/mcp` and `/dav`, and gets `429` with `Retry-After` past that. `HOMA_API_RATE_LIMIT` changes the number, and `0` turns it off. Behind a reverse proxy, set `HOMA_TRUSTED_PROXY=true`, or every client shares the proxy's address and its budget.
 
+Security fixes from the v1 review. Sign-in, sign-up and password limits now count the client address Homa resolves (the connection's, or with `HOMA_TRUSTED_PROXY=true` the proxy's last `X-Forwarded-For` entry) instead of an `X-Forwarded-For` header a client could set itself, so changing that header no longer gets around them. The first-run setup code stops taking guesses after 25 wrong tries in all, until Homa restarts. Request bodies are capped at 8 MB before any route reads them. Every answer sends `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`, so Homa can't be framed by another site. Changing an ntfy or Gotify channel's server now needs its token again ("Enter the token again when you change the server"), so a saved token never goes to a new server.
+
 The self-hosting docs gain **Upgrading from 0.3 to 1.0**, **Check a backup** (restoring a dump into a scratch database) and **Deleting accounts**, and the security policy now covers the latest release.
 
 ## [0.3.0] - 2026-11-27

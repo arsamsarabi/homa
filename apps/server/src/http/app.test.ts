@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import type { Db } from '@homa/db';
+import type { Auth } from '@/auth';
 import { createApp } from './app';
 
 const app = createApp();
@@ -78,5 +80,30 @@ describe('serving the web app', async () => {
 
   test('the API still wins over the fallback', async () => {
     expect((await web.request('/api/nope')).status).toBe(404);
+  });
+});
+
+describe('hardening (phase 10)', () => {
+  test('every answer forbids framing and MIME sniffing', async () => {
+    const res = await app.request('/api/health');
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('strict-transport-security')).toBeNull();
+  });
+
+  test("Better Auth sees Homa's client address, never one the client sent", async () => {
+    const seen: (string | null)[] = [];
+    const auth = {
+      handler: async (req: Request): Promise<Response> => {
+        seen.push(req.headers.get('x-homa-client-ip'));
+        return new Response('{}');
+      },
+    } as unknown as Auth;
+    const withAuth = createApp({ db: {} as Db, auth });
+    await withAuth.request('/api/auth/sign-in/email', {
+      method: 'POST',
+      headers: { 'x-homa-client-ip': '6.6.6.6', 'x-forwarded-for': '7.7.7.7' },
+    });
+    expect(seen).toEqual(['local']);
   });
 });

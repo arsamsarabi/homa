@@ -36,6 +36,10 @@ import { type AccountEmail, accountDeletedEmail, accountEmail, emailLanguage } f
 
 export const SIGN_UPS_CLOSED = 'Sign-ups are closed on this Homa. Ask its admin for an account.';
 export const WRONG_SETUP_CODE = "That setup code isn't right. Find the current one in the server log.";
+export const SETUP_LOCKED = 'Too many wrong setup codes. Restart Homa, then use the new code from the server log.';
+
+/** The header the HTTP app puts the resolved client address in before Better Auth sees a request. */
+export const CLIENT_IP_HEADER = 'x-homa-client-ip';
 
 /** Better Auth's provider id for the single OIDC client. */
 export const OIDC_PROVIDER_ID = 'oidc';
@@ -164,6 +168,9 @@ function authConfig(db: Db, opts: AuthOptions) {
       },
     }),
     plugins,
+    // Rate limits key on the address Homa resolved (clientIp, HOMA_TRUSTED_PROXY), set on this header
+    // by the HTTP app, never on an X-Forwarded-For a client could send itself.
+    advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     // Self-service deletion (phase 10): POST /api/auth/delete-user, checked in hooks.before.
     user: { deleteUser: { enabled: true } },
     hooks: {
@@ -229,7 +236,8 @@ function authConfig(db: Db, opts: AuthOptions) {
             }
             if (role === 'admin') {
               if (!opts.setupGate.check(ctx?.headers?.get(SETUP_CODE_HEADER))) {
-                throw new APIError('BAD_REQUEST', { message: WRONG_SETUP_CODE });
+                const message = opts.setupGate.locked() ? SETUP_LOCKED : WRONG_SETUP_CODE;
+                throw new APIError('BAD_REQUEST', { message });
               }
               return { data: { ...user, role, emailVerified: true } };
             }

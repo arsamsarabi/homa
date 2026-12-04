@@ -27,7 +27,13 @@ Already built: `HOMA_REQUIRE_EMAIL_VERIFICATION` defaults to `true` when `HOMA_S
 ## 10c. Hardening
 
 - **General rate limit.** `HOMA_API_RATE_LIMIT` (default 600 a minute, `0` off) per client address on `/api`, `/mcp`, `/dav` and `/.well-known/caldav`, with `429` and `Retry-After: 60`. Fixed window in memory, like the guest limits. Requests made inside the process (MCP tools calling `/api`) have no address and aren't counted twice. CI sets it to `0`.
-- **Security review** of auth, authorization on every route, the public routes, outbound requests, headers and logging. Confirmed findings are fixed in the same PR.
+- **Security review** of auth, authorization on every route, the public routes, outbound requests, headers and logging. Fixed in this PR:
+  - Better Auth's limiter read `X-Forwarded-For` as sent, so a client picked its own bucket. The HTTP app now sets `x-homa-client-ip` from `clientIp` (replacing any sent value) and Better Auth reads only that (`advanced.ipAddress.ipAddressHeaders`).
+  - The 4-digit setup code had no overall cap; after 25 wrong guesses the gate locks until a restart.
+  - `Bun.serve` takes bodies up to 8 MB (`maxRequestBodySize`) instead of Bun's 128 MB.
+  - `hono/secure-headers` on every answer: `X-Frame-Options: DENY`, nosniff, `Referrer-Policy: no-referrer`; HSTS left to the proxy, CORP off so email clients can load the logo.
+  - Changing an ntfy or Gotify server needs the token again.
+  Accepted, with reasons: the CalDAV client keeps Basic auth on cross-host redirects (iCloud redirects to partition hosts, and the configured server already holds the password); one personal guest link racing several sign-ups while sign-ups are closed (share links already allow many by design); two last admins deleting themselves at the same instant.
 
 ## 10d. Docs
 

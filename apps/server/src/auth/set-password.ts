@@ -22,7 +22,7 @@ const { db, pool } = createDb(config.DATABASE_URL);
 const auth = createAuth(db, {
   secret: config.BETTER_AUTH_SECRET,
   baseURL: config.HOMA_URL,
-  setupGate: { current: () => '', check: () => false },
+  setupGate: { current: () => '', check: () => false, locked: () => false },
   passkey: passkeyFrom(config, 'Homa'),
 });
 

@@ -5,7 +5,7 @@ import type { SetupGate } from '@/instance';
 import type { Mail } from '@/reminders';
 
 /** A setup gate that lets every first sign-up through, for tests that aren't about the gate. */
-export const OPEN_SETUP_GATE: SetupGate = { current: () => '0000', check: () => true };
+export const OPEN_SETUP_GATE: SetupGate = { current: () => '0000', check: () => true, locked: () => false };
 
 /**
  * Better Auth for tests: a fixed secret, localhost, and (unless given) an open setup gate. With
