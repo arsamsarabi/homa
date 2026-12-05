@@ -6,6 +6,13 @@ on:
     branches: [main]
   # The release workflow runs CI on the tag before it builds the image.
   workflow_call:
+  # By hand before a release: the whole e2e suite, not only the @smoke specs.
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Run every e2e spec
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -91,7 +98,7 @@ jobs:
           code=$(docker compose logs api | grep -oE 'first-run setup code: [0-9]{4}' | head -1 | grep -oE '[0-9]{4}$')
           test -n "$code"
           echo "HOMA_SETUP_CODE=$code" >> "$GITHUB_ENV"
-      - run: bun run e2e:smoke
+      - run: bun run ${{ inputs.full && 'e2e' || 'e2e:smoke' }}
         env:
           BASE_URL: http://localhost:3000
       - name: Container logs

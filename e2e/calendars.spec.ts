@@ -30,8 +30,10 @@ test('recolor a calendar in Settings, then hide and show it with the filter', as
 
   // Settings → Calendars: pick a suggested color for Personal.
   await page.goto('/settings?tab=calendars');
+  // Scoped to her own card: earlier accounts share free/busy by default, and theirs are "Personal" too.
   const section = page.getByRole('region', { name: 'Calendars', exact: true });
-  await section.getByRole('button', { name: 'Color of Personal' }).click();
+  const own = section.getByRole('listitem', { name: 'Homa calendars' });
+  await own.getByRole('button', { name: 'Color of Personal' }).click();
   await page.getByRole('button', { name: '#3b9492' }).click();
   await page.keyboard.press('Escape');
 
@@ -42,7 +44,7 @@ test('recolor a calendar in Settings, then hide and show it with the filter', as
 
   // Hide Personal: the event leaves the view, the button counts it, and it stays hidden after a reload.
   await page.getByRole('button', { name: 'Calendars', exact: true }).click();
-  const personal = page.getByRole('checkbox', { name: 'Personal' });
+  const personal = page.getByRole('group', { name: 'My calendars' }).getByRole('checkbox', { name: 'Personal' });
   // A click, not uncheck(): the box follows the saved state, which updates a tick after the click.
   await personal.click();
   await expect(personal).not.toBeChecked();
