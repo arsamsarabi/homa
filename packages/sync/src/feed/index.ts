@@ -7,4 +7,4 @@ export {
   readCapped,
   type Validators,
 } from './fetch-feed';
-export { assertPublicHost, isPublicAddress, parseFeedUrl } from './url-safety';
+export { assertPublicHost, isPublicAddress, parseFeedUrl, pinnedFetch } from './url-safety';

@@ -11,6 +11,7 @@ The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.0.0 (
 Events Homa writes as iCalendar now include the time zone's definition (a `VTIMEZONE`), as the standard asks, so strict calendar apps place them at the right time, including across clock changes. This covers events pushed to CalDAV calendars, Homa's own CalDAV server, booking confirmations and poll invitations. For a repeating event the definition follows the zone's yearly rule; in the few zones whose clock changes follow no yearly rule (such as Cairo, Havana and Gaza), it lists the next ten years of changes.
 
 If two people finish first-run setup at the same moment, only the first becomes the admin; the other gets an ordinary account.
+Calendar feeds, CalDAV accounts, notification channels and browser push now connect to the exact address Homa checked, so a server can't pass the private-network check and then point the request at your own network (DNS rebinding).
 
 ## [1.0.0] - 2026-12-04
 

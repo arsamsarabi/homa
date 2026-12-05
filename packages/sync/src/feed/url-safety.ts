@@ -4,9 +4,9 @@
 // refused, for the first URL and for every redirect. Self-hosters who subscribe to a feed on their
 // own network set HOMA_SYNC_ALLOW_PRIVATE_NETWORKS=true.
 //
-// shortcut: the address is checked at DNS lookup, and fetch resolves the name again, so a DNS
-// rebinding server could answer differently the second time; pin the checked address (a custom
-// connect) if Bun's fetch gains a lookup hook.
+//
+// The checked address is the one connected to (pinnedFetch), so a DNS rebinding server can't
+// answer the check with a public address and the request with a private one.
 import { lookup } from 'node:dns/promises';
 import { BlockList, isIP } from 'node:net';
 import { SyncError } from './errors';
@@ -65,9 +65,13 @@ export function parseFeedUrl(input: string): URL {
   return url;
 }
 
-/** Throws SyncError unless every address `url`'s host resolves to is public (or private is allowed). */
-export async function assertPublicHost(url: URL, allowPrivate: boolean): Promise<void> {
-  if (allowPrivate) return;
+/**
+ * Throws SyncError unless every address `url`'s host resolves to is public (or private is allowed).
+ * Returns the address to connect to (for pinnedFetch), or undefined when there's nothing to pin:
+ * private networks are allowed, or the host is already an address.
+ */
+export async function assertPublicHost(url: URL, allowPrivate: boolean): Promise<string | undefined> {
+  if (allowPrivate) return undefined;
   const host = url.hostname.replace(/^\[|\]$/g, '');
   let addresses: string[];
   if (isIP(host)) addresses = [host];
@@ -80,4 +84,19 @@ export async function assertPublicHost(url: URL, allowPrivate: boolean): Promise
   }
   if (!addresses.length || !addresses.every(isPublicAddress))
     throw new SyncError('Feeds on private or local networks are not allowed on this server');
+  return isIP(host) ? undefined : addresses[0];
+}
+
+/**
+ * fetch, but connecting to `address` (from assertPublicHost) instead of looking the name up again.
+ * The Host header and the TLS server name stay the URL's, so virtual hosts and certificates work.
+ */
+export function pinnedFetch(url: URL, address: string | undefined, init: RequestInit): Promise<Response> {
+  if (!address) return fetch(url, init);
+  const target = new URL(url);
+  target.hostname = isIP(address) === 6 ? `[${address}]` : address;
+  const headers = new Headers(init.headers);
+  headers.set('host', url.host);
+  // Bun checks the certificate against tls.serverName and sends it as SNI.
+  return fetch(target, { ...init, headers, ...(url.protocol === 'https:' && { tls: { serverName: url.hostname } }) });
 }
