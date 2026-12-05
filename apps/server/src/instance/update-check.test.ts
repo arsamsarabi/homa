@@ -31,6 +31,7 @@ describe('update check', () => {
   test('drafts and an unparseable running version give nothing', () => {
     expect(assessUpdate('1.1.0', [{ ...rel('v1.2.0'), draft: true }])).toBeNull();
     expect(assessUpdate('0.0.0-dev', [rel('v1.2.0')])).toBeNull();
+    expect(assessUpdate('0.0.0', [rel('v1.2.0')])).toBeNull();
   });
 
   test('the answer is cached, and a failed fetch answers null', async () => {

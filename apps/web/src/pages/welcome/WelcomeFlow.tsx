@@ -1,9 +1,11 @@
 import { Container, Image, Stack, Stepper, Text, Title } from '@mantine/core';
-import { type JSX, type ReactNode, useState } from 'react';
+import { type JSX, type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSession } from '@/hooks/session';
 import { CalendarsStep } from './CalendarsStep';
 import { DoneStep } from './DoneStep';
 import { SharingStep } from './SharingStep';
+import { savedStep, saveStep } from './welcome-step';
 import { YouStep } from './YouStep';
 
 /** A step before the shared ones (setup's admin account and instance). */
@@ -26,7 +28,11 @@ export type WelcomeFlowProps = {
  */
 export function WelcomeFlow({ title, intro, lead = [], initial = 0, floor = 0 }: WelcomeFlowProps): JSX.Element {
   const { t } = useTranslation();
-  const [active, setActive] = useState(initial);
+  const userId = useSession().data?.user.id;
+  const last = lead.length + 3; // Stepper.Completed
+  // The account step (setup) only resumes once the account exists, through `initial`.
+  const [active, setActive] = useState(() => Math.min(Math.max(initial, savedStep(userId)), last));
+  useEffect(() => saveStep(userId, active), [userId, active]);
   const next = (): void => setActive((a) => a + 1);
   const back = (): void => setActive((a) => Math.max(floor, a - 1));
   const shared = lead.length;

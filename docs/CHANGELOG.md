@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+Reloading the page during the welcome carries on from the same step instead of starting over. A development build no longer shows an update badge in the Admin footer.
+
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.2.0 (Unraid already follows `latest`).
 
 ## [1.2.0] - 2026-12-05

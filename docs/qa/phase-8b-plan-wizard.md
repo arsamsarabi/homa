@@ -24,7 +24,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 
 ## 3. Opening and range
 
-- [ ] **Plan** is in the Tasks page header and the calendar toolbar. **Plan your tasks** is in the command palette.
+- [ ] **Plan your tasks** is in the account menu (since 1.2, beside **Search commands**) and in the command palette.
 - [ ] The dialog opens on "When do you want to plan?" with Today, This week, This month and Custom dates.
 - [ ] Custom dates: a start in the past, an end before the start, or more than 31 days shows an error and **Next** is disabled.
 - [ ] **Plan between** and **and** set the hours, the day chips toggle each weekday, and **Remember these hours** saves them to Settings when you confirm, if they differ from the saved ones.
@@ -79,7 +79,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 ## 9. Keyboard and touch
 
 - [ ] The whole flow works with the keyboard alone: open from the palette, range radios, hours selects, day chips, task checkboxes, the move buttons, **Next**, **Back** and **Add to calendar**.
-- [ ] Focus moves to the new step's heading on **Next** and **Back**, and returns to the Plan button when the dialog closes.
+- [ ] Focus moves to the new step's heading on **Next** and **Back**, and returns to the page when the dialog closes.
 - [ ] Every button, chip and checkbox is at least 44px tall on a phone width.
 
 ## 10. Language and motion

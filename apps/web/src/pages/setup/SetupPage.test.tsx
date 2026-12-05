@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { json, renderApp, sessionBody, setUpInstance } from '@/testing/renderApp';
 
@@ -49,6 +49,8 @@ function newInstance(adminInstance: () => Response | Promise<Response> = () => j
 }
 
 describe('setup journey', () => {
+  beforeEach(() => localStorage.clear()); // the welcome remembers its step
+
   test('a new instance sends signed-out visitors to setup', async () => {
     renderApp('/sign-in', newInstance().api);
     expect(await screen.findByRole('heading', { name: 'Set up your Homa' })).toBeTruthy();
