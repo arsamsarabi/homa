@@ -27,7 +27,7 @@ Open a few: edit a task, a project and a tag; new routine; new reminder; new boo
 
 ## Plan your tasks
 
-- [ ] **Plan** opens a wide side panel, not a full-screen window.
+- [ ] **Plan your tasks** (account menu) opens a wide side panel, not a full-screen window.
 - [ ] The top shows the step name, "Step 1 of 4" and a four-part progress bar.
 - [ ] **Back** and **Next** sit at the bottom and stay there while the step scrolls.
 - [ ] The step heading has no box around it when the panel opens.

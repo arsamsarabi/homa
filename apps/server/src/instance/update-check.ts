@@ -28,7 +28,8 @@ const isBreaking = (body: string): boolean => body.split('\n').some((l) => /^bre
  */
 export function assessUpdate(current: string, releases: readonly Release[]): Update | null {
   const cur = parseVersion(current);
-  if (!cur) return null;
+  // 0.0.0 is a build without HOMA_VERSION (development): nothing to compare.
+  if (!cur || current === '0.0.0') return null;
   const newer = releases
     .filter((r) => !r.draft)
     .flatMap((r) => {

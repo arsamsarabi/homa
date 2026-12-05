@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
-import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { json, renderApp, signedIn } from '@/testing/renderApp';
 
 /** Ada, just signed up: settings saves are recorded; `connections` is what she has connected. */
@@ -21,6 +21,8 @@ function newAccount(connections: unknown[] = []) {
 }
 
 describe('onboarding', () => {
+  beforeEach(() => localStorage.clear()); // the welcome remembers its step
+
   test('a new account goes through You, Sharing and Calendars, saving each', async () => {
     const { api, sent } = newAccount();
     renderApp('/onboarding', api);
@@ -63,5 +65,24 @@ describe('onboarding', () => {
     await screen.findByText(/Bring in the calendars you already use/);
     expect(await screen.findByRole('button', { name: 'Continue' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Skip for now' })).toBeNull();
+  });
+
+  test('a reload carries on from the step it was on, until the welcome is done', async () => {
+    const { api } = newAccount();
+    renderApp('/onboarding', api);
+    await screen.findByText(/Where you are and how your week looks/);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByLabelText('Only me');
+
+    cleanup(); // the reload
+    renderApp('/onboarding', api);
+    expect(await screen.findByLabelText('Only me')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Go to my calendar' }));
+
+    cleanup();
+    renderApp('/onboarding', api);
+    expect(await screen.findByText(/Where you are and how your week looks/)).toBeTruthy();
   });
 });
