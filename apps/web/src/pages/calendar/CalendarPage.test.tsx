@@ -293,7 +293,7 @@ describe('calendar page', () => {
       '/?view=month&date=2026-12-05',
       api(() => json([]), japanese),
     );
-    expect(await screen.findByText('Reiwa 8')).toBeTruthy();
+    expect(await screen.findByText(/^(Reiwa 8|8 Reiwa)$/)).toBeTruthy();
     expect(screen.queryByText('Dec 5')).toBeNull();
   });
 

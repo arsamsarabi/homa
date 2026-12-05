@@ -51,9 +51,9 @@ describe('titles', () => {
   });
 
   test('year-only calendars show the year', () => {
-    expect(secondCalendar('japanese', 'interface', 'en', en)?.title('month', sat, rangeFor('month', sat, 1))).toBe(
-      'Reiwa 8',
-    );
+    expect(secondCalendar('japanese', 'interface', 'en', en)?.title('month', sat, rangeFor('month', sat, 1))).toMatch(
+      /^(Reiwa 8|8 Reiwa)$/,
+    ); // ICU versions differ on the order;
     expect(secondCalendar('buddhist', 'interface', 'en', en)?.title('day', sat, rangeFor('day', sat, 1))).toBe(
       '2569 BE',
     );
