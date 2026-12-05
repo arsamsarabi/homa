@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.2.0 (Unraid already follows `latest`).
+
 ## [1.2.0] - 2026-12-05
 
 The Admin page has a footer with the running version. When a newer Homa release is out, a badge there (**Patch**, **New features**, **Major** or **Breaking**) opens its release notes. The server checks GitHub at most every 6 hours; `HOMA_UPDATE_CHECK=false` turns it off.
