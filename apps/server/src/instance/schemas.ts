@@ -59,3 +59,20 @@ export const InstanceSettings = z
   .openapi('InstanceSettings');
 
 export const InstanceSettingsPatch = InstanceSettings.partial().openapi('InstanceSettingsPatch');
+
+/** `GET /admin/update`: the running version, and a newer release when there is one. */
+export const UpdateStatus = z
+  .object({
+    current: z.string().openapi({ example: '1.1.0', description: 'The version this server runs' }),
+    update: z
+      .object({
+        latest: z.string().openapi({ example: '1.2.0' }),
+        level: z.enum(['patch', 'minor', 'major', 'breaking']).openapi({
+          description: 'How big the jump is; `breaking` when any release in between has a Breaking section',
+        }),
+        url: z.string().openapi({ description: "The newest release's notes" }),
+      })
+      .nullable()
+      .openapi({ description: 'Null when up to date, when the check is off, or when GitHub could not be reached' }),
+  })
+  .openapi('UpdateStatus');

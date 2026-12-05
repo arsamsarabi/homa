@@ -8,6 +8,7 @@ import { useInstance, useInstanceSettingsDraft } from '@/hooks/instance';
 import { isolate } from '@/lib/i18n';
 import { ADMIN_TABS, type AdminTab } from '@/schemas';
 import { useAnnouncer } from '@/stores';
+import { AdminVersion } from './AdminVersion';
 import { UsersPanel } from './UsersPanel';
 
 /** The instance's settings, for its admins, in tabs kept in the URL (`?tab=`) like Settings. */
@@ -84,6 +85,7 @@ export function AdminPage(): JSX.Element {
             </Stack>
           </Tabs.Panel>
         </PageTabs>
+        <AdminVersion />
       </Stack>
     </Container>
   );

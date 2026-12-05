@@ -9,6 +9,10 @@ export {
   PublicInstanceSchema,
   SIGN_UPS,
   type SignUps,
+  UPDATE_LEVELS,
+  type UpdateLevel,
+  type UpdateStatus,
+  UpdateStatusSchema,
   WHO_CAN_INVITE,
   type WhoCanInvite,
 } from './instance';

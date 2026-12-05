@@ -105,6 +105,11 @@ const Env = z
       .enum(['true', 'false'])
       .default('false')
       .transform((v) => v === 'true'),
+    // Ask GitHub, at most every 6 hours, whether a newer Homa release is out (the admin page's footer).
+    HOMA_UPDATE_CHECK: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
     // A public demo: everyone shares one seeded account, and nothing leaves the server (no email,
     // channels, push or connected calendars). Wipes nothing by itself; see docs/self-hosting/demo.md.
     HOMA_DEMO: z

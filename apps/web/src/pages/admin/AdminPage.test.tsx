@@ -114,3 +114,28 @@ describe('admin page', () => {
     expect(screen.queryByRole('textbox', { name: /Instance name/ })).toBeNull();
   });
 });
+
+describe('admin page footer', () => {
+  const withUpdate = (status: unknown) => async (url: URL, req: Request) => {
+    if (url.pathname === '/api/admin/update') return json(status);
+    if (url.pathname === '/api/admin/instance') return json(saved);
+    return admin(url, req);
+  };
+
+  test('shows the running version, with a badge to the release notes when a newer one is out', async () => {
+    renderApp(
+      '/admin',
+      withUpdate({ current: '1.1.0', update: { latest: '2.0.0', level: 'breaking', url: 'https://example.test/v2' } }),
+    );
+    expect(await screen.findByText('Homa v1.1.0')).toBeTruthy();
+    const badge = screen.getByRole('link', { name: /Homa v2\.0\.0 is out\. Has breaking changes/ });
+    expect(badge.getAttribute('href')).toBe('https://example.test/v2');
+    expect(badge.textContent).toContain('Breaking');
+  });
+
+  test('up to date: the version only', async () => {
+    renderApp('/admin', withUpdate({ current: '1.1.0', update: null }));
+    expect(await screen.findByText('Homa v1.1.0')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /is out/ })).toBeNull();
+  });
+});

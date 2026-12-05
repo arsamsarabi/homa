@@ -247,6 +247,26 @@ export interface paths {
         patch: operations["updateInstanceSettings"];
         trace?: never;
     };
+    "/admin/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The running version, and whether a newer Homa release is out (admin only)
+         * @description The server asks GitHub at most every 6 hours. HOMA_UPDATE_CHECK=false turns the check off.
+         */
+        get: operations["getUpdateStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendars/{id}/import": {
         parameters: {
             query?: never;
@@ -2284,6 +2304,25 @@ export interface components {
              * @enum {string}
              */
             defaultSecondaryCalendar?: "none" | "jalali";
+        };
+        UpdateStatus: {
+            /**
+             * @description The version this server runs
+             * @example 1.1.0
+             */
+            current: string;
+            /** @description Null when up to date, when the check is off, or when GitHub could not be reached */
+            update: {
+                /** @example 1.2.0 */
+                latest: string;
+                /**
+                 * @description How big the jump is; `breaking` when any release in between has a Breaking section
+                 * @enum {string}
+                 */
+                level: "patch" | "minor" | "major" | "breaking";
+                /** @description The newest release's notes */
+                url: string;
+            } | null;
         };
         ImportSummary: {
             /** @description New events */
@@ -4664,6 +4703,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed (or a read-only calendar) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getUpdateStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version and update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateStatus"];
                 };
             };
             /** @description Not signed in */

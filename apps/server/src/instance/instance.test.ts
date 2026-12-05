@@ -96,6 +96,13 @@ describe.skipIf(!testDatabaseUrl)('instance', () => {
     }
   });
 
+  test('the update status is for the admin; without a check there is no update', async () => {
+    expect((await app.request('/api/admin/update')).status).toBe(401);
+    const res = await app.request('/api/admin/update', { headers: headers(admin) });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ current: expect.any(String), update: null });
+  });
+
   test('the admin can change the settings, and the public view follows', async () => {
     const res = await patchAdmin(admin, {
       name: '  Family  ',

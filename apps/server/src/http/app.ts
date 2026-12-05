@@ -19,6 +19,7 @@ import { demoGuard } from '@/demo';
 import { feedsApi, feedsChanged, followsApi } from '@/follows';
 import { importExportApi } from '@/import-export';
 import { instanceApi } from '@/instance';
+import type { Update } from '@/instance/update-check';
 import { mcpApi } from '@/mcp';
 import { peopleApi } from '@/people';
 import { planApi } from '@/plan';
@@ -73,6 +74,8 @@ export type AppDeps = {
   trustedProxy?: boolean;
   /** HOMA_API_RATE_LIMIT: requests a minute per address on /api, /mcp and /dav; unset or 0 is off. */
   apiRateLimit?: number;
+  /** The cached GitHub release check behind GET /api/admin/update; none means no check. */
+  updateCheck?: () => Promise<Update | null>;
 };
 
 /** The /api routes. Without `deps` (tests, the OpenAPI dump) routes that need a user answer 401. */

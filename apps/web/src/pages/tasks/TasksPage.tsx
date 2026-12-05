@@ -3,7 +3,6 @@ import { IconPencil, IconPlus } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '@/components';
-import { PlanButton } from '@/pages/plan';
 import type { SectionHeading, TaskView } from '@/services/tasks';
 import { TasksPageProvider, useTasksPageModel } from './model';
 import { ProjectDrawer } from './ProjectDrawer';
@@ -45,7 +44,6 @@ function TaskLists(): JSX.Element {
           <bdi>{m.title}</bdi>
         </Title>
         <Group gap="xs">
-          <PlanButton size="xs" />
           {project && (
             <Button
               size="xs"

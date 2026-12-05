@@ -7,8 +7,10 @@ import { type Config, loadConfig, oidcFrom, passkeyFrom } from './config';
 import { syncSettingsFrom } from './connections';
 import { seedDemo } from './demo';
 import { createApp } from './http';
+import { version } from './http/openapi';
 import { createSetupGate } from './instance';
 import { getInstanceSettings } from './instance/instance-service';
+import { createUpdateCheck } from './instance/update-check';
 import { startWorker } from './jobs';
 import { log } from './log';
 import { notifySettingsFrom, pushSettingsFrom } from './reminders';
@@ -81,6 +83,8 @@ const server =
             notify,
             demo: config.HOMA_DEMO,
             oidc,
+            // The demo sends nothing out, this included.
+            updateCheck: config.HOMA_UPDATE_CHECK && !config.HOMA_DEMO ? createUpdateCheck(version) : undefined,
             secret: config.BETTER_AUTH_SECRET,
             trustedProxy: config.HOMA_TRUSTED_PROXY,
             apiRateLimit: config.HOMA_API_RATE_LIMIT,

@@ -4,7 +4,6 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShortcutHint, useShortcutHints } from '@/components';
 import { type Language, languages } from '@/lib/i18n';
-import { PlanButton } from '@/pages/plan';
 import type { View } from '@/schemas';
 import { CALENDAR_SHORTCUTS, directed } from '@/services/shortcuts';
 import { CalendarFilter } from './CalendarFilter';
@@ -57,7 +56,6 @@ export function CalendarToolbar(): JSX.Element {
             </Group>
           )}
         />
-        <PlanButton />
         <Button
           leftSection={<IconPlus size={16} aria-hidden />}
           rightSection={<ShortcutHint command="newEvent" />}

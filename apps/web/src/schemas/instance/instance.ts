@@ -45,6 +45,16 @@ export const InstanceSettingsSchema = z.object({
 });
 export type InstanceSettings = z.infer<typeof InstanceSettingsSchema>;
 
+export const UPDATE_LEVELS = ['patch', 'minor', 'major', 'breaking'] as const;
+export type UpdateLevel = (typeof UPDATE_LEVELS)[number];
+
+/** `GET /admin/update`: the running version, and a newer release when there is one. */
+export const UpdateStatusSchema = z.object({
+  current: z.string(),
+  update: z.object({ latest: z.string(), level: z.enum(UPDATE_LEVELS), url: z.string() }).nullable(),
+});
+export type UpdateStatus = z.infer<typeof UpdateStatusSchema>;
+
 /** The Admin page's tabs, in order. */
 export const ADMIN_TABS = ['general', 'access', 'users', 'sso'] as const;
 export type AdminTab = (typeof ADMIN_TABS)[number];
