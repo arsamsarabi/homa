@@ -5,7 +5,7 @@
 import { UnavailableError, ValidationError } from '@homa/core';
 import { type Db, repo } from '@homa/db';
 import { assertPublicHost, SyncError } from '@homa/sync';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import type { Config } from '@/config';
 import { log } from '@/log';
 import { DeliveryError, type NotificationKind, notificationKind } from './channels';

@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { schema } from '@homa/db';
 import { eq } from 'drizzle-orm';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { writeIcsEvents } from '@/calendar';
 import { createApp } from '@/http';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
