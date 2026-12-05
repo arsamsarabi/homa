@@ -5,7 +5,7 @@ export {
   type SharedAccessInput,
   userNames,
 } from './access';
-export { countOtherAdmins, countUsers, deleteExpiredAuth, findUserRole } from './auth';
+export { countOtherAdmins, countUsers, deleteExpiredAuth, demoteIfAdminTaken, findUserRole } from './auth';
 export * from './booking';
 export {
   type CalendarRow,

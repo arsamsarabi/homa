@@ -15,7 +15,7 @@
 // /api/api-keys (session only), and checked by the Bearer middleware in src/api-keys/.
 import { apiKey } from '@better-auth/api-key';
 import { passkey } from '@better-auth/passkey';
-import { type Db, schema } from '@homa/db';
+import { type Db, repo, schema } from '@homa/db';
 import { type BetterAuthOptions, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
@@ -206,8 +206,6 @@ function authConfig(db: Db, opts: AuthOptions) {
           },
         },
         create: {
-          // shortcut: two sign-ups racing on an empty instance could both become admin; add an
-          // advisory lock if that ever matters (the setup journey makes the first sign-up deliberate).
           before: async <U extends object>(
             user: U,
             ctx: { path: string; headers?: Headers } | null,
@@ -251,6 +249,9 @@ function authConfig(db: Db, opts: AuthOptions) {
             const inviteToken = selfSignUp ? ctx.headers?.get(INVITE_HEADER) : null;
             const guestToken = inviteToken && links.looksLike(inviteToken) ? inviteToken : null;
             if (inviteToken && !guestToken) await recordInviteUse(db, inviteToken, user.id);
+            // Two sign-ups racing on an empty instance can both pass admitNewUser; keep the first.
+            if ((await repo.findUserRole(db, user.id)) === 'admin' && (await repo.demoteIfAdminTaken(db, user.id)))
+              log.warn('a second first sign-up became a user', { userId: user.id });
             await applyNewUserDefaults(db, user.id);
             // The booking links' name (9c); without one, the person picks it in Settings.
             await assignUsername(db, user.id, user.name ?? '', user.email ?? '').catch((err: unknown) =>
