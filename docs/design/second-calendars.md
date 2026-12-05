@@ -1,0 +1,67 @@
+# More second calendars
+
+Status: design, 2026-12-05. Follows the "After v1" item in [implementation-plan.md](../product/implementation-plan.md).
+
+Today the second calendar beside the Gregorian one is Jalali (Solar Hijri) or none. This adds six more, and a choice of how their dates are written.
+
+## Calendars
+
+| Setting value | Calendar | Intl calendar | Own script locale | What it shows |
+|---|---|---|---|---|
+| `jalali` | Jalali (Solar Hijri), already there | `persian` | `fa-IR` | day and month |
+| `hebrew` | Hebrew | `hebrew` | `he-IL` | day and month: "25 Kislev" |
+| `dangi` | Korean (Dangi) | `dangi` | `ko-KR` | day and month: "10th month 27" |
+| `indian` | Indian national (Saka) | `indian` | `hi-IN` | day and month: "Agrahayana 14" |
+| `japanese` | Japanese era | `japanese` | `ja-JP` | year only: "Reiwa 8" |
+| `roc` | Taiwan (Minguo) | `roc` | `zh-TW` | year only: "Minguo 115" |
+| `buddhist` | Thai Buddhist | `buddhist` | `th-TH` | year only: "2569 BE" |
+
+Chinese and the Islamic calendars are left out for now.
+
+**Year-only calendars.** Japanese era, Minguo and Buddhist share the Gregorian months and days; only the year differs. So day cells, the agenda and task due labels add nothing for them, and only the toolbar title shows the year ("Reiwa 8"). A second "5 Dec" under "5 Dec" would only repeat the date.
+
+The browser's `Intl.DateTimeFormat` does all the date maths (`<locale>-u-ca-<calendar>`). Homa adds no calendar arithmetic.
+
+## How dates are written
+
+A new setting, **Second calendar dates in**:
+
+- **My language** (default): the interface language. English "25 Kislev", Farsi "۲۵ کسلو".
+- **The calendar's own script**: the own-script locale in the table. Hebrew "25 בכסלו", Korean "10월 27일", Indian "14 अग्रहायण", Jalali "۲۷ آبان" even with English as the interface language.
+
+Intl writes Korean months badly in English and Farsi ("Mo10 27", "M10 ۲۷"), so in **My language**, Korean dates use Homa's own wording from the month and day numbers: "10th month 27" in English, "۲۷ ماه دهم" in Farsi. A leap month, which Intl numbers with a `bis` suffix ("4bis"), gets "(leap)" / "(کبیسه)". Checked in Bun: Seollal 2026 is 1/1 on 17 February and Chuseok 8/15 on 25 September. Every other calendar uses Intl's wording as is.
+
+The setting shows only when a second calendar is chosen. It lives in Settings beside **Second calendar**, not in the welcome or the instance defaults.
+
+## Occasions
+
+Like Nowruz and Yalda for Jalali, the day-and-month calendars mark their main days in the month view, the week and day views and the agenda. Names are in the interface language whatever the script setting.
+
+- **Hebrew:** Rosh Hashanah (1–2 Tishri), Yom Kippur (10 Tishri), Sukkot (15 Tishri), Hanukkah (25 Kislev, 8 days), Purim (14 Adar, or 14 Adar II in a leap year), Passover (15 Nisan), Shavuot (6 Sivan). Months are matched by their Intl English names (`Tishri`, `Kislev`, `Adar`, `Adar II`, `Nisan`, `Sivan`), not by number, because leap years renumber the months after Shevat.
+- **Korean:** Seollal (1st month, day 1, with the days before and after) and Chuseok (8th month, day 15, with the days before and after), never in a leap month.
+- **Indian national:** none. Its festivals, such as Diwali, follow the lunisolar Hindu calendars, not Saka.
+- **Year-only calendars:** none. Their public holidays come from the holiday calendar feeds.
+
+## Changes
+
+**Server and database**
+- `SECONDARY_CALENDARS` gains the six values. The `secondary_calendar` columns are text, so no migration is needed for the calendars themselves.
+- New `secondary_calendar_script` text column, `'interface' | 'native'`, default `'interface'`, on the user settings. One migration.
+- The instance's default second calendar offers the same list.
+
+**Web**
+- `calendarLocale` and `useDateFormats`: the `jalali*` formatters become `secondary*` formatters built from the chosen calendar and script. A small `secondaryCalendar` service holds the table above, the Korean wording and `occasionsOn(calendar, day)`. The Jalali occasions move into it.
+- Callers that check `secondary === 'jalali'` (month, week, day and agenda views, the toolbar, task due labels) ask the service instead: "does this calendar label days?" and "which occasions fall on this day?".
+- Settings: six new options under **Second calendar**, and the script choice.
+- i18n: calendar names, the script setting, occasion names and the Korean wording, in English and Farsi.
+
+**Left out**
+- Typing dates from the new calendars in quick add. Jalali keeps its support.
+- A second calendar in the date picker.
+
+## Tests
+
+- The service: every calendar's day label in both scripts for fixed dates, the Korean wording including a leap month, and the Hebrew occasions in a leap and a common year (Purim in Adar II), Seollal and Chuseok.
+- The settings page saves each calendar and the script choice. The server accepts the new values and rejects unknown ones.
+- The calendar page with Hebrew on shows "25 Kislev" and Hanukkah, and with Japanese era shows "Reiwa 8" in the title and no day labels.
+- A QA guide in `docs/qa/second-calendars.md`.
