@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { SyncError } from './errors';
-import { assertPublicHost, isPublicAddress, parseFeedUrl } from './url-safety';
+import { assertPublicHost, isPublicAddress, parseFeedUrl, pinnedFetch } from './url-safety';
 
 test('private, loopback, link-local and reserved addresses are not public', () => {
   for (const ip of [
@@ -41,4 +41,21 @@ test('hosts on private networks are refused unless allowed', async () => {
   await expect(assertPublicHost(new URL('http://169.254.169.254/latest'), false)).rejects.toThrow();
   await expect(assertPublicHost(new URL('http://127.0.0.1/a.ics'), true)).resolves.toBeUndefined();
   await expect(assertPublicHost(new URL('http://8.8.8.8/a.ics'), false)).resolves.toBeUndefined();
+});
+
+test('a public address literal passes with nothing to pin; allowing private skips the check', async () => {
+  expect(await assertPublicHost(new URL('https://93.184.215.14/a.ics'), false)).toBeUndefined();
+  expect(await assertPublicHost(new URL('http://localhost/a.ics'), true)).toBeUndefined();
+});
+
+test('pinnedFetch connects to the checked address and keeps the URL host in the Host header', async () => {
+  // Stands in for a DNS rebinding server: the name would resolve elsewhere, but the checked address is used.
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: (req) => new Response(req.headers.get('host')) });
+  try {
+    const url = new URL(`http://feeds.example.invalid:${server.port}/a.ics`);
+    const res = await pinnedFetch(url, '127.0.0.1', {});
+    expect(await res.text()).toBe(`feeds.example.invalid:${server.port}`);
+  } finally {
+    server.stop(true);
+  }
 });

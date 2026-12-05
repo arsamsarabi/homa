@@ -2,7 +2,7 @@
 // and the private-network check on every hop, an overall timeout, a capped body). Redirects are
 // followed by hand with the same method and body, since PROPFIND and REPORT must stay what they
 // are; a redirect may not move from https to http, so the app password never travels in clear text.
-import { assertPublicHost, type FetchPolicy, parseFeedUrl, readCapped, SyncError } from '../feed';
+import { assertPublicHost, type FetchPolicy, parseFeedUrl, pinnedFetch, readCapped, SyncError } from '../feed';
 
 export type DavRequest = {
   method: 'PROPFIND' | 'REPORT' | 'GET' | 'PUT' | 'DELETE';
@@ -26,11 +26,17 @@ export function davClient(username: string, password: string, policy: FetchPolic
       let url = parseFeedUrl(String(input));
       try {
         for (let hop = 0; ; hop++) {
-          await assertPublicHost(url, policy.allowPrivate);
+          const address = await assertPublicHost(url, policy.allowPrivate);
           const headers = new Headers({ authorization, 'user-agent': 'Homa calendar sync', ...req.headers });
           if (req.depth) headers.set('depth', req.depth);
           if (req.body !== undefined) headers.set('content-type', req.contentType ?? 'application/xml; charset=utf-8');
-          const res = await fetch(url, { method: req.method, headers, body: req.body, redirect: 'manual', signal });
+          const res = await pinnedFetch(url, address, {
+            method: req.method,
+            headers,
+            body: req.body,
+            redirect: 'manual',
+            signal,
+          });
           const location = res.headers.get('location');
           if ([301, 302, 303, 307, 308].includes(res.status) && location) {
             await res.body?.cancel();

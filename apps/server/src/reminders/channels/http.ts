@@ -1,6 +1,6 @@
 // POSTs for ntfy, Gotify and webhooks: public https addresses only (unless private networks are
 // allowed), a timeout, no redirects, and the answer sorted into "retry" or "give up".
-import { assertPublicHost, SyncError } from '@homa/sync';
+import { assertPublicHost, pinnedFetch, SyncError } from '@homa/sync';
 import { DeliveryError } from '@/reminders/channels';
 
 const TIMEOUT_MS = 10_000;
@@ -14,10 +14,9 @@ export async function postJson(
 ): Promise<void> {
   if (url.protocol !== 'https:' && !(allowPrivate && url.protocol === 'http:'))
     throw new DeliveryError(`${url.host} is not an https address`, false);
+  let address: string | undefined;
   try {
-    // shortcut: the address is checked, then fetch resolves it again (DNS rebinding); pin the
-    // resolved address if channels ever reach untrusted users at scale.
-    await assertPublicHost(url, allowPrivate);
+    address = await assertPublicHost(url, allowPrivate);
   } catch (err) {
     if (err instanceof SyncError)
       throw new DeliveryError(`${url.host} is on a private network or could not be found`, false);
@@ -25,7 +24,7 @@ export async function postJson(
   }
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await pinnedFetch(url, address, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'user-agent': 'Homa', ...headers },
       body,

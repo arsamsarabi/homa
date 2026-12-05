@@ -4,7 +4,7 @@
 // See docs/design/phase-4a-reminders.md ("Web push and VAPID").
 import { UnavailableError, ValidationError } from '@homa/core';
 import { type Db, repo } from '@homa/db';
-import { assertPublicHost, SyncError } from '@homa/sync';
+import { assertPublicHost, pinnedFetch, SyncError } from '@homa/sync';
 import * as webpush from 'web-push';
 import type { Config } from '@/config';
 import { log } from '@/log';
@@ -109,8 +109,9 @@ async function sendOne(
   allowPrivate: boolean,
 ): Promise<number> {
   const url = new URL(sub.endpoint);
+  let address: string | undefined;
   try {
-    await assertPublicHost(url, allowPrivate);
+    address = await assertPublicHost(url, allowPrivate);
   } catch (err) {
     if (err instanceof SyncError) return 400; // a refused address: like the push service refusing it
     throw err;
@@ -124,7 +125,7 @@ async function sendOne(
       urgency: 'high',
     },
   );
-  const res = await fetch(details.endpoint, {
+  const res = await pinnedFetch(new URL(details.endpoint), address, {
     method: 'POST',
     headers: details.headers as Record<string, string>,
     body: details.body,

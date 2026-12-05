@@ -12,6 +12,8 @@ Events Homa writes as iCalendar now include the time zone's definition (a `VTIME
 
 If two people finish first-run setup at the same moment, only the first becomes the admin; the other gets an ordinary account.
 
+Calendar feeds, CalDAV accounts, notification channels and browser push now connect to the exact address Homa checked, so a server can't pass the private-network check and then point the request at your own network (DNS rebinding).
+
 ## [1.0.0] - 2026-12-04
 
 The first stable release. It includes everything in [1.0.0-rc.1](https://github.com/arsamsarabi/homa/releases/tag/v1.0.0-rc.1), plus:

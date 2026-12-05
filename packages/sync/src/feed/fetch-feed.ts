@@ -2,7 +2,7 @@
 // from the stream (not trusted from Content-Length), at most a few redirects, each one re-checked
 // against the URL rules in url-safety.ts.
 import { SyncError } from './errors';
-import { assertPublicHost, parseFeedUrl } from './url-safety';
+import { assertPublicHost, parseFeedUrl, pinnedFetch } from './url-safety';
 
 export type FetchPolicy = {
   /** Allow loopback and private addresses (HOMA_SYNC_ALLOW_PRIVATE_NETWORKS). */
@@ -58,11 +58,11 @@ export async function fetchFeed(
   let url = parseFeedUrl(input);
   try {
     for (let hop = 0; ; hop++) {
-      await assertPublicHost(url, policy.allowPrivate);
+      const address = await assertPublicHost(url, policy.allowPrivate);
       const headers = new Headers({ accept: 'text/calendar, */*;q=0.5', 'user-agent': 'Homa calendar sync' });
       if (since.etag) headers.set('if-none-match', since.etag);
       if (since.lastModified) headers.set('if-modified-since', since.lastModified);
-      const res = await fetch(url, { headers, redirect: 'manual', signal });
+      const res = await pinnedFetch(url, address, { headers, redirect: 'manual', signal });
       const location = res.headers.get('location');
       if (res.status >= 300 && res.status < 400 && res.status !== 304 && location) {
         await res.body?.cancel();
