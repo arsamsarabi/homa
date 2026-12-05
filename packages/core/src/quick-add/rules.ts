@@ -47,7 +47,10 @@ export type RuleContext = { today: Date; weekStart: number };
 
 type Rule = { re: RegExp; apply: (m: RegExpMatchArray, f: Facts, c: RuleContext) => boolean };
 
-const rule = (source: string, apply: Rule['apply']): Rule => ({ re: new RegExp(`${B}(?:${source})${E}`, 'gu'), apply });
+export const rule = (source: string, apply: Rule['apply']): Rule => ({
+  re: new RegExp(`${B}(?:${source})${E}`, 'gu'),
+  apply,
+});
 
 const ORD = '(?:st|nd|rd|th)?';
 const AMPM = '(am|pm|a\\.m\\.|p\\.m\\.)';
@@ -76,7 +79,7 @@ function jalali(c: RuleContext, month: number, day: number, year?: string): Date
   return d && d < c.today ? fromJalali(y + 1, month, day) : d;
 }
 
-function setDate(f: Facts, date: Date | undefined, endDate?: Date): boolean {
+export function setDate(f: Facts, date: Date | undefined, endDate?: Date): boolean {
   if (!date || f.date || f.weekday) return false;
   if (endDate && endDate < date) return false;
   f.date = date;

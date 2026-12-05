@@ -63,6 +63,7 @@ The preview always shows what will be created, so the rules pick one reading and
 - **A time with no date.** It's today if that time is still ahead, else tomorrow.
 - **A weekday on its own.** It's the coming one, and today counts while its time is still ahead. "next Monday" is the Monday in the next week, where weeks start on the Week start setting (or the language's default). On a Friday with weeks starting Monday, "next Sunday" is 9 days away; with weeks starting Sunday or Saturday, it's 2 days away.
 - **A date with no year.** It's the next one on or after today: this year, else next year. Jalali dates work the same way in Jalali years.
+- **Second calendar dates.** With Hebrew, Indian national or Korean as the second calendar, its dates are read too ("25 Kislev", "Agrahayana 14", "8월 15일"); see [second-calendars.md](second-calendars.md).
 - **An hour with no am or pm** ("at 3", "ساعت ۳"). 1 to 7 mean afternoon or evening (15:00), and 8 to 12 are as said.
 - **Farsi parts of the day.** "ظهر" adds 12 to hours under 7. "شب" adds 12 from 5 to 11, so "۲ شب" is 02:00 and "۱۲ شب" is midnight.
 - **"1-2pm".** The start takes the end's am or pm unless that would put it after the end, so "11-1pm" is 11:00 to 13:00.

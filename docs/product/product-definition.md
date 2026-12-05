@@ -149,7 +149,7 @@ Draft → open → deadline reached or closed early → finalized. Finalizing cr
 
 ### 10. Platform
 
-- Responsive web app, installable as a PWA. A React Native (Expo) mobile app comes after v1.
+- Responsive web app, installable as a PWA. A native mobile app is not planned for now; phones use the PWA and CalDAV.
 - Internationalization and right-to-left layout from day one; English and Farsi first.
 - Light and dark themes. No telemetry.
 - Accounts: email and password, OIDC single sign-on, passkeys. First user becomes admin.

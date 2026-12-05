@@ -48,7 +48,15 @@ Pick Japanese era, Taiwan and Thai Buddhist in turn.
 - [ ] Indian and the year-only calendars show no occasions.
 - [ ] Occasion names are in the interface language, also with the own script. Switch to Farsi and check a few.
 
-## 6. Farsi and dark mode
+## 6. Quick add
+
+- [ ] With Hebrew on, "Party 25 Kislev" in quick add previews the next 25 Kislev; "Party 25 Kislev 5788" previews Saturday 25 December 2027. "۲۵ کسلو" and "25 בכסלו" work too.
+- [ ] With Indian national on, "Visit Agrahayana 14" and "Visit 14 अग्रहायण" preview the next 14 Agrahayana.
+- [ ] With Korean on, "Chuseok 8월 15일", "Chuseok 8th month 15" and "چوسوک ۱۵ ماه هشتم" preview the next Chuseok (15 September 2027 if this year's has passed).
+- [ ] On the Tasks page, "Call 25 Kislev" sets that due date.
+- [ ] With another second calendar, or none, "Party 25 Kislev" stays in the title.
+
+## 7. Farsi and dark mode
 
 - [ ] In Farsi, every label above reads right to left with Persian digits, except own-script labels.
 - [ ] In dark mode, the second dates and occasion labels are readable.

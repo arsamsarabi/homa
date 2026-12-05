@@ -70,7 +70,7 @@ Comes right after phase 4, before phase 5. Everything that makes Homa easy to in
 - A public demo instance with made-up data that resets every night.
 - A short demo video for the README. Done (#47).
 
-Status: the release workflow, the GHCR image and its signing are built (#50). Releases v0.1.0, v0.2.0, v0.3.0, v1.0.0, v1.1.0 and v1.2.0 are published. One-click templates for Unraid, TrueNAS, CasaOS, Umbrel and YunoHost are in `deploy/templates/` (#87), untested on the real platforms (QA #88 to #92). Demo mode, its seed and nightly reset are built (#86); hosting `demo.homa.day` is configured in the infra repo.
+Status: the release workflow, the GHCR image and its signing are built (#50). Releases v0.1.0, v0.2.0, v0.3.0, v1.0.0, v1.1.0, v1.2.0 and v1.3.0 are published. One-click templates for Unraid, TrueNAS, CasaOS, Umbrel and YunoHost are in `deploy/templates/` (#87), untested on the real platforms (QA #88 to #92). Demo mode, its seed and nightly reset are built (#86); hosting `demo.homa.day` is configured in the infra repo.
 
 ## Phase 5: tasks
 
@@ -160,9 +160,11 @@ Designed in [phase-10-v1.md](../design/phase-10-v1.md). Account deletion, a gene
 
 ## After v1
 
-Expo mobile app, task sync (VTODO, Google Tasks, Microsoft To Do, Todoist), hosted instance with paid plans, more languages.
+Task sync (VTODO, Google Tasks, Microsoft To Do, Todoist), hosted instance with paid plans, more languages.
 
-- **More calendars beside Gregorian.** Done: Hebrew, Korean (Dangi), Indian national, Japanese era, Minguo and Thai Buddhist, with a choice of script ([second-calendars.md](../design/second-calendars.md)). Chinese and the Islamic calendars are left for later.
+- **More calendars beside Gregorian.** Done: Hebrew, Korean (Dangi), Indian national, Japanese era, Minguo and Thai Buddhist, with a choice of script and quick add reading their dates ([second-calendars.md](../design/second-calendars.md)).
+
+Dropped: the Expo mobile app, the Chinese and Islamic calendars, and public-holiday feeds for more countries (#32).
 
 ## Ordering notes
 

@@ -4,6 +4,7 @@
 import { instantOf, wallOf } from '../time';
 import { normalize, RRULE_DAYS } from './lexicon';
 import { type Facts, RULES } from './rules';
+import { calendarRules } from './second-calendar';
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -18,6 +19,8 @@ export type QuickAddContext = {
   tz: string;
   /** First day of the week, 0 = Sunday; "next Monday" is the Monday of the next week. */
   weekStart: number;
+  /** The person's second calendar ("hebrew", "indian", "dangi"): its dates are read too. Jalali always is. */
+  secondCalendar?: string;
 };
 
 export type QuickAdd = {
@@ -49,7 +52,7 @@ export function parseQuickAdd(text: string, ctx: QuickAddContext): QuickAdd {
   const facts: Facts = {};
   let work = normalize(text);
   const used = new Array<boolean>(text.length).fill(false);
-  for (const { re, apply } of RULES) {
+  for (const { re, apply } of [...calendarRules(ctx.secondCalendar), ...RULES]) {
     for (const m of work.matchAll(re)) {
       if (!apply(m, facts, { today, weekStart: ctx.weekStart })) continue;
       const from = m.index ?? 0;
