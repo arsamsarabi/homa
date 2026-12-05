@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // Uses its own account, so it runs on an instance that already has users and events.
 const email = `calendar-${Date.now()}@example.com`;
@@ -45,7 +46,7 @@ test('create, drag, edit a repeating event and switch views @smoke', async ({ pa
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.getByLabel('Jalali (Solar Hijri), with Persian occasions').check();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
   await expect(page.getByRole('region', { name: 'Week', exact: true })).toBeVisible();
   // The second calendar chosen during onboarding shows under the title.
   await expect(page.getByText(/\d{4} AP/).first()).toBeVisible();

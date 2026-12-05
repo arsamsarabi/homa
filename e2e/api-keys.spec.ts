@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // Uses its own account. The `request` fixture has no session cookie, so only the key signs in.
 const email = `api-keys-${Date.now()}@example.com`;
@@ -9,7 +10,7 @@ test('api keys: a read key reads, may not write, and stops working once revoked 
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
 
   await page.goto('/settings?tab=developer');
   await page.getByRole('button', { name: 'Create key' }).click();

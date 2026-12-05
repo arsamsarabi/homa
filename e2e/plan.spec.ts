@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goTo } from './nav';
+import { finishWelcome, goTo } from './nav';
 
 // Uses its own account, so it runs on an instance that already has users and tasks.
 const stamp = Date.now();
@@ -18,7 +18,7 @@ test('plan: two tasks due tomorrow get time blocks from the wizard @smoke', asyn
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
   await goTo(page, 'Tasks');
 
   const add = page.getByRole('textbox', { name: 'Add a task' });

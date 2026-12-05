@@ -55,7 +55,7 @@ export function SettingsPage(): JSX.Element {
                   {t('settings.saveFailed', { message: draft.error })}
                 </Alert>
               )}
-              <SettingsFields value={draft.value} browserTz={browserTimeZone()} onChange={draft.change} hideSharing />
+              <SettingsFields value={draft.value} browserTz={browserTimeZone()} onChange={draft.change} />
               <PlanningFields value={draft.value} onChange={draft.change} />
               <Group>
                 <Button

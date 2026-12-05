@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // Uses its own account, so it runs on an instance that already has users and events.
 const email = `quick-add-${Date.now()}@example.com`;
@@ -9,7 +10,7 @@ test('quick add creates an event and opens the editor prefilled @smoke', async (
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
   await expect(page.getByRole('region', { name: 'Week', exact: true })).toBeVisible();
 
   // "Q" focuses quick add; the preview shows what Enter will create.

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // A calendar app's round trip: an app password signs in to /dav, finds the calendar, PUTs an event
 // and reads it back. The `request` fixture has no session cookie: only Basic auth signs in there.
@@ -32,7 +33,7 @@ test('caldav: an app password reads and writes the calendar over /dav @smoke', a
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
 
   await page.goto('/settings?tab=developer');
   await expect(page.getByTestId('dav-username')).toHaveText(email);

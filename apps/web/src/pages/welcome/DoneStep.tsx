@@ -3,12 +3,15 @@ import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** Step four: all set. */
+/** All set: where the other settings are, and on to the calendar. */
 export function DoneStep({ onBack }: { onBack: () => void }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <Stack mt="md">
-      <Text>{t('setup.done')}</Text>
+    <Stack mt="md" maw={560}>
+      <Text fw={600}>{t('welcome.done')}</Text>
+      <Text size="sm" c="dimmed">
+        {t('welcome.doneHint')}
+      </Text>
       <Group>
         <Button variant="default" onClick={onBack}>
           {t('setup.back')}

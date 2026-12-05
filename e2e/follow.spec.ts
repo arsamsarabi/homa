@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // Bob shows Ada his free/busy; Ada follows him, gets a feed link and reads it; Bob removes her and the link dies.
 const stamp = Date.now();
@@ -12,7 +13,7 @@ async function signUp(page: Page, name: string, email: string): Promise<void> {
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
 }
 
 const toastsGone = async (page: Page): Promise<void> => {

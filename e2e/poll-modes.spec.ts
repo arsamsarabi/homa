@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { goTo } from './nav';
+import { finishWelcome, goTo } from './nav';
 
 // Own accounts: Ada plans a trip, both paint, Ada picks the days and they land in Bob's calendar.
 const stamp = Date.now();
@@ -13,7 +13,7 @@ async function signUp(page: Page, name: string, email: string): Promise<void> {
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
 }
 
 async function paintAndSave(page: Page): Promise<void> {

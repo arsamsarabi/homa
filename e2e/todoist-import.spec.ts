@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goTo } from './nav';
+import { finishWelcome, goTo } from './nav';
 
 // Uses its own account, so it runs on an instance that already has users and tasks.
 const email = `todoist-${Date.now()}@example.com`;
@@ -15,7 +15,7 @@ test('import a Todoist project CSV into tasks @smoke', async ({ page }) => {
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
 
   await page.goto('/settings?tab=data');
   const section = page.getByRole('region', { name: 'Import from Todoist' });
