@@ -2,7 +2,17 @@
 import { DEFAULT_PLANNING_HOURS, isTimeZone, REMINDER_LIMITS, USERNAME_PATTERN } from '@homa/core';
 import { z } from '@hono/zod-openapi';
 
-export const SECONDARY_CALENDARS = ['none', 'jalali'] as const;
+export const SECONDARY_CALENDARS = [
+  'none',
+  'jalali',
+  'hebrew',
+  'dangi',
+  'indian',
+  'japanese',
+  'roc',
+  'buddhist',
+] as const;
+export const SECONDARY_CALENDAR_SCRIPTS = ['interface', 'native'] as const;
 
 const HomeTz = z
   .string()
@@ -13,6 +23,10 @@ const HomeTz = z
 const SecondaryCalendar = z
   .enum(SECONDARY_CALENDARS)
   .openapi({ description: 'A second calendar shown beside the Gregorian one' });
+
+const SecondaryCalendarScript = z.enum(SECONDARY_CALENDAR_SCRIPTS).openapi({
+  description: "How second-calendar dates are written: in the interface language, or the calendar's own script",
+});
 
 export const WeekStart = z.number().int().min(0).max(6).nullable().openapi({
   example: 1,
@@ -59,6 +73,7 @@ export const Settings = z
   .object({
     homeTz: HomeTz,
     secondaryCalendar: SecondaryCalendar,
+    secondaryCalendarScript: SecondaryCalendarScript,
     weekStart: WeekStart,
     workWeekDays: WorkWeekDays,
     defaultReminderMinutes: DefaultReminderMinutes,

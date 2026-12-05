@@ -14,20 +14,16 @@ export type DateFormats = {
   fullDate: Intl.DateTimeFormat;
   dayMonth: Intl.DateTimeFormat;
   shortDayMonth: Intl.DateTimeFormat;
-  /** Solar Hijri: "28 Aban", "Aban 1405" and "28 Aban 1405". */
-  jalaliDayMonth: Intl.DateTimeFormat;
-  jalaliMonthYear: Intl.DateTimeFormat;
-  jalaliFullDate: Intl.DateTimeFormat;
 };
 
 /**
  * Date formatters for a calendar locale, built once per locale. They format wall times (see
  * @/services/zones), so they all read the date in UTC.
  */
-export function useDateFormats({ locale, jalaliLocale }: CalendarLocale): DateFormats {
+export function useDateFormats({ locale }: CalendarLocale): DateFormats {
   return useMemo((): DateFormats => {
-    const f = (o: Intl.DateTimeFormatOptions, l = locale): Intl.DateTimeFormat =>
-      new Intl.DateTimeFormat(l, { ...o, timeZone: 'UTC' });
+    const f = (o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
+      new Intl.DateTimeFormat(locale, { ...o, timeZone: 'UTC' });
     return {
       time: f({ hour: 'numeric', minute: '2-digit' }),
       weekdayShort: f({ weekday: 'short' }),
@@ -41,9 +37,6 @@ export function useDateFormats({ locale, jalaliLocale }: CalendarLocale): DateFo
       fullDate: f({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
       dayMonth: f({ day: 'numeric', month: 'long' }),
       shortDayMonth: f({ day: 'numeric', month: 'short' }),
-      jalaliDayMonth: f({ day: 'numeric', month: 'short' }, jalaliLocale),
-      jalaliMonthYear: f({ month: 'long', year: 'numeric' }, jalaliLocale),
-      jalaliFullDate: f({ day: 'numeric', month: 'long', year: 'numeric' }, jalaliLocale),
     };
-  }, [locale, jalaliLocale]);
+  }, [locale]);
 }

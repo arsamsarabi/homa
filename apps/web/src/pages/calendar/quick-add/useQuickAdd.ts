@@ -28,7 +28,8 @@ export type QuickAddModel = {
   preview:
     | (QuickAddPreview & {
         title: string;
-        jalali: string | undefined;
+        /** The date in the second calendar, when one labels days. */
+        second: string | undefined;
         /** "Every week", "Every week on Mon, Wed"; undefined if it doesn't repeat. */
         repeatText: string | undefined;
       })
@@ -46,19 +47,8 @@ export type QuickAddModel = {
 
 export function useQuickAdd(): QuickAddModel {
   const { t } = useTranslation();
-  const {
-    weekStart,
-    locale,
-    formats,
-    secondary,
-    writableCalendars,
-    defaultCalendarId,
-    colors,
-    actions,
-    editor,
-    go,
-    tz,
-  } = useCalendarPageModel();
+  const { weekStart, locale, formats, second, writableCalendars, defaultCalendarId, colors, actions, editor, go, tz } =
+    useCalendarPageModel();
   const homeTz = useHomeZone();
   const announce = useAnnouncer((s) => s.announce);
   const [text, setText] = useState('');
@@ -88,10 +78,10 @@ export function useQuickAdd(): QuickAddModel {
     return {
       ...p,
       title: parsed.title,
-      jalali: secondary === 'jalali' ? formats.jalaliDayMonth.format(day) : undefined,
+      second: second?.day?.(day),
       repeatText,
     };
-  }, [parsed, homeTz, previewFormats, secondary, formats, t, locale, weekStart]);
+  }, [parsed, homeTz, previewFormats, second, t, locale, weekStart]);
 
   const calendar = writableCalendars.find((c) => c.id === defaultCalendarId);
   const summary = preview

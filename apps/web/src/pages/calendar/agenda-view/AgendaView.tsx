@@ -12,7 +12,7 @@ import { useAgendaView } from './useAgendaView';
 
 export function AgendaView(): JSX.Element {
   const { t } = useTranslation();
-  const { formats, colors, secondary, today, accessOf } = useCalendarPageModel();
+  const { formats, colors, second, today, accessOf } = useCalendarPageModel();
   const { groups, open, span, occasions } = useAgendaView();
   const travelOf = useTravelLabel();
   const labels = { busy: t('calendar.busy'), untitled: t('calendar.untitled') };
@@ -24,9 +24,9 @@ export function AgendaView(): JSX.Element {
         <section key={day.toISOString()}>
           <Title order={3} size="h4" mb={6} aria-current={sameDay(day, today) ? 'date' : undefined}>
             {formats.weekdayLong.format(day)}
-            {secondary === 'jalali' && (
+            {second?.day && (
               <Text component="span" c="dimmed" fw={400} ms="xs" size="sm">
-                {formats.jalaliDayMonth.format(day)}
+                {second.day(day)}
               </Text>
             )}
             {occasions(day).map((o) => (

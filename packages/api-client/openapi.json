@@ -837,9 +837,23 @@
             "type": "string",
             "enum": [
               "none",
-              "jalali"
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              "japanese",
+              "roc",
+              "buddhist"
             ],
             "description": "A second calendar shown beside the Gregorian one"
+          },
+          "secondaryCalendarScript": {
+            "type": "string",
+            "enum": [
+              "interface",
+              "native"
+            ],
+            "description": "How second-calendar dates are written: in the interface language, or the calendar's own script"
           },
           "weekStart": {
             "type": [
@@ -917,6 +931,7 @@
         "required": [
           "homeTz",
           "secondaryCalendar",
+          "secondaryCalendarScript",
           "weekStart",
           "workWeekDays",
           "defaultReminderMinutes",
@@ -974,9 +989,23 @@
             "type": "string",
             "enum": [
               "none",
-              "jalali"
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              "japanese",
+              "roc",
+              "buddhist"
             ],
             "description": "A second calendar shown beside the Gregorian one"
+          },
+          "secondaryCalendarScript": {
+            "type": "string",
+            "enum": [
+              "interface",
+              "native"
+            ],
+            "description": "How second-calendar dates are written: in the interface language, or the calendar's own script"
           },
           "weekStart": {
             "type": [
@@ -1208,7 +1237,13 @@
             "type": "string",
             "enum": [
               "none",
-              "jalali"
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              "japanese",
+              "roc",
+              "buddhist"
             ],
             "description": "The second calendar new accounts start with"
           }
@@ -1268,7 +1303,13 @@
             "type": "string",
             "enum": [
               "none",
-              "jalali"
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              "japanese",
+              "roc",
+              "buddhist"
             ],
             "description": "The second calendar new accounts start with"
           }

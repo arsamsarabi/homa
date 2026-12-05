@@ -58,7 +58,7 @@
   text-align: start;
 }
 
-.jalali {
+.second {
   flex-shrink: 1;
   min-width: 0;
   font-size: 11px;
@@ -78,7 +78,7 @@
   font-weight: 700;
 }
 
-.dayRow[data-today] .jalali {
+.dayRow[data-today] .second {
   color: inherit;
   opacity: 0.85;
 }
@@ -129,7 +129,7 @@
     grid-template-rows: auto repeat(var(--weeks), minmax(64px, 1fr));
   }
 
-  .jalali {
+  .second {
     display: none;
   }
 }

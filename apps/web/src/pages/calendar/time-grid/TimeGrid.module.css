@@ -36,7 +36,7 @@
   font-weight: 500;
 }
 
-.jalali,
+.second,
 .occasion {
   display: block;
   font-size: 11px;
@@ -283,7 +283,7 @@
     grid-template-columns: 40px repeat(var(--days), 1fr);
   }
 
-  .jalali {
+  .second {
     display: none;
   }
 }

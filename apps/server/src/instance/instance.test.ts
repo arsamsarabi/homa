@@ -147,6 +147,7 @@ describe.skipIf(!testDatabaseUrl)('instance', () => {
     expect(await settings.json()).toEqual({
       homeTz: 'Asia/Tehran',
       secondaryCalendar: 'jalali',
+      secondaryCalendarScript: 'interface',
       weekStart: null,
       workWeekDays: null,
       defaultReminderMinutes: 10,

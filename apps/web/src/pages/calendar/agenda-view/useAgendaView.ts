@@ -3,7 +3,7 @@ import { type DayHold, useCalendarPageModel, useDayHolds } from '@/pages/calenda
 import type { Occurrence } from '@/schemas';
 import { type AgendaGroup, agendaGroups } from '@/services/calendar-layout';
 import { type Span, sameDay, wallSpan } from '@/services/dates';
-import { type Occasion, occasionsOn } from '@/services/jalali';
+import type { Occasion } from '@/services/second-calendar';
 
 export type AgendaViewModel = {
   /** Days with events or tentative holds. */
@@ -11,12 +11,12 @@ export type AgendaViewModel = {
   open: (o: Occurrence) => void;
   /** An occurrence's times as wall times in the viewed zone. */
   span: (o: Occurrence) => Span;
-  /** Persian occasions on a day, when the Jalali calendar is on. */
+  /** The second calendar's occasions on a day. */
   occasions: (day: Date) => Occasion[];
 };
 
 export function useAgendaView(): AgendaViewModel {
-  const { range, tz, secondary, occurrences, editor } = useCalendarPageModel();
+  const { range, tz, second, occurrences, editor } = useCalendarPageModel();
   const occ = occurrences.data;
   const holds = useDayHolds();
   const groups = useMemo((): AgendaViewModel['groups'] => {
@@ -33,6 +33,6 @@ export function useAgendaView(): AgendaViewModel {
     groups,
     open: editor.openEdit,
     span: (o: Occurrence): Span => wallSpan(o, tz),
-    occasions: (day: Date): Occasion[] => (secondary === 'jalali' ? occasionsOn(day) : []),
+    occasions: (day: Date): Occasion[] => second?.occasions(day) ?? [],
   };
 }

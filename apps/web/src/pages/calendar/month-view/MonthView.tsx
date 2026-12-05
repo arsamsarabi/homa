@@ -13,7 +13,7 @@ import { SHOWN_PER_DAY, useMonthView } from './useMonthView';
 
 export function MonthView(): JSX.Element {
   const { t } = useTranslation();
-  const { formats, colors, secondary, today, editor, accessOf } = useCalendarPageModel();
+  const { formats, colors, second, today, editor, accessOf } = useCalendarPageModel();
   const m = useMonthView();
   const holds = useDayHolds();
   const draftTitle = editor.draft ? draftLabel(editor.draft, t('calendar.untitled')) : t('calendar.untitled');
@@ -60,9 +60,9 @@ export function MonthView(): JSX.Element {
               >
                 {formats.dayNumber.format(d)}
               </UnstyledButton>
-              {secondary === 'jalali' && (
-                <span className={classes.jalali} aria-hidden="true">
-                  {formats.jalaliDayMonth.format(d)}
+              {second?.day && (
+                <span className={classes.second} aria-hidden="true">
+                  {second.day(d)}
                 </span>
               )}
             </div>

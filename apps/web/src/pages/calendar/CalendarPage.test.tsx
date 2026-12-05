@@ -266,6 +266,37 @@ describe('calendar page', () => {
     expect(screen.getByText('30 Azar')).toBeTruthy();
   });
 
+  test('shows Hebrew dates and Hanukkah when the Hebrew calendar is on', async () => {
+    const hebrew = signedInWith({ homeTz: 'UTC', secondaryCalendar: 'hebrew' });
+    renderApp(
+      '/?view=agenda&date=2026-12-05',
+      api(
+        () =>
+          json([
+            {
+              ...dentist,
+              start: '2026-12-05T08:00:00Z',
+              end: '2026-12-05T09:00:00Z',
+              recurrenceId: '2026-12-05T08:00:00Z',
+            },
+          ]),
+        hebrew,
+      ),
+    );
+    expect((await screen.findAllByText('Hanukkah')).length).toBeGreaterThan(0);
+    expect(screen.getByText('25 Kislev')).toBeTruthy();
+  });
+
+  test('a year-only calendar shows its year in the title and no day labels', async () => {
+    const japanese = signedInWith({ homeTz: 'UTC', secondaryCalendar: 'japanese' });
+    renderApp(
+      '/?view=month&date=2026-12-05',
+      api(() => json([]), japanese),
+    );
+    expect(await screen.findByText(/^(Reiwa 8|8 Reiwa)$/)).toBeTruthy();
+    expect(screen.queryByText('Dec 5')).toBeNull();
+  });
+
   test('travel time shows in the agenda and the day view, and only timed events can have it', async () => {
     const drive = { ...dentist, travelMinutes: 30 };
     renderApp(

@@ -24,6 +24,24 @@ describe('settings page', () => {
     await waitFor(() => expect(sent).toEqual([{ secondaryCalendar: 'jalali' }]));
   });
 
+  test('the script choice shows once a second calendar is chosen, and saves with it', async () => {
+    const sent: unknown[] = [];
+    const user = signedInWith(saved);
+    renderApp('/settings', async (url, req) => {
+      if (url.pathname === '/api/settings' && req.method === 'PATCH') {
+        const body = await req.json();
+        sent.push(body);
+        return json({ ...saved, ...body });
+      }
+      return user(url, req);
+    });
+    fireEvent.click(await screen.findByLabelText('Hebrew, with Jewish holidays'));
+    expect(screen.queryByText('Second calendar dates in')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("The calendar's own script"));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent).toEqual([{ secondaryCalendar: 'hebrew', secondaryCalendarScript: 'native' }]));
+  });
+
   test('a failed save shows why', async () => {
     const user = signedInWith(saved);
     renderApp('/settings', (url, req) =>

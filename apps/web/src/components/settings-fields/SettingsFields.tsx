@@ -1,7 +1,14 @@
 import { Checkbox, NativeSelect, Radio, Select, Stack, Switch } from '@mantine/core';
 import { type ChangeEvent, type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DEFAULT_WORK_WEEK_DAYS, SECONDARY_CALENDARS, type SecondaryCalendar, type Settings } from '@/schemas';
+import {
+  DEFAULT_WORK_WEEK_DAYS,
+  SECONDARY_CALENDAR_SCRIPTS,
+  SECONDARY_CALENDARS,
+  type SecondaryCalendar,
+  type SecondaryCalendarScript,
+  type Settings,
+} from '@/schemas';
 import { calendarLocale } from '@/services/locale';
 import { DEFAULT_REMINDER, offsetLabel, REMINDER_PRESETS } from '@/services/reminders';
 import { timeZones } from '@/services/zones';
@@ -108,6 +115,19 @@ export function SettingsFields({ value, browserTz, onChange, essentials }: Setti
           ))}
         </Stack>
       </Radio.Group>
+      {value.secondaryCalendar !== 'none' && (
+        <Radio.Group
+          label={t('settings.secondaryScript.label')}
+          value={value.secondaryCalendarScript}
+          onChange={(v: string): void => onChange({ secondaryCalendarScript: v as SecondaryCalendarScript })}
+        >
+          <Stack mt="xs" gap="xs">
+            {SECONDARY_CALENDAR_SCRIPTS.map((s) => (
+              <Radio key={s} value={s} label={t(`settings.secondaryScript.${s}`)} />
+            ))}
+          </Stack>
+        </Radio.Group>
+      )}
       {!essentials && (
         <>
           <NativeSelect

@@ -1,0 +1,54 @@
+# QA: second calendars
+
+A hand test of the second calendars beside the Gregorian one. The design is in [second-calendars.md](../design/second-calendars.md).
+
+## Before you start
+
+- Run the dev stack and open `http://localhost:5181`. Confirm that `GET /api/ready` answers.
+- Sign in, and open **Settings**.
+
+Tick each line as you go. Note anything odd next to it, with a screenshot.
+
+## 1. Settings
+
+- [ ] **Second calendar** lists None, Jalali, Hebrew, Korean (Dangi), Indian national (Saka), Japanese era, Taiwan (Minguo) and Thai Buddhist.
+- [ ] **Second calendar dates in** shows only when a calendar other than None is chosen, with **My language** picked by default.
+- [ ] Saving keeps both choices after a reload.
+- [ ] In **Admin → General**, the default second calendar offers the same list. A new account starts with it.
+
+## 2. Day-and-month calendars
+
+Pick each of Jalali, Hebrew, Korean and Indian in turn, with **My language**.
+
+- [ ] Month view: each day cell shows the second date, such as "25 Kislev". On a phone-width window the label hides.
+- [ ] Week, work week and day views: the column headers show the second date.
+- [ ] Agenda: each day heading shows the second date beside the Gregorian one.
+- [ ] Toolbar: under the title, the months the view covers, such as "Kislev – Tevet 5787", and the full date in the day view.
+- [ ] Tasks: due dates show the second date in brackets.
+- [ ] Quick add: the preview shows the second date as a badge.
+- [ ] Korean reads "10th month 27", never "Mo10". In Farsi it reads "۲۷ ماه دهم".
+
+## 3. Own script
+
+- [ ] With **The calendar's own script**: Hebrew shows "25 בכסלו", Korean "10월 27일", Indian "14 अग्रहायण", and Jalali "۱۴ آذر" even with English as the language.
+- [ ] Long labels end with "…" in narrow month cells instead of overflowing.
+
+## 4. Year-only calendars
+
+Pick Japanese era, Taiwan and Thai Buddhist in turn.
+
+- [ ] No day cell, column header, agenda heading or task shows a second date.
+- [ ] The toolbar shows only the year: "8 Reiwa" (some browsers write "Reiwa 8"), "115 Minguo", "2569 BE". With the own script: "令和8年", "民國 115年", "2569".
+- [ ] A view across New Year shows both years, such as "8–9 Reiwa" or "Reiwa 8 – 9".
+
+## 5. Occasions
+
+- [ ] Hebrew: Rosh Hashanah on 12 and 13 September 2026, Yom Kippur on 21 September, Sukkot on 26 September, Hanukkah from 5 to 12 December, Purim on 3 March 2026 and 23 March 2027, Passover on 2 April 2026, Shavuot on 22 May 2026.
+- [ ] Korean: Seollal from 16 to 18 February 2026, Chuseok from 24 to 26 September 2026.
+- [ ] Indian and the year-only calendars show no occasions.
+- [ ] Occasion names are in the interface language, also with the own script. Switch to Farsi and check a few.
+
+## 6. Farsi and dark mode
+
+- [ ] In Farsi, every label above reads right to left with Persian digits, except own-script labels.
+- [ ] In dark mode, the second dates and occasion labels are readable.

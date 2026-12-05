@@ -23,9 +23,12 @@ export const users = pgTable(
     banned: boolean('banned').notNull().default(false),
     banReason: text('ban_reason'),
     banExpires: timestamp('ban_expires', { withTimezone: true }),
-    // Homa settings. home_tz null means "use the browser's zone"; secondary_calendar is 'none' or 'jalali'.
+    // Homa settings. home_tz null means "use the browser's zone"; secondary_calendar is 'none' or a calendar
+    // (see SECONDARY_CALENDARS in the server's settings schemas).
     homeTz: text('home_tz'),
     secondaryCalendar: text('secondary_calendar').notNull().default('none'),
+    /** How second-calendar dates are written: 'interface' (the UI language) or 'native' (its own script). */
+    secondaryCalendarScript: text('secondary_calendar_script').notNull().default('interface'),
     /** First day of the week, 0 = Sunday … 6 = Saturday; null follows the UI language. */
     weekStart: smallint('week_start'),
     /**

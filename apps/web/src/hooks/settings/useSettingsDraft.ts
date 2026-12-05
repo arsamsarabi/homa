@@ -16,6 +16,7 @@ export type SettingsDraft = {
 const DEFAULTS: Settings = {
   homeTz: null,
   secondaryCalendar: 'none',
+  secondaryCalendarScript: 'interface',
   weekStart: null,
   sharingPreset: 'private',
   showShortcutHints: true,

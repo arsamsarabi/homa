@@ -1,8 +1,21 @@
 // The signed-in user's settings, as the API returns them.
 import { z } from 'zod';
 
-export const SECONDARY_CALENDARS = ['none', 'jalali'] as const;
+export const SECONDARY_CALENDARS = [
+  'none',
+  'jalali',
+  'hebrew',
+  'dangi',
+  'indian',
+  'japanese',
+  'roc',
+  'buddhist',
+] as const;
 export type SecondaryCalendar = (typeof SECONDARY_CALENDARS)[number];
+
+/** How second-calendar dates are written: the interface language, or the calendar's own script. */
+export const SECONDARY_CALENDAR_SCRIPTS = ['interface', 'native'] as const;
+export type SecondaryCalendarScript = (typeof SECONDARY_CALENDAR_SCRIPTS)[number];
 
 /** Monday–Friday when the user has not chosen work-week days. */
 export const DEFAULT_WORK_WEEK_DAYS = [1, 2, 3, 4, 5] as const;
@@ -17,6 +30,8 @@ export const SettingsSchema = z.object({
   /** null: use the browser's zone. */
   homeTz: z.string().nullable(),
   secondaryCalendar: z.enum(SECONDARY_CALENDARS),
+  /** Absent parses as the interface language. */
+  secondaryCalendarScript: z.enum(SECONDARY_CALENDAR_SCRIPTS).default('interface'),
   /** First day of the week, 0 = Sunday … 6 = Saturday; null (or absent) follows the UI language. */
   weekStart: z.number().int().min(0).max(6).nullable().optional(),
   /**

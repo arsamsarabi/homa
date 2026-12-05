@@ -20,9 +20,9 @@ export function QuickAdd(): JSX.Element {
       <Badge variant="light" tt="none">
         {p.when}
       </Badge>
-      {p.jalali && (
+      {p.second && (
         <Badge variant="outline" tt="none">
-          {p.jalali}
+          {p.second}
         </Badge>
       )}
       {p.length && (

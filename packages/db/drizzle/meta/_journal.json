@@ -246,6 +246,13 @@
       "when": 1796307088349,
       "tag": "0034_dav",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796490802416,
+      "tag": "0035_second_calendar_script",
+      "breakpoints": true
     }
   ]
 }
