@@ -21,7 +21,8 @@
     "tasks": "Tasks",
     "polls": "Polls",
     "routines": "Routines",
-    "booking": "Booking"
+    "booking": "Booking",
+    "goTo": "Go to"
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -1599,7 +1600,8 @@
     "confirmFailed": "Couldn't add the blocks: {{message}}",
     "added_one": "{{count}} task added to your calendar",
     "added_other": "{{count}} tasks added to your calendar",
-    "settingsFailed": "Couldn't load your planning hours"
+    "settingsFailed": "Couldn't load your planning hours",
+    "stepOf": "Step {{step}} of {{total}}"
   },
   "search": {
     "title": "Search",

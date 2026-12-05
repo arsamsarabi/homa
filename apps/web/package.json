@@ -7,7 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "routes:gen": "tsr generate",
-    "test": "bun test",
+    "test": "bun test --isolate",
     "typecheck": "tsc -p ."
   },
   "dependencies": {

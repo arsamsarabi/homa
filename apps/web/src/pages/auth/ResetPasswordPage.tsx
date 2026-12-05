@@ -1,4 +1,5 @@
 import { Alert, Anchor, Button, PasswordInput, Stack, Text } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { Link, useSearch } from '@tanstack/react-router';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -39,7 +40,7 @@ export function ResetPasswordPage(): JSX.Element {
       <form onSubmit={submit}>
         <Stack>
           {state === 'failed' && (
-            <Alert color="red" role="alert">
+            <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
               {t('auth.sendFailed')}
             </Alert>
           )}

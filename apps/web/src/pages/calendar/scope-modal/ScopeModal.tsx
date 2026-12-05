@@ -14,6 +14,8 @@ export function ScopeModal(): JSX.Element {
       onClose={() => answer(null)}
       title={t(`scope.${question?.action ?? 'change'}Title`)}
       size="sm"
+      centered
+      radius="lg"
     >
       <Stack>
         <Text size="sm">{t('scope.question')}</Text>

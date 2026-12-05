@@ -1,4 +1,5 @@
 import { Alert, Button, Loader, Stack, Text, TextInput, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { type ChangeEvent, type FormEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -84,7 +85,7 @@ function JoinForm({ token, info }: { token: string; info: PollJoinInfo }): JSX.E
           onChange={(e: ChangeEvent<HTMLInputElement>): void => setEmail(e.currentTarget.value)}
         />
         {join.error && (
-          <Alert color="red" role="alert">
+          <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
             {join.error instanceof ApiError && join.error.status === 404
               ? t('guestPoll.dead')
               : join.error instanceof ApiError && join.error.status === 429

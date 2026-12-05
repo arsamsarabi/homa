@@ -1,4 +1,5 @@
 import { Alert, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { type FocusEvent, type JSX, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFollowMutations } from '@/hooks/people';
@@ -74,7 +75,7 @@ export function FeedLinkModal({ person, hasFeed, onClose }: FeedLinkModalProps):
           hasFeed && <Text size="sm">{t('follow.feed.exists')}</Text>
         )}
         {error && (
-          <Alert color="red" role="alert">
+          <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
             {t('follow.feed.failed', { message: error.message })}
           </Alert>
         )}

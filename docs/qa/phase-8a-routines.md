@@ -12,7 +12,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 
 ## 1. Creating
 
-- [ ] **Routines** is in the top bar. The empty state explains routines and offers **New routine**.
+- [ ] **Routines** is in the account menu under **Go to**. The empty state explains routines and offers **New routine**.
 - [ ] Saving with no title, no day, or a custom window shorter than the session shows the matching error and sends nothing.
 - [ ] A routine "Gym", 2 sessions a week, 1 h, any time saves, and the list row says "N of 2 sessions this week".
 - [ ] The sessions appear as events on the chosen calendar.

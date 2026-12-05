@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { goTo } from './nav';
 
 // Own accounts: Ada plans a trip, both paint, Ada picks the days and they land in Bob's calendar.
 const stamp = Date.now();
@@ -27,7 +28,7 @@ test('a trip poll from paint to calendar @smoke', async ({ page, browser }) => {
   await signUp(bobPage, 'Bob Modes', bob);
   await signUp(page, 'Ada Modes', ada);
 
-  await page.getByRole('link', { name: 'Polls' }).click();
+  await goTo(page, 'Polls');
   await page.getByRole('button', { name: 'New poll' }).first().click();
   const editor = page.getByRole('dialog', { name: 'New poll' });
   await editor.getByLabel('Title').fill(title);

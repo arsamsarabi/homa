@@ -1,19 +1,8 @@
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Drawer,
-  Group,
-  NativeSelect,
-  Stack,
-  TagsInput,
-  Text,
-  Textarea,
-  TextInput,
-} from '@mantine/core';
-import { type ChangeEvent, type FormEvent, type JSX, type KeyboardEvent, useEffect, useState } from 'react';
+import { Button, Checkbox, Group, NativeSelect, Stack, TagsInput, Text, Textarea, TextInput } from '@mantine/core';
+import { IconChecklist } from '@tabler/icons-react';
+import { type ChangeEvent, type FormEvent, type JSX, type KeyboardEvent, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmCloseModal, ReminderChips, RepeatPicker } from '@/components';
+import { FormDrawer, FormFooter, ReminderChips, RepeatPicker } from '@/components';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { useTaskMutations } from '@/hooks/tasks';
 import type { Task } from '@/schemas';
@@ -54,6 +43,7 @@ function TaskForm({
   const [rrule, setRrule] = useState<string | null>(task.rrule);
   // Inline Alert owns failure feedback; do not also toast.
   const fail = (err: Error): void => setError(err.message);
+  const formId = useId();
 
   const submit = (e: FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
@@ -102,13 +92,8 @@ function TaskForm({
 
   return (
     <Stack>
-      <form onSubmit={submit} onInput={onDirty} onChange={onDirty}>
+      <form id={formId} onSubmit={submit} onInput={onDirty} onChange={onDirty}>
         <Stack>
-          {error && (
-            <Alert color="red" role="alert">
-              {t('tasks.saveFailed', { message: error })}
-            </Alert>
-          )}
           <TextInput
             name="title"
             label={t('tasks.title')}
@@ -230,28 +215,27 @@ function TaskForm({
               />
             </Stack>
           )}
-          <Group justify="space-between">
-            <Button variant="light" color="red" onClick={onDelete} loading={remove.isPending}>
-              {t('tasks.delete')}
-            </Button>
-            <Group gap="xs">
-              <Button variant="default" onClick={onClose}>
-                {t('common.cancel')}
-              </Button>
-              <Button type="submit" loading={update.isPending}>
-                {t('tasks.save')}
-              </Button>
-            </Group>
-          </Group>
-          {subtasks.length > 0 && (
-            <Text size="xs" c="dimmed">
-              {t('tasks.deleteHint')}
-            </Text>
-          )}
         </Stack>
       </form>
       {/* Outside the form so Block time fields do not mark the task draft dirty. */}
       <TaskBlock task={task} />
+      {subtasks.length > 0 && (
+        <Text size="xs" c="dimmed">
+          {t('tasks.deleteHint')}
+        </Text>
+      )}
+      <FormFooter
+        form={formId}
+        submitLabel={t('tasks.save')}
+        submitting={update.isPending}
+        onCancel={onClose}
+        error={error && t('tasks.saveFailed', { message: error })}
+        start={
+          <Button variant="subtle" color="red" onClick={onDelete} loading={remove.isPending}>
+            {t('tasks.delete')}
+          </Button>
+        }
+      />
     </Stack>
   );
 }
@@ -268,26 +252,22 @@ export function TaskDrawer(): JSX.Element {
   }, [editingId]);
 
   return (
-    <>
-      <Drawer
-        opened={m.editing !== undefined}
-        onClose={guard.requestClose}
-        position="right"
-        size="md"
-        padding="lg"
-        title={t('tasks.editTitle')}
-      >
-        {m.editing && (
-          <TaskForm
-            key={m.editing.id}
-            task={m.editing}
-            onClose={guard.requestClose}
-            onSaved={guard.forceClose}
-            onDirty={guard.markDirty}
-          />
-        )}
-      </Drawer>
-      <ConfirmCloseModal opened={guard.asking} onDiscard={guard.discard} onKeep={guard.keepEditing} />
-    </>
+    <FormDrawer
+      opened={m.editing !== undefined}
+      onClose={realClose}
+      guard={guard}
+      title={t('tasks.editTitle')}
+      icon={<IconChecklist size={20} />}
+    >
+      {m.editing && (
+        <TaskForm
+          key={m.editing.id}
+          task={m.editing}
+          onClose={guard.requestClose}
+          onSaved={guard.forceClose}
+          onDirty={guard.markDirty}
+        />
+      )}
+    </FormDrawer>
   );
 }

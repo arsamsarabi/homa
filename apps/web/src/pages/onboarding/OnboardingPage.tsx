@@ -1,4 +1,5 @@
 import { Alert, Button, Container, Radio, Stack, Text, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -46,7 +47,7 @@ export function OnboardingPage(): JSX.Element {
           </Stack>
         </Radio.Group>
         {draft.error && (
-          <Alert color="red" role="alert">
+          <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
             {t('settings.saveFailed', { message: draft.error })}
           </Alert>
         )}

@@ -9,7 +9,7 @@ name = "Homa"
 description.en = "Self-hosted calendar and task app, in English and Farsi"
 description.fr = "Agenda et gestionnaire de tâches auto-hébergé, en anglais et en persan"
 
-version = "0.3.0~ynh1"
+version = "1.0.0~ynh1"
 
 maintainers = []
 
@@ -43,8 +43,8 @@ ram.runtime = "300M"
     [resources.sources]
 
         [resources.sources.main]
-        url = "https://github.com/arsamsarabi/homa/archive/refs/tags/v0.3.0.tar.gz"
-        sha256 = "a56b0827f55143ff5b32ca0abf409bb2d844f8e38f765252822c87018318e0b4"
+        url = "https://github.com/arsamsarabi/homa/archive/refs/tags/v1.0.0.tar.gz"
+        sha256 = "3fc50e1e3ae05eef7bb56bab39c7884f5528606f8dc19eb14465c770f57822b9"
 
         # The Bun version in deploy/docker/Dockerfile.
         [resources.sources.bun]

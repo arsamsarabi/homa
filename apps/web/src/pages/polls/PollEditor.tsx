@@ -1,9 +1,7 @@
 import {
   ActionIcon,
-  Alert,
   Button,
   Checkbox,
-  Drawer,
   Group,
   NumberInput,
   SegmentedControl,
@@ -14,11 +12,11 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconClock, IconX } from '@tabler/icons-react';
+import { IconCalendarQuestion, IconClock, IconX } from '@tabler/icons-react';
 import type { TFunction } from 'i18next';
 import { type ChangeEvent, type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AmountPicker, ConfirmCloseModal } from '@/components';
+import { AmountPicker, FormDrawer, FormFooter } from '@/components';
 import { useCalendars } from '@/hooks/calendar';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { type PollFields, usePollMutations } from '@/hooks/polls';
@@ -213,272 +211,259 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
     };
 
   return (
-    <>
-      <Drawer
-        opened={opened}
-        onClose={guard.requestClose}
-        position="right"
-        size="lg"
-        padding="lg"
-        title={poll ? t('polls.editTitle') : t('polls.newTitle')}
-      >
-        <form id="poll-editor" onSubmit={save(draft)} onInput={dirty} onChange={dirty}>
-          <Stack>
-            {error && (
-              <Alert color="red" role="alert">
-                {t('polls.saveFailed', { message: error })}
-              </Alert>
-            )}
-            <TextInput
-              name="title"
-              label={t('polls.fields.title')}
-              defaultValue={poll?.title ?? ''}
-              maxLength={200}
-              required
-              data-autofocus
+    <FormDrawer
+      opened={opened}
+      onClose={guard.requestClose}
+      guard={guard}
+      size="lg"
+      title={poll ? t('polls.editTitle') : t('polls.newTitle')}
+      icon={<IconCalendarQuestion size={20} />}
+    >
+      <form id="poll-editor" onSubmit={save(draft)} onInput={dirty} onChange={dirty}>
+        <Stack>
+          <TextInput
+            name="title"
+            label={t('polls.fields.title')}
+            defaultValue={poll?.title ?? ''}
+            maxLength={200}
+            required
+            data-autofocus
+          />
+          <Stack gap={4}>
+            <SegmentedControl
+              aria-label={t('polls.mode.kind')}
+              fullWidth
+              value={mode}
+              disabled={sent}
+              data={POLL_MODES.map((m) => ({ value: m, label: t(`polls.mode.${m}`) }))}
+              onChange={(v: string): void => {
+                dirty();
+                setMode(v as PollMode);
+                setModeErrors({});
+              }}
             />
-            <Stack gap={4}>
-              <SegmentedControl
-                aria-label={t('polls.mode.kind')}
-                fullWidth
-                value={mode}
-                disabled={sent}
-                data={POLL_MODES.map((m) => ({ value: m, label: t(`polls.mode.${m}`) }))}
-                onChange={(v: string): void => {
-                  dirty();
-                  setMode(v as PollMode);
-                  setModeErrors({});
-                }}
-              />
-              {sent && (
-                <Text size="xs" c="dimmed">
-                  {t('polls.mode.fixed')}
-                </Text>
-              )}
-            </Stack>
-            {mode !== 'trip' && (
-              <AmountPicker<'minutes' | 'hours'>
-                label={t('polls.fields.length')}
-                description={draft ? undefined : t('polls.lengthFixed')}
-                icon={<IconClock size={14} aria-hidden />}
-                valueText={travelDuration(duration, i18n.language)}
-                options={LENGTHS.map((m) => ({
-                  key: String(m),
-                  label: travelDuration(m, i18n.language),
-                  selected: m === duration,
-                  onSelect: (): void => {
-                    dirty();
-                    setDuration(m);
-                  },
-                }))}
-                units={(['minutes', 'hours'] as const).map((u) => ({
-                  value: u,
-                  label: (count: number) => t(`units.${u}`, { count }),
-                }))}
-                initial={
-                  duration % 60 === 0 ? { amount: duration / 60, unit: 'hours' } : { amount: duration, unit: 'minutes' }
-                }
-                min={1}
-                preview={(n: number, u: 'minutes' | 'hours'): string =>
-                  travelDuration(u === 'hours' ? n * 60 : n, i18n.language)
-                }
-                onCustom={(n: number, u: 'minutes' | 'hours'): string | undefined => {
-                  const m = u === 'hours' ? n * 60 : n;
-                  if (m < 5 || m > MAX_MINUTES) return t('polls.lengthRange');
+            {sent && (
+              <Text size="xs" c="dimmed">
+                {t('polls.mode.fixed')}
+              </Text>
+            )}
+          </Stack>
+          {mode !== 'trip' && (
+            <AmountPicker<'minutes' | 'hours'>
+              label={t('polls.fields.length')}
+              description={draft ? undefined : t('polls.lengthFixed')}
+              icon={<IconClock size={14} aria-hidden />}
+              valueText={travelDuration(duration, i18n.language)}
+              options={LENGTHS.map((m) => ({
+                key: String(m),
+                label: travelDuration(m, i18n.language),
+                selected: m === duration,
+                onSelect: (): void => {
                   dirty();
                   setDuration(m);
-                  return undefined;
-                }}
-                submitLabel={t('editor.travelSet')}
-                disabled={!draft}
-                withinPortal={false}
-              />
-            )}
-            <TextInput
-              name="location"
-              label={t('editor.location')}
-              defaultValue={poll?.location ?? ''}
-              maxLength={500}
-            />
-            <Textarea
-              name="description"
-              label={t('editor.description')}
-              defaultValue={poll?.description ?? ''}
-              maxLength={5000}
-              autosize
-              minRows={2}
-            />
-
-            <Title order={2} size="h4">
-              {t('polls.fields.people')}
-            </Title>
-            <PollPeople
-              poll={poll}
-              chosen={chosen}
-              setChosen={setChosen}
-              onRemoveGuest={(id: string): void => setRemoved((was) => [...was, id])}
-              dirty={dirty}
-            />
-            {poll?.status === 'open' && <ShareLinkSection pollId={poll.id} />}
-            <NumberInput
-              label={t('polls.fields.quorum')}
-              description={t('polls.quorumHint', { count: chosen.length + 1 })}
-              min={2}
-              max={chosen.length + 1}
-              value={quorum}
-              onChange={(v: number | string): void => {
+                },
+              }))}
+              units={(['minutes', 'hours'] as const).map((u) => ({
+                value: u,
+                label: (count: number) => t(`units.${u}`, { count }),
+              }))}
+              initial={
+                duration % 60 === 0 ? { amount: duration / 60, unit: 'hours' } : { amount: duration, unit: 'minutes' }
+              }
+              min={1}
+              preview={(n: number, u: 'minutes' | 'hours'): string =>
+                travelDuration(u === 'hours' ? n * 60 : n, i18n.language)
+              }
+              onCustom={(n: number, u: 'minutes' | 'hours'): string | undefined => {
+                const m = u === 'hours' ? n * 60 : n;
+                if (m < 5 || m > MAX_MINUTES) return t('polls.lengthRange');
                 dirty();
-                setQuorum(v);
+                setDuration(m);
+                return undefined;
               }}
-              allowDecimal={false}
+              submitLabel={t('editor.travelSet')}
+              disabled={!draft}
+              withinPortal={false}
             />
+          )}
+          <TextInput name="location" label={t('editor.location')} defaultValue={poll?.location ?? ''} maxLength={500} />
+          <Textarea
+            name="description"
+            label={t('editor.description')}
+            defaultValue={poll?.description ?? ''}
+            maxLength={5000}
+            autosize
+            minRows={2}
+          />
 
-            {painted && (
-              <>
+          <Title order={2} size="h4">
+            {t('polls.fields.people')}
+          </Title>
+          <PollPeople
+            poll={poll}
+            chosen={chosen}
+            setChosen={setChosen}
+            onRemoveGuest={(id: string): void => setRemoved((was) => [...was, id])}
+            dirty={dirty}
+          />
+          {poll?.status === 'open' && <ShareLinkSection pollId={poll.id} />}
+          <NumberInput
+            label={t('polls.fields.quorum')}
+            description={t('polls.quorumHint', { count: chosen.length + 1 })}
+            min={2}
+            max={chosen.length + 1}
+            value={quorum}
+            onChange={(v: number | string): void => {
+              dirty();
+              setQuorum(v);
+            }}
+            allowDecimal={false}
+          />
+
+          {painted && (
+            <>
+              <Title order={2} size="h4">
+                {t('polls.fields.times')}
+              </Title>
+              <ModeFields
+                mode={mode}
+                value={mv}
+                disabled={sent}
+                errors={modeErrors}
+                onChange={(patch: Partial<ModeValue>): void => {
+                  dirty();
+                  setMv((was) => ({ ...was, ...patch }));
+                }}
+              />
+            </>
+          )}
+          {!painted && (
+            <>
+              <Group justify="space-between">
                 <Title order={2} size="h4">
                   {t('polls.fields.times')}
                 </Title>
-                <ModeFields
-                  mode={mode}
-                  value={mv}
-                  disabled={sent}
-                  errors={modeErrors}
-                  onChange={(patch: Partial<ModeValue>): void => {
-                    dirty();
-                    setMv((was) => ({ ...was, ...patch }));
-                  }}
-                />
-              </>
-            )}
-            {!painted && (
-              <>
-                <Group justify="space-between">
-                  <Title order={2} size="h4">
-                    {t('polls.fields.times')}
-                  </Title>
-                  <SuggestTimes
-                    durationMinutes={duration}
-                    tz={zone}
-                    people={members}
-                    onAdd={(starts: string[]): void => starts.forEach(addSlot)}
-                  />
-                </Group>
-                <Text size="xs" c="dimmed">
-                  {t('polls.gridHint')}
-                </Text>
-                <SlotGrid
+                <SuggestTimes
                   durationMinutes={duration}
                   tz={zone}
-                  slots={slots}
-                  people={members.map((x) => x.userId)}
-                  pollId={poll?.id}
-                  onAdd={addSlot}
+                  people={members}
+                  onAdd={(starts: string[]): void => starts.forEach(addSlot)}
                 />
-                <Stack
-                  gap={4}
-                  component="ul"
-                  p={0}
-                  m={0}
-                  style={{ listStyle: 'none' }}
-                  aria-label={t('polls.fields.times')}
-                >
-                  {slots.length === 0 && (
-                    <Text size="sm" c="dimmed" component="li">
-                      {t('polls.noTimes')}
-                    </Text>
-                  )}
-                  {slots.map((s) => {
-                    const label = slotLabel(
-                      s,
-                      new Date(new Date(s).getTime() + duration * 60_000).toISOString(),
-                      i18n.language,
-                      zone,
-                    );
-                    return (
-                      <Group component="li" key={s} justify="space-between" wrap="nowrap">
-                        <Text size="sm">{label}</Text>
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          aria-label={t('polls.removeTime', { time: label })}
-                          onClick={(): void => {
-                            dirty();
-                            setSlots((was) => was.filter((x) => x !== s));
-                          }}
-                        >
-                          <IconX size={16} aria-hidden />
-                        </ActionIcon>
-                      </Group>
-                    );
-                  })}
-                </Stack>
-                <Group align="flex-end" wrap="nowrap">
-                  <TextInput
-                    type="datetime-local"
-                    label={t('polls.addTime')}
-                    description={t('reminders.zone', { tz: zone })}
-                    value={adding}
-                    onChange={(e: ChangeEvent<HTMLInputElement>): void => setAdding(e.currentTarget.value)}
-                    style={{ flex: 1 }}
-                  />
-                  <Button
-                    variant="default"
-                    disabled={!parseIsoLocal(adding)}
-                    onClick={(): void => {
-                      const wall = parseIsoLocal(adding);
-                      if (wall) addSlot(instantOf(wall, zone).toISOString());
-                      setAdding('');
-                    }}
-                  >
-                    {t('polls.add')}
-                  </Button>
-                </Group>
-              </>
-            )}
-
-            <TextInput
-              name="deadline"
-              type="datetime-local"
-              label={t('polls.fields.deadline')}
-              description={t('polls.deadlineHint')}
-              defaultValue={poll?.deadline ? isoLocal(wallOf(new Date(poll.deadline), zone)) : ''}
-            />
-            {!painted && (
-              <Checkbox
-                label={t('polls.fields.holds')}
-                description={t('polls.holdsHint')}
-                checked={holds}
-                onChange={(e: ChangeEvent<HTMLInputElement>): void => setHolds(e.currentTarget.checked)}
+              </Group>
+              <Text size="xs" c="dimmed">
+                {t('polls.gridHint')}
+              </Text>
+              <SlotGrid
+                durationMinutes={duration}
+                tz={zone}
+                slots={slots}
+                people={members.map((x) => x.userId)}
+                pollId={poll?.id}
+                onAdd={addSlot}
               />
-            )}
-            <Select
-              label={t('polls.fields.calendar')}
-              data={writable.map((c) => ({ value: c.id, label: c.name }))}
-              value={calendarId ?? writable[0]?.id ?? null}
-              onChange={(v: string | null): void => {
-                dirty();
-                setCalendarId(v);
-              }}
-              allowDeselect={false}
-              comboboxProps={{ withinPortal: false }}
+              <Stack
+                gap={4}
+                component="ul"
+                p={0}
+                m={0}
+                style={{ listStyle: 'none' }}
+                aria-label={t('polls.fields.times')}
+              >
+                {slots.length === 0 && (
+                  <Text size="sm" c="dimmed" component="li">
+                    {t('polls.noTimes')}
+                  </Text>
+                )}
+                {slots.map((s) => {
+                  const label = slotLabel(
+                    s,
+                    new Date(new Date(s).getTime() + duration * 60_000).toISOString(),
+                    i18n.language,
+                    zone,
+                  );
+                  return (
+                    <Group component="li" key={s} justify="space-between" wrap="nowrap">
+                      <Text size="sm">{label}</Text>
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        aria-label={t('polls.removeTime', { time: label })}
+                        onClick={(): void => {
+                          dirty();
+                          setSlots((was) => was.filter((x) => x !== s));
+                        }}
+                      >
+                        <IconX size={16} aria-hidden />
+                      </ActionIcon>
+                    </Group>
+                  );
+                })}
+              </Stack>
+              <Group align="flex-end" wrap="nowrap">
+                <TextInput
+                  type="datetime-local"
+                  label={t('polls.addTime')}
+                  description={t('reminders.zone', { tz: zone })}
+                  value={adding}
+                  onChange={(e: ChangeEvent<HTMLInputElement>): void => setAdding(e.currentTarget.value)}
+                  style={{ flex: 1 }}
+                />
+                <Button
+                  variant="default"
+                  disabled={!parseIsoLocal(adding)}
+                  onClick={(): void => {
+                    const wall = parseIsoLocal(adding);
+                    if (wall) addSlot(instantOf(wall, zone).toISOString());
+                    setAdding('');
+                  }}
+                >
+                  {t('polls.add')}
+                </Button>
+              </Group>
+            </>
+          )}
+
+          <TextInput
+            name="deadline"
+            type="datetime-local"
+            label={t('polls.fields.deadline')}
+            description={t('polls.deadlineHint')}
+            defaultValue={poll?.deadline ? isoLocal(wallOf(new Date(poll.deadline), zone)) : ''}
+          />
+          {!painted && (
+            <Checkbox
+              label={t('polls.fields.holds')}
+              description={t('polls.holdsHint')}
+              checked={holds}
+              onChange={(e: ChangeEvent<HTMLInputElement>): void => setHolds(e.currentTarget.checked)}
             />
-            <Group justify="flex-end">
-              <Button variant="default" onClick={guard.requestClose}>
-                {t('common.cancel')}
-              </Button>
-              {draft && (
+          )}
+          <Select
+            label={t('polls.fields.calendar')}
+            data={writable.map((c) => ({ value: c.id, label: c.name }))}
+            value={calendarId ?? writable[0]?.id ?? null}
+            onChange={(v: string | null): void => {
+              dirty();
+              setCalendarId(v);
+            }}
+            allowDeselect={false}
+            comboboxProps={{ withinPortal: false }}
+          />
+          <FormFooter
+            submitLabel={draft ? t('polls.send') : t('polls.saveChanges')}
+            submitting={busy}
+            onCancel={guard.requestClose}
+            error={error && t('polls.saveFailed', { message: error })}
+            extra={
+              draft && (
                 <Button variant="light" loading={busy} onClick={(): void => save(false)()}>
                   {t('polls.saveDraft')}
                 </Button>
-              )}
-              <Button type="submit" loading={busy}>
-                {draft ? t('polls.send') : t('polls.saveChanges')}
-              </Button>
-            </Group>
-          </Stack>
-        </form>
-      </Drawer>
-      <ConfirmCloseModal opened={guard.asking} onDiscard={guard.discard} onKeep={guard.keepEditing} />
-    </>
+              )
+            }
+          />
+        </Stack>
+      </form>
+    </FormDrawer>
   );
 }

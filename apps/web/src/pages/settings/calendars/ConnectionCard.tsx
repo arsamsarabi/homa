@@ -1,5 +1,5 @@
 import { ActionIcon, Alert, Badge, Button, CloseButton, Group, Menu, Text } from '@mantine/core';
-import { IconDots, IconListCheck, IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconAlertTriangle, IconDots, IconListCheck, IconRefresh, IconTrash } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { providerName } from '@/pages/settings/connections';
@@ -84,12 +84,12 @@ export function ConnectionCard({ connection: c }: { connection: Connection }): J
       notes={
         <>
           {error && (
-            <Alert color="red" role="alert" p="xs">
+            <Alert color="red" role="alert" p="xs" icon={<IconAlertTriangle size={16} aria-hidden />}>
               <Text size="xs">{error}</Text>
             </Alert>
           )}
           {c.status === 'error' && c.lastError && (
-            <Alert color="red" p="xs">
+            <Alert color="red" p="xs" icon={<IconAlertTriangle size={16} aria-hidden />}>
               <Text size="xs">{t('connections.lastError', { message: c.lastError })}</Text>
             </Alert>
           )}

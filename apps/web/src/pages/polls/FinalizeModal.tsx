@@ -1,6 +1,7 @@
-import { Alert, Button, Group, Modal, Select, Stack, Text } from '@mantine/core';
+import { Alert, Select, Text } from '@mantine/core';
 import { type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ConfirmDialog } from '@/components';
 import { useCalendars } from '@/hooks/calendar';
 import { type FinalizePick, usePollMutations } from '@/hooks/polls';
 import { useHomeZone } from '@/hooks/settings';
@@ -53,9 +54,29 @@ export function FinalizeModal({ poll, pick, onClose }: FinalizeModalProps): JSX.
   })();
 
   return (
-    <Modal opened={Boolean(picked)} onClose={onClose} title={t('polls.finalizeTitle')}>
-      {pick && picked && (
-        <Stack>
+    <ConfirmDialog
+      opened={Boolean(picked)}
+      onClose={onClose}
+      title={t('polls.finalizeTitle')}
+      confirmLabel={t('polls.setTime')}
+      confirmDisabled={!calendarId}
+      busy={finalize.isPending}
+      error={finalize.error?.message}
+      onConfirm={(): void => {
+        if (!calendarId || !pick) return;
+        finalize.mutate(
+          { id: poll.id, calendarId, ...pick },
+          {
+            onSuccess: (): void => {
+              announce(t('polls.finalized', { title: poll.title }));
+              onClose();
+            },
+          },
+        );
+      }}
+    >
+      {picked && (
+        <>
           <Text fw={600}>{picked.label}</Text>
           {!picked.eligible && <Alert color="yellow">{t('polls.notRecommended')}</Alert>}
           <Select
@@ -66,36 +87,8 @@ export function FinalizeModal({ poll, pick, onClose }: FinalizeModalProps): JSX.
             allowDeselect={false}
           />
           <Text size="sm">{t('polls.copies', { count: picked.others })}</Text>
-          {finalize.error && (
-            <Alert color="red" role="alert">
-              {finalize.error.message}
-            </Alert>
-          )}
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              disabled={!calendarId}
-              loading={finalize.isPending}
-              onClick={(): void => {
-                if (!calendarId) return;
-                finalize.mutate(
-                  { id: poll.id, calendarId, ...pick },
-                  {
-                    onSuccess: (): void => {
-                      announce(t('polls.finalized', { title: poll.title }));
-                      onClose();
-                    },
-                  },
-                );
-              }}
-            >
-              {t('polls.setTime')}
-            </Button>
-          </Group>
-        </Stack>
+        </>
       )}
-    </Modal>
+    </ConfirmDialog>
   );
 }

@@ -1,4 +1,5 @@
 import { Alert, Button, Group, Stack, Text, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePush } from '@/hooks/reminders';
@@ -34,7 +35,7 @@ export function NotificationsSection(): JSX.Element {
         </Group>
       )}
       {push.error && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('push.failed', { message: push.error })}
         </Alert>
       )}
