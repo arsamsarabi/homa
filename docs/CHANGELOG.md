@@ -6,6 +6,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.0.0 (Unraid already follows `latest`).
 
+Events Homa writes as iCalendar now include the time zone's definition (a `VTIMEZONE`), as the standard asks, so strict calendar apps place them at the right time, including across clock changes. This covers events pushed to CalDAV calendars, Homa's own CalDAV server, booking confirmations and poll invitations. For a repeating event the definition follows the zone's yearly rule; in the few zones whose clock changes follow no yearly rule (such as Cairo, Havana and Gaza), it lists the next ten years of changes.
+
 ## [1.0.0] - 2026-12-04
 
 The first stable release. It includes everything in [1.0.0-rc.1](https://github.com/arsamsarabi/homa/releases/tag/v1.0.0-rc.1), plus:
