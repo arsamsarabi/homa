@@ -1,6 +1,6 @@
 // Queries on the auth tables that Better Auth doesn't run itself.
-import { and, count, eq, lt, ne } from 'drizzle-orm';
-import type { Executor } from '../client';
+import { and, count, eq, lt, ne, sql } from 'drizzle-orm';
+import type { Db, Executor } from '../client';
 import { sessions, users, verifications } from '../schema';
 
 export async function countUsers(db: Executor): Promise<number> {
@@ -28,4 +28,20 @@ export async function countOtherAdmins(db: Executor, exceptId: string): Promise<
     .from(users)
     .where(and(eq(users.role, 'admin'), ne(users.id, exceptId)));
   return row?.n ?? 0;
+}
+
+/**
+ * Keeps one admin when two sign-ups on an empty instance both became admin: checks run one at a
+ * time, and an admin who finds another admin already there becomes a user. True if demoted.
+ */
+export async function demoteIfAdminTaken(db: Db, userId: string): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('first-admin'))`);
+    if ((await countOtherAdmins(tx, userId)) === 0) return false;
+    await tx
+      .update(users)
+      .set({ role: 'user' })
+      .where(and(eq(users.id, userId), eq(users.role, 'admin')));
+    return true;
+  });
 }

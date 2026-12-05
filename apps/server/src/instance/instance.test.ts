@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { schema } from '@homa/db';
+import { repo, schema } from '@homa/db';
 import { createApp } from '@/http';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
 import { createSetupGate, SETUP_CODE_HEADER } from './setup-code';
@@ -68,6 +68,32 @@ describe.skipIf(!testDatabaseUrl)('instance', () => {
       defaultHomeTz: null,
       defaultSecondaryCalendar: 'none',
     });
+  });
+
+  test('two first sign-ups that both became admin end with one admin', async () => {
+    const race = await freshDb();
+    try {
+      // Both passed admitNewUser before either row existed; each sign-up's after-hook then checks.
+      const now = new Date();
+      const row = (id: string) => ({
+        id,
+        name: id,
+        email: `${id}@example.com`,
+        role: 'admin',
+        createdAt: now,
+        updatedAt: now,
+      });
+      await race.db.insert(schema.users).values([row('one'), row('two')]);
+      const demoted = await Promise.all([
+        repo.demoteIfAdminTaken(race.db, 'one'),
+        repo.demoteIfAdminTaken(race.db, 'two'),
+      ]);
+      expect(demoted.filter(Boolean)).toHaveLength(1);
+      const roles = (await race.db.select({ role: schema.users.role }).from(schema.users)).map((r) => r.role);
+      expect(roles.sort()).toEqual(['admin', 'user']);
+    } finally {
+      await race.drop();
+    }
   });
 
   test('the admin can change the settings, and the public view follows', async () => {
