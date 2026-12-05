@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-05
+
 Six more second calendars in **Settings → Second calendar**: Hebrew (with Jewish holidays), Korean (with Seollal and Chuseok), Indian national, and Japanese era, Taiwan (Minguo) and Thai Buddhist years. A new choice, **Second calendar dates in**, writes them in your language or the calendar's own script. Quick add, on the calendar and the Tasks page, reads dates in Hebrew, Indian national and Korean too, such as "Party 25 Kislev" or "Chuseok 8월 15일".
 
 Reloading the page during the welcome carries on from the same step instead of starting over. A development build no longer shows an update badge in the Admin footer.
