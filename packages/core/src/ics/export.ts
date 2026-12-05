@@ -1,11 +1,10 @@
 // Writes one stored event (a series with its overrides, or a single event) as an iCalendar object,
 // the body a CalDAV PUT sends. Times are written as wall-clock fields with the event's IANA zone as
 // TZID (UTC events as Z times, all-day events as dates), the same way parseIcs reads them back.
-//
-// shortcut: no VTIMEZONE is written (RFC 5545 asks for one per TZID); Radicale, Nextcloud and
-// Fastmail accept IANA TZIDs without it. Generate one from Temporal transitions if a server refuses.
+// A timed event in a zone also gets that zone's VTIMEZONE (vtimezone.ts), as RFC 5545 asks.
 import ICAL from 'ical.js';
 import type { IcsExtension, IcsExtras } from './extension';
+import { vtimezone } from './vtimezone';
 
 export type SerializableEvent = IcsExtras & {
   uid: string;
@@ -101,6 +100,17 @@ export function serializeEvent(
   cal.addPropertyWithValue('version', '2.0');
   cal.addPropertyWithValue('prodid', '-//Homa//Calendar//EN');
   const stamp = ICAL.Time.fromJSDate(now, true);
+  if (!e.allDay && e.tz !== 'UTC') {
+    const times = [
+      e.startAt,
+      e.endAt,
+      ...e.exdates,
+      ...e.rdates,
+      ...overrides.flatMap((o) => [o.recurrenceId, o.startAt, o.endAt]),
+    ];
+    const ms = times.map((t) => t.getTime());
+    cal.addSubcomponent(vtimezone(e.tz, new Date(Math.min(...ms)), new Date(Math.max(...ms)), e.rrule !== null));
+  }
 
   const master = vevent(e, stamp);
   addTime(master, 'dtstart', e.startAt, e);
