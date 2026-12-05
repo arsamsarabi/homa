@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goTo } from './nav';
+import { finishWelcome, goTo } from './nav';
 
 // Uses its own account, so it runs on an instance that already has users and tasks.
 const email = `tasks-${Date.now()}@example.com`;
@@ -10,7 +10,7 @@ test('tasks: quick add, lists, projects, tags, subtasks and completing @smoke', 
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
 
   // The account menu goes to Tasks, which opens on Today.
   await goTo(page, 'Tasks');

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // Uses its own account, so search only sees this test's event.
 const email = `search-${Date.now()}@example.com`;
@@ -9,7 +10,7 @@ test('search: the palette finds an event and opens its editor @smoke', async ({ 
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
   await expect(page.getByRole('region', { name: 'Week', exact: true })).toBeVisible();
 
   await page.keyboard.press('q');

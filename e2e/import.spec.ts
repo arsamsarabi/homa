@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // Uses its own account, so it runs on an instance that already has users and events.
 const email = `import-${Date.now()}@example.com`;
@@ -28,7 +29,7 @@ test('import an .ics file and download the data export @smoke', async ({ page })
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
   await expect(page.getByRole('region', { name: 'Week', exact: true })).toBeVisible();
 
   await page.goto('/settings?tab=data');

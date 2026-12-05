@@ -38,7 +38,11 @@ export function AuthPage({ mode, invite }: { mode: AuthMode; invite?: string }):
   async function signInWithOidc(): Promise<void> {
     setAltBusy(true);
     setAltError(undefined);
-    const res = await authClient.signIn.social({ provider: 'oidc', callbackURL: '/' });
+    const res = await authClient.signIn.social({
+      provider: 'oidc',
+      callbackURL: '/',
+      newUserCallbackURL: '/onboarding',
+    });
     if (res.error) setAltError(res.error.message ?? res.error.statusText);
     setAltBusy(false);
   }

@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // The owner makes booking types; a guest with no account books them in a separate browser context.
 const stamp = Date.now();
@@ -63,7 +64,7 @@ test('booking: a guest books a time, and asks for one the owner approves @smoke'
   await page.getByLabel('Email').fill(`booking-${stamp}@example.com`);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
 
   // Booking links need a username (Settings → General).
   await page.goto('/settings');

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // One account per run, so the test also works on an instance that already has users.
 const email = `smoke-${Date.now()}@example.com`;
@@ -15,7 +16,7 @@ test('sign up, onboard, see the calendar, switch to Farsi, sign out @smoke', asy
   await page.getByRole('button', { name: 'Create account' }).click();
 
   await expect(page.getByRole('heading', { name: 'Welcome to Homa, Smoke' })).toBeVisible();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
   await expect(page.locator('[aria-current=date]')).toBeVisible();
 
   // Keyboard: M shows the month, the palette opens settings, and the breadcrumb returns.

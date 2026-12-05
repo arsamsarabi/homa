@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { type FakeSmtp, linkIn, startFakeSmtp } from '../apps/server/src/testing/fake-smtp';
+import { finishWelcome } from './nav';
 
 // Needs a Homa that sends email to a fake SMTP server this spec runs: start the server with
 // HOMA_SMTP_URL=smtp://127.0.0.1:$E2E_SMTP_PORT (confirmation is then required by default) and set
@@ -41,7 +42,7 @@ test('sign up, confirm the address, then reset the password @smoke', async ({ pa
   await page.goto(linkIn(await mailTo(from), '/api/auth/verify-email'));
   await expect(page.getByRole('heading', { name: 'Email address confirmed' })).toBeVisible();
   await page.getByRole('link', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
   await expect(page.locator('[aria-current=date]')).toBeVisible();
   await page.context().clearCookies();
 

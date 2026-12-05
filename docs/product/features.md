@@ -45,6 +45,7 @@ What Homa does today, on `main`. Everything here is built and released to `main`
 ## Instance and self-hosting
 
 - **Instance admin:** the first account becomes the admin, protected by a one-time setup code from the server log. The admin sets the instance name, open or invite-only sign-ups, who can invite people, the default language and the defaults for new accounts.
+- **Welcome:** every new account, and the admin at the end of setup, goes through the same short steps: **You** (home time zone, first day of the week, second calendar), **Sharing** (who sees when you're busy, free/busy suggested) and **Calendars** (connect the calendars you already use, or skip). Single sign-on accounts get it too.
 - **People:** invite links (single use, 7 days, optionally for one address and emailed when email is set up) let someone make an account even when sign-ups are closed. Everyone can see who else is on the instance and group people into private circles under Settings → People.
 - **Calendar sharing:** share a calendar with a person or a circle at free/busy, details or edit; set a sharing default at onboarding and per calendar. Shared calendars appear in the filter under “Shared by …”. Free/busy shows as Busy (striped); details open read-only with the owner’s name; edit opens the editor.
 - **Availability:** `POST /api/availability` returns permission-aware free/busy for a set of people over a range (no titles). Phase 7 polls will use it; there is no dedicated UI yet.

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // Uses its own account, so it runs on an instance that already has users and channels.
 const email = `channels-${Date.now()}@example.com`;
@@ -9,7 +10,7 @@ test('add, test, edit and delete a webhook channel @smoke', async ({ page }) => 
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
   await page.goto('/settings?tab=notifications');
 
   // The CI stack has no SMTP and no private networks allowed: email isn't offered, and a

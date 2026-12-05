@@ -105,7 +105,7 @@ Status: done (#125). These finish phase 6, so they came first.
 ### 2. App UX polish (0.3.x)
 
 - **Tabbed Settings page.** Done (#126): General, Calendars, Notifications, People, Security, and Import and export, with the open tab in the URL (`?tab=`). Tabs run vertically on wider screens, and the instance settings moved to a tabbed Admin page in the account menu.
-- **Onboarding back buttons.** Done: first-run setup has Back on the Personal and Done steps (not back to the admin account, which already exists). User onboarding is a single page, so it needs none.
+- **Onboarding back buttons.** Done: first-run setup has Back on every step after the admin account, which already exists. Since 1.0.x (#59) setup and new accounts share one step-by-step welcome (You, Sharing, Calendars), with Back from the second step on.
 - **Keyboard shortcut hints.** Done: key caps on the calendar toolbar, quick add and view menu, and arrow tooltips. "Show keyboard shortcut hints" in Settings → General is on by default, and hints are hidden on touch-only devices.
 - **Breadcrumbs.** Done: Calendar › Settings › {tab}, Calendar › Admin › {tab} and Calendar › Reminders replace the back links. Drawers (such as one calendar's) don't get their own step, and Tasks keeps its sidebar.
 - **Tidier calendar connection flow.** Done: Settings → Calendars is one list of cards (Homa calendars, one per connection, one per person sharing with you), and one **Add calendar** button asks where the calendar is, then opens its form. Connection actions sit in each card's ⋯ menu, with errors shown in the card.

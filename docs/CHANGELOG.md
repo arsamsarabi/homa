@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+New accounts get a short step-by-step welcome instead of one long settings page: **You** (home time zone, first day of the week and second calendar), **Sharing** (who sees when you're busy, with free/busy suggested) and **Calendars**, where you can connect the calendars you already use or choose **Skip for now**. The admin gets the same steps at the end of first-run setup, so setup and onboarding ask the same questions in the same words. Working days, the default reminder and shortcut hints keep their defaults and stay in Settings. Accounts created by single sign-on now land in the welcome too, instead of skipping it.
+
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.0.0 (Unraid already follows `latest`).
 
 Events Homa writes as iCalendar now include the time zone's definition (a `VTIMEZONE`), as the standard asks, so strict calendar apps place them at the right time, including across clock changes. This covers events pushed to CalDAV calendars, Homa's own CalDAV server, booking confirmations and poll invitations. For a repeating event the definition follows the zone's yearly rule; in the few zones whose clock changes follow no yearly rule (such as Cairo, Havana and Gaza), it lists the next ten years of changes.

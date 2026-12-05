@@ -37,7 +37,10 @@ function newInstance(adminInstance: () => Response | Promise<Response> = () => j
       case '/api/settings':
         return req.method === 'PATCH'
           ? json({ homeTz: null, secondaryCalendar: 'none', ...((await record()) as object) })
-          : json({ homeTz: null, secondaryCalendar: 'none' });
+          : json({ homeTz: null, secondaryCalendar: 'none', sharingPreset: 'private' });
+      case '/api/calendars':
+      case '/api/connections':
+        return json([]);
       default:
         return json({ error: `unexpected ${url.pathname}` }, 404);
     }
@@ -52,7 +55,7 @@ describe('setup journey', () => {
     expect(screen.getByRole('button', { name: 'Create admin account' })).toBeTruthy();
   });
 
-  test('creates the admin, saves the instance and personal settings, then finishes', async () => {
+  test('creates the admin, saves the instance, then goes through the welcome steps', async () => {
     const { api, sent, codes } = newInstance();
     renderApp('/', api);
 
@@ -68,20 +71,36 @@ describe('setup journey', () => {
     fireEvent.click(screen.getByLabelText('Only people with an invite'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
-    await screen.findByText(/Now your own settings/);
+    // You: only the day-one settings, not working days or the default reminder.
+    await screen.findByText(/Where you are and how your week looks/);
+    expect(screen.queryByText('Default reminder')).toBeNull();
     fireEvent.click(screen.getByLabelText('Jalali (Solar Hijri), with Persian occasions'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(await screen.findByText('All set. Your Homa is ready.')).toBeTruthy();
+    // Sharing: free/busy suggested for a new (private) account.
+    const freeBusy = await screen.findByLabelText('People I share with see free or busy');
+    expect((freeBusy as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    // Calendars: nothing connected, so it can be skipped.
+    await screen.findByText(/Bring in the calendars you already use/);
+    expect(screen.getByRole('button', { name: 'Add calendar' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+
+    expect(await screen.findByText("You're all set.")).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Go to my calendar' }).getAttribute('href')).toBe('/');
     expect(sent).toEqual([
       { path: '/api/auth/sign-up/email', body: expect.objectContaining({ email: 'ada@example.com', name: 'Ada' }) },
       { path: '/api/admin/instance', body: { name: 'Family', signUps: 'closed' } },
       { path: '/api/settings', body: { secondaryCalendar: 'jalali' } },
+      { path: '/api/settings', body: { sharingPreset: 'freebusy' } },
     ]);
 
     // Back goes to the previous step, but never to the admin account, which already exists.
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(await screen.findByText(/Now your own settings/)).toBeTruthy();
+    for (const step of [/Bring in the calendars/, /Who can see when you're busy/, /Where you are/]) {
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+      expect(await screen.findByText(step)).toBeTruthy();
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(await screen.findByRole('textbox', { name: /Instance name/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();

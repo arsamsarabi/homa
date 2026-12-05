@@ -14,7 +14,8 @@ export type OAuthReturn = {
  * ?googleError=… / ?microsoftError=…. Reads them once, then clears them from the URL.
  */
 export function useOAuthReturn(): OAuthReturn {
-  const search = useSearch({ from: '/_app/settings' });
+  // Not strict: the Calendars tab also runs in the welcome flow (/setup, /onboarding), where these are absent.
+  const search = useSearch({ strict: false });
   const navigate = useNavigate();
   const [connectedId] = useState(search.google ?? search.microsoft);
   const [errorKey, setErrorKey] = useState(

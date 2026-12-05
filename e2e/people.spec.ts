@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // Uses its own accounts. The setup project lets everyone invite (e2e/admin.setup.ts).
 const stamp = Date.now();
@@ -11,7 +12,7 @@ test('invite someone by link, then put them in a circle @smoke', async ({ page, 
   await page.getByLabel('Email').fill(ada);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
   await page.goto('/settings?tab=people');
 
   // An invite for Bob's address: no email on the CI stack, so the link is copied by hand.
@@ -35,7 +36,7 @@ test('invite someone by link, then put them in a circle @smoke', async ({ page, 
   await bobPage.getByLabel('Name').fill('Bob People');
   await bobPage.locator('input[name=password]').fill('correct horse battery');
   await bobPage.getByRole('button', { name: 'Create account' }).click();
-  await expect(bobPage.getByRole('button', { name: 'Go to my calendar' })).toBeVisible();
+  await expect(bobPage.getByRole('heading', { name: 'Welcome to Homa, Bob People' })).toBeVisible();
   // The link worked once.
   await bobPage.context().clearCookies();
   await bobPage.goto(link);

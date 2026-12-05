@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishWelcome } from './nav';
 
 // Uses its own account, so it runs on an instance that already has users and events.
 const email = `reminders-${Date.now()}@example.com`;
@@ -11,7 +12,7 @@ test('event reminders, standalone reminders and the bell @smoke', async ({ page 
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByRole('button', { name: 'Go to my calendar' }).click();
+  await finishWelcome(page);
   await expect(page.getByRole('region', { name: 'Week', exact: true })).toBeVisible();
 
   // A new timed event starts with the default reminder; add another and save.
