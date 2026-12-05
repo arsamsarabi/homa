@@ -32,6 +32,8 @@ export const KOREAN_OCCASIONS = ['seollal', 'chuseok'] as const;
 export type Occasion = PersianOccasion | (typeof HEBREW_OCCASIONS)[number] | (typeof KOREAN_OCCASIONS)[number];
 
 export type SecondCalendar = {
+  /** The setting it came from ("hebrew"), so quick add can read dates in it. */
+  calendar: Calendar;
   /** The day in this calendar, "25 Kislev"; null when it shares the Gregorian days (year-only calendars). */
   day: ((d: Date) => string) | null;
   /** The toolbar line: the date for a day view, else the months (or years) the view covers. */
@@ -125,6 +127,7 @@ export function secondCalendar(
   if (c.yearOnly) {
     const year = fmt(locale, { year: 'numeric' });
     return {
+      calendar,
       day: null,
       title: (view: View, date: Date, range: DayRange): string => year.formatRange(...span(view, date, range)),
       occasions,
@@ -141,6 +144,7 @@ export function secondCalendar(
     };
     const day = (d: Date): string => t('secondCalendar.koreanDay', { month: month(d), day: num.format(dangi(d).day) });
     return {
+      calendar,
       day,
       title: (view: View, date: Date, range: DayRange): string => {
         if (view === 'day') return day(date);
@@ -156,6 +160,7 @@ export function secondCalendar(
   const fullDate = fmt(locale, { day: 'numeric', month: 'long', year: 'numeric' });
   const monthYear = fmt(locale, { month: 'long', year: 'numeric' });
   return {
+    calendar,
     day: (d: Date): string => dayMonth.format(d),
     title: (view: View, date: Date, range: DayRange): string =>
       view === 'day' ? fullDate.format(date) : monthYear.formatRange(...span(view, date, range)),

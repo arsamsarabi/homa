@@ -2,7 +2,7 @@ import { ActionIcon, Text, TextInput } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { type ChangeEvent, type FormEvent, type JSX, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCalendarLocale } from '@/hooks/locale';
+import { useCalendarLocale, useSecondCalendar } from '@/hooks/locale';
 import { useTaskMutations } from '@/hooks/tasks';
 import { parseTaskLine, quickTaskBody } from '@/services/tasks';
 import { useAnnouncer } from '@/stores';
@@ -13,11 +13,12 @@ export function TaskQuickAdd(): JSX.Element {
   const { t } = useTranslation();
   const m = useTasksPageModel();
   const { weekStart } = useCalendarLocale();
+  const secondCalendar = useSecondCalendar()?.calendar;
   const { create } = useTaskMutations();
   const announce = useAnnouncer((s) => s.announce);
   const [text, setText] = useState('');
   const hintId = useId();
-  const ctx = { now: new Date(), tz: m.tz, weekStart };
+  const ctx = { now: new Date(), tz: m.tz, weekStart, secondCalendar };
   const due = text.trim() ? parseTaskLine(text, ctx).due : undefined;
 
   const submit = (e: FormEvent<HTMLFormElement>): void => {

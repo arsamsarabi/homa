@@ -55,11 +55,14 @@ export function useQuickAdd(): QuickAddModel {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
-  const read = (): QuickAdd => parseQuickAdd(text, { now: new Date(), tz: homeTz, weekStart });
+  const read = (): QuickAdd =>
+    parseQuickAdd(text, { now: new Date(), tz: homeTz, weekStart, secondCalendar: second?.calendar });
   const parsed = useMemo(
     (): QuickAdd | undefined =>
-      text.trim() ? parseQuickAdd(text, { now: new Date(), tz: homeTz, weekStart }) : undefined,
-    [text, homeTz, weekStart],
+      text.trim()
+        ? parseQuickAdd(text, { now: new Date(), tz: homeTz, weekStart, secondCalendar: second?.calendar })
+        : undefined,
+    [text, homeTz, weekStart, second],
   );
 
   const previewFormats = useMemo(

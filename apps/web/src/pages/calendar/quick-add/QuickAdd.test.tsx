@@ -21,8 +21,12 @@ const calendars = [
 type Posted = Record<string, unknown>;
 
 /** The calendar API with a home zone of London; POST /api/events answers with `create`. */
-function fakeApi(posted: Posted[], create: (body: Posted) => Response = (b) => json(created(b), 201)) {
-  const user = signedInWith({ homeTz: 'Europe/London', secondaryCalendar: 'none' });
+function fakeApi(
+  posted: Posted[],
+  create: (body: Posted) => Response = (b) => json(created(b), 201),
+  secondaryCalendar = 'none',
+) {
+  const user = signedInWith({ homeTz: 'Europe/London', secondaryCalendar });
   return async (url: URL, req: Request): Promise<Response> => {
     if (url.pathname === '/api/calendars') return json(calendars);
     if (url.pathname === '/api/occurrences') return json([]);
@@ -80,6 +84,17 @@ describe('quick add', () => {
     });
     await waitFor(() => expect(box.value).toBe(''));
     expect(screen.queryByTestId('quick-add-preview')).toBeNull();
+  });
+
+  test('reads dates in the second calendar', async () => {
+    const posted: Posted[] = [];
+    renderApp('/?view=agenda', fakeApi(posted, undefined, 'hebrew'));
+    const box = await input();
+    fireEvent.change(box, { target: { value: 'Party 25 Kislev 5788' } });
+    await waitFor(() => expect(preview().textContent).toContain('Sat 25 Dec'));
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ summary: 'Party', start: '2027-12-25T00:00:00.000Z', allDay: true });
   });
 
   test('creates repeating and all-day events', async () => {

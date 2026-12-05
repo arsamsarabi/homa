@@ -55,8 +55,11 @@ Like Nowruz and Yalda for Jalali, the day-and-month calendars mark their main da
 - Settings: six new options under **Second calendar**, and the script choice.
 - i18n: calendar names, the script setting, occasion names and the Korean wording, in English and Farsi.
 
+**Quick add** (added after the first build)
+- Quick add and the task quick add read dates in the chosen Hebrew, Indian national or Korean calendar, as the app writes them in English, Farsi or the own script: "25 Kislev", "25 Kislev 5788", "۲۵ کسلو", "25 בכסלו", "Agrahayana 14", "14 अग्रहायण", "8th month 15", "۱۵ ماه هشتم", "8월 15일". Only the chosen calendar is read, so its month names never eat words in other people's titles. A date with no year is the next one on or after today. Hebrew and Indian dates take a year; Korean dates don't. "Adar" in a leap year means Adar II. The rules live in `@homa/core/quick-add` (`second-calendar.ts`), and find the Gregorian day by walking forward with Intl, so there is still no calendar arithmetic. Ranges ("3-7 Kislev") are not read.
+- Year-only calendars need nothing: their months and days are the Gregorian ones.
+
 **Left out**
-- Typing dates from the new calendars in quick add. Jalali keeps its support.
 - A second calendar in the date picker.
 
 ## Tests
