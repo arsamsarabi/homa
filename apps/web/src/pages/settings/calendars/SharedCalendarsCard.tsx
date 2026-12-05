@@ -1,4 +1,5 @@
 import { Alert, Text } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FollowButton } from '@/components';
@@ -21,7 +22,7 @@ export function SharedCalendarsCard({ group }: { group: SharedOwnerGroup }): JSX
       listLabel={t('connections.calendarsOf', { name: title })}
       notes={
         error && (
-          <Alert color="red" role="alert" p="xs">
+          <Alert color="red" role="alert" p="xs" icon={<IconAlertTriangle size={16} aria-hidden />}>
             <Text size="xs">{t('calendars.saveFailed', { message: error })}</Text>
           </Alert>
         )

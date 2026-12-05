@@ -21,7 +21,8 @@
     "tasks": "کارها",
     "polls": "نظرسنجی‌ها",
     "routines": "روال‌ها",
-    "booking": "رزرو"
+    "booking": "رزرو",
+    "goTo": "رفتن به"
   },
   "auth": {
     "signInTitle": "ورود",
@@ -1599,7 +1600,8 @@
     "confirmFailed": "زمان‌بندی‌ها افزوده نشدند: {{message}}",
     "added_one": "{{count}} کار به تقویم شما افزوده شد",
     "added_other": "{{count}} کار به تقویم شما افزوده شد",
-    "settingsFailed": "ساعت‌های برنامه‌ریزی بارگذاری نشد"
+    "settingsFailed": "ساعت‌های برنامه‌ریزی بارگذاری نشد",
+    "stepOf": "گام {{step}} از {{total}}"
   },
   "search": {
     "title": "جستجو",

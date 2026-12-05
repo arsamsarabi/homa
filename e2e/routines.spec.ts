@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { goTo } from './nav';
 
 // A routine gets sessions placed in free time; marking one done shows on its page.
 const stamp = Date.now();
@@ -17,7 +18,7 @@ test('create a routine, see its sessions and mark one done @smoke', async ({ pag
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.getByRole('button', { name: 'Go to my calendar' }).click();
 
-  await page.getByRole('link', { name: 'Routines' }).click();
+  await goTo(page, 'Routines');
   await expect(page.getByRole('heading', { level: 1, name: 'Routines' })).toBeVisible();
   await page.getByRole('button', { name: 'New routine' }).first().click();
 

@@ -1,4 +1,5 @@
 import { Alert, Button, Container, Group, Loader, Stack, Tabs, Text, TextInput, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +34,7 @@ export function AdminPage(): JSX.Element {
     return (
       <Stack>
         {draft.error && (
-          <Alert color="red" role="alert">
+          <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
             {t('instance.saveFailed', { message: draft.error })}
           </Alert>
         )}

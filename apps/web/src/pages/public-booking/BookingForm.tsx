@@ -1,4 +1,5 @@
 import { Alert, Button, Group, Stack, Text, Textarea, TextInput } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { type ChangeEvent, type FormEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api';
@@ -57,7 +58,7 @@ export function BookingForm({ when, busy, error, onBack, onSubmit }: Props): JSX
           onChange={(e: ChangeEvent<HTMLTextAreaElement>): void => setNote(e.currentTarget.value)}
         />
         {error && (
-          <Alert color="red" role="alert">
+          <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
             {taken ? t('publicBooking.taken') : t('publicBooking.failed', { message: error.message })}
           </Alert>
         )}

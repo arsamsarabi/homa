@@ -1,4 +1,5 @@
 import { Alert, Button, Group, Stack, Text, TextInput, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { type ChangeEvent, type JSX, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authClient } from '@/api';
@@ -106,7 +107,7 @@ export function SecuritySection(): JSX.Element {
         </Alert>
       )}
       {error && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('security.failed', { message: error })}
         </Alert>
       )}

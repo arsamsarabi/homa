@@ -1,9 +1,10 @@
-import { Alert, Button, Group, List, Modal, PasswordInput, Stack, Text, Title } from '@mantine/core';
+import { Button, Group, List, PasswordInput, Stack, Text, Title } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { type ChangeEvent, type FormEvent, type JSX, useEffect, useState } from 'react';
+import { type ChangeEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authClient } from '@/api';
+import { ConfirmDialog } from '@/components';
 import { useInstance } from '@/hooks/instance';
 import { useSignOut } from '@/hooks/session/useSignOut';
 import { notifySuccess } from '@/lib/notify';
@@ -40,8 +41,7 @@ export function DeleteAccountSection(): JSX.Element | null {
     setError(undefined);
   };
 
-  async function submit(e: FormEvent): Promise<void> {
-    e.preventDefault();
+  async function submit(): Promise<void> {
     setBusy(true);
     setError(undefined);
     const res = await authClient.deleteUser(hasPassword ? { password } : {});
@@ -70,58 +70,51 @@ export function DeleteAccountSection(): JSX.Element | null {
           {t('deleteAccount.open')}
         </Button>
       </Group>
-      <Modal opened={open} onClose={close} title={t('deleteAccount.confirmTitle')}>
-        <form onSubmit={(e: FormEvent): void => void submit(e)}>
-          <Stack>
-            <Text size="sm">{t('deleteAccount.whatGoes')}</Text>
-            <List size="sm" spacing={4}>
-              <List.Item>{t('deleteAccount.goesData')}</List.Item>
-              <List.Item>{t('deleteAccount.goesShares')}</List.Item>
-              <List.Item>{t('deleteAccount.goesBookings')}</List.Item>
-              <List.Item>{t('deleteAccount.goesPolls')}</List.Item>
-            </List>
-            <Text size="sm" fw={600}>
-              {t('deleteAccount.noUndo')}
-            </Text>
-            {hasPassword && (
-              <PasswordInput
-                label={t('deleteAccount.password')}
-                value={password}
-                onChange={(e: ChangeEvent<HTMLInputElement>): void => setPassword(e.currentTarget.value)}
-                autoComplete="current-password"
-                required
-                data-autofocus
-              />
-            )}
-            {hasPassword === false && <Text size="sm">{t('deleteAccount.recentSignIn')}</Text>}
-            {error && (
-              <Alert color="red" role="alert">
-                <Stack gap="xs" align="flex-start">
-                  <Text size="sm">{stale ? t('deleteAccount.signInAgain') : error}</Text>
-                  {stale && (
-                    <Button size="xs" variant="light" onClick={(): void => void signOut()}>
-                      {t('security.signInAgain')}
-                    </Button>
-                  )}
-                </Stack>
-              </Alert>
-            )}
-            <Group justify="flex-end">
-              <Button variant="default" onClick={close}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                type="submit"
-                color="red"
-                loading={busy}
-                disabled={hasPassword === undefined || (hasPassword && password === '')}
-              >
-                {t('deleteAccount.confirm')}
-              </Button>
-            </Group>
-          </Stack>
-        </form>
-      </Modal>
+      <ConfirmDialog
+        opened={open}
+        onClose={close}
+        title={t('deleteAccount.confirmTitle')}
+        confirmLabel={t('deleteAccount.confirm')}
+        onConfirm={(): void => void submit()}
+        danger
+        busy={busy}
+        confirmDisabled={hasPassword === undefined || (hasPassword && password === '')}
+        autofocusConfirm={false}
+        error={
+          error && (
+            <Stack gap="xs" align="flex-start">
+              <Text size="sm">{stale ? t('deleteAccount.signInAgain') : error}</Text>
+              {stale && (
+                <Button size="xs" variant="light" onClick={(): void => void signOut()}>
+                  {t('security.signInAgain')}
+                </Button>
+              )}
+            </Stack>
+          )
+        }
+      >
+        <Text size="sm">{t('deleteAccount.whatGoes')}</Text>
+        <List size="sm" spacing={4}>
+          <List.Item>{t('deleteAccount.goesData')}</List.Item>
+          <List.Item>{t('deleteAccount.goesShares')}</List.Item>
+          <List.Item>{t('deleteAccount.goesBookings')}</List.Item>
+          <List.Item>{t('deleteAccount.goesPolls')}</List.Item>
+        </List>
+        <Text size="sm" fw={600}>
+          {t('deleteAccount.noUndo')}
+        </Text>
+        {hasPassword && (
+          <PasswordInput
+            label={t('deleteAccount.password')}
+            value={password}
+            onChange={(e: ChangeEvent<HTMLInputElement>): void => setPassword(e.currentTarget.value)}
+            autoComplete="current-password"
+            required
+            data-autofocus
+          />
+        )}
+        {hasPassword === false && <Text size="sm">{t('deleteAccount.recentSignIn')}</Text>}
+      </ConfirmDialog>
     </Stack>
   );
 }

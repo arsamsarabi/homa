@@ -14,7 +14,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot.
 
 ## 1. Finding Polls
 
-- [ ] As Ada: the top bar has a **Polls** icon next to Tasks, and it opens `/polls`.
+- [ ] As Ada: the account menu has **Polls** under **Go to**, next to Tasks, and it opens `/polls`.
 - [ ] ⌘K → "Polls" opens the same page.
 - [ ] Breadcrumbs read **Calendar › Polls**.
 - [ ] With nothing to answer, the page opens on **Mine**, and the empty state offers **New poll**.

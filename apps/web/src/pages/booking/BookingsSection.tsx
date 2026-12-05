@@ -1,4 +1,5 @@
 import { Alert, Badge, Button, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '@/components';
@@ -28,7 +29,7 @@ export function BookingsSection(): JSX.Element {
         {t('booking.upcoming')}
       </Title>
       {act.error && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('booking.actionFailed', { message: act.error.message })}
         </Alert>
       )}

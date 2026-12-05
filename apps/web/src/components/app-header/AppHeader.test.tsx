@@ -1,0 +1,28 @@
+import { describe, expect, test } from 'bun:test';
+import { fireEvent, screen } from '@testing-library/react';
+import { renderApp, signedInWith } from '@/testing/renderApp';
+
+const user = signedInWith({ homeTz: null, secondaryCalendar: 'none' });
+
+describe('app header', () => {
+  test('the header has no page icons; the account menu goes to each page', async () => {
+    renderApp('/settings', user);
+    fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
+    for (const [name, href] of [
+      ['Tasks', '/tasks'],
+      ['Routines', '/routines'],
+      ['Polls', '/polls'],
+      ['Booking', '/booking'],
+    ] as const)
+      expect((await screen.findByRole('menuitem', { name })).getAttribute('href')).toBe(href);
+    expect(screen.queryByRole('link', { name: 'Tasks' })).toBeNull();
+  });
+
+  test('theme and language are switches in the menu', async () => {
+    renderApp('/settings', user);
+    fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
+    expect(await screen.findByRole('radiogroup', { name: 'Switch light or dark theme' })).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'Language' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'فارسی' })).toBeTruthy();
+  });
+});

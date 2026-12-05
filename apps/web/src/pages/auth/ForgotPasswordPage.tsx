@@ -1,4 +1,5 @@
 import { Alert, Anchor, Button, Stack, Text, TextInput } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import { type ChangeEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,7 +42,7 @@ export function ForgotPasswordPage(): JSX.Element {
         <Stack>
           <Text size="sm">{t('auth.forgotIntro')}</Text>
           {state === 'failed' && (
-            <Alert color="red" role="alert">
+            <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
               {t('auth.sendFailed')}
             </Alert>
           )}

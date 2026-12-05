@@ -1,4 +1,5 @@
 import { Alert, Button, NativeSelect, Stack, Text } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { type ChangeEvent, type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCalendars } from '@/hooks/calendar';
@@ -64,7 +65,7 @@ export function ConfirmStep(): JSX.Element {
         />
       )}
       {m.confirmError && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('plan.confirmFailed', { message: m.confirmError.message })}
         </Alert>
       )}

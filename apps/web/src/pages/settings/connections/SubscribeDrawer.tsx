@@ -1,7 +1,8 @@
-import { Alert, Button, ColorInput, Drawer, Group, Select, Stack, Text, TextInput } from '@mantine/core';
+import { ColorInput, Select, Stack, Text, TextInput } from '@mantine/core';
+import { IconLink } from '@tabler/icons-react';
 import { type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmCloseModal, QueryErrorAlert } from '@/components';
+import { FormDrawer, FormFooter, QueryErrorAlert } from '@/components';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { type SubscribeVars, useConnectionMutations, useHolidayCalendars } from '@/hooks/connections';
 import { SWATCHES } from '@/pages/settings/calendars/swatches';
@@ -44,86 +45,76 @@ export function SubscribeDrawer({ mode, onClose }: SubscribeDrawerProps): JSX.El
   };
 
   return (
-    <>
-      <Drawer
-        opened={opened}
-        onClose={guard.requestClose}
-        position="right"
-        size="md"
-        padding="lg"
-        title={t(mode === 'holidays' ? 'connections.holidaysTitle' : 'connections.linkTitle')}
-      >
-        <form onSubmit={submit} onInput={guard.markDirty} onChange={guard.markDirty}>
-          <Stack>
-            {mode === 'link' ? (
-              <TextInput
-                name="url"
-                type="url"
-                label={t('connections.url')}
-                description={t('connections.urlHint')}
-                placeholder="https://… .ics"
-                required
-                data-autofocus
-              />
-            ) : holidays.isError ? (
-              <QueryErrorAlert
-                title={t('connections.holidaysFailed')}
-                error={holidays.error}
-                onRetry={() => void holidays.refetch()}
-              />
-            ) : (
-              <Select
-                label={t('connections.holidayCalendar')}
-                placeholder={t('connections.holidayPlaceholder')}
-                data={holidays.data?.map((h) => ({ value: h.id, label: h.names[lang] })) ?? []}
-                value={holidayId}
-                onChange={setHolidayId}
-                disabled={!holidays.data}
-                searchable
-                required
-                description={feed ? t('connections.source', { source: feed.source }) : undefined}
-              />
-            )}
+    <FormDrawer
+      opened={opened}
+      onClose={guard.requestClose}
+      guard={guard}
+      title={t(mode === 'holidays' ? 'connections.holidaysTitle' : 'connections.linkTitle')}
+      icon={<IconLink size={20} />}
+    >
+      <form onSubmit={submit} onInput={guard.markDirty} onChange={guard.markDirty}>
+        <Stack>
+          {mode === 'link' ? (
             <TextInput
-              name="name"
-              label={t('connections.name')}
-              description={t('connections.nameHint')}
-              maxLength={100}
+              name="url"
+              type="url"
+              label={t('connections.url')}
+              description={t('connections.urlHint')}
+              placeholder="https://… .ics"
+              required
+              data-autofocus
             />
-            <ColorInput
-              label={t('connections.color')}
-              value={color}
-              onChange={(v: string): void => {
-                guard.markDirty();
-                setColor(v);
-              }}
-              format="hex"
-              swatches={[...SWATCHES]}
-              swatchesPerRow={7}
-              closeOnColorSwatchClick
+          ) : holidays.isError ? (
+            <QueryErrorAlert
+              title={t('connections.holidaysFailed')}
+              error={holidays.error}
+              onRetry={() => void holidays.refetch()}
             />
-            {subscribe.isError && (
-              <Alert color="red" role="alert">
-                {subscribe.error.message}
-              </Alert>
-            )}
-            {subscribe.isPending && (
-              <Text size="sm" role="status">
-                {t('connections.fetching')}
-              </Text>
-            )}
-            <Group justify="flex-end">
-              <Button variant="default" onClick={guard.requestClose}>
-                {t('common.cancel')}
-              </Button>
-              <Button type="submit" loading={subscribe.isPending} disabled={mode === 'holidays' && !feed}>
-                {t('connections.subscribe')}
-              </Button>
-            </Group>
-          </Stack>
-        </form>
-      </Drawer>
-      <ConfirmCloseModal opened={guard.asking} onDiscard={guard.discard} onKeep={guard.keepEditing} />
-    </>
+          ) : (
+            <Select
+              label={t('connections.holidayCalendar')}
+              placeholder={t('connections.holidayPlaceholder')}
+              data={holidays.data?.map((h) => ({ value: h.id, label: h.names[lang] })) ?? []}
+              value={holidayId}
+              onChange={setHolidayId}
+              disabled={!holidays.data}
+              searchable
+              required
+              description={feed ? t('connections.source', { source: feed.source }) : undefined}
+            />
+          )}
+          <TextInput
+            name="name"
+            label={t('connections.name')}
+            description={t('connections.nameHint')}
+            maxLength={100}
+          />
+          <ColorInput
+            label={t('connections.color')}
+            value={color}
+            onChange={(v: string): void => {
+              guard.markDirty();
+              setColor(v);
+            }}
+            format="hex"
+            swatches={[...SWATCHES]}
+            swatchesPerRow={7}
+            closeOnColorSwatchClick
+          />
+          {subscribe.isPending && (
+            <Text size="sm" role="status">
+              {t('connections.fetching')}
+            </Text>
+          )}
+          <FormFooter
+            submitLabel={t('connections.subscribe')}
+            submitting={subscribe.isPending}
+            submitDisabled={mode === 'holidays' && !feed}
+            onCancel={guard.requestClose}
+            error={subscribe.isError && subscribe.error.message}
+          />
+        </Stack>
+      </form>
+    </FormDrawer>
   );
 }

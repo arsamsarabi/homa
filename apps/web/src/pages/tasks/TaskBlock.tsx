@@ -1,4 +1,5 @@
 import { Alert, Button, Group, NativeSelect, Stack, Text, TextInput } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { type ChangeEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCalendars } from '@/hooks/calendar';
@@ -81,7 +82,7 @@ export function TaskBlock({ task }: { task: Task }): JSX.Element {
         {t('tasks.blockHint')}
       </Text>
       {error && (
-        <Alert color="red" role="alert">
+        <Alert color="red" role="alert" icon={<IconAlertTriangle size={18} aria-hidden />}>
           {t('tasks.blockFailed', { message: error })}
         </Alert>
       )}

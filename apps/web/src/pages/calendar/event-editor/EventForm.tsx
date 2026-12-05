@@ -13,7 +13,7 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core';
-import { IconDots, IconTrash } from '@tabler/icons-react';
+import { IconAlertTriangle, IconDots, IconTrash } from '@tabler/icons-react';
 import type { ChangeEvent, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ReminderChips, RepeatPicker } from '@/components';
@@ -96,11 +96,6 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
           classNames={{ input: classes.title }}
           data-autofocus
         />
-        {f.error && (
-          <Alert color="red" role="alert">
-            {f.error}
-          </Alert>
-        )}
         {f.occurrence?.pollId && (
           <Text size="xs" c="dimmed">
             {t('editor.pollLocked')}
@@ -187,7 +182,15 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
           minRows={2}
           maxRows={6}
         />
-        <Group justify="flex-end">
+        {f.error && (
+          <Alert color="red" role="alert" variant="light" icon={<IconAlertTriangle size={16} aria-hidden />}>
+            {f.error}
+          </Alert>
+        )}
+        <Group justify="flex-end" gap="xs">
+          <Button variant="default" size="xs" onClick={f.close}>
+            {t('common.cancel')}
+          </Button>
           <Button type="submit" size="xs" loading={f.busy}>
             {t('editor.save')}
           </Button>

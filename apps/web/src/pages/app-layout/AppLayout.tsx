@@ -44,6 +44,7 @@ export function AppLayout(): JSX.Element {
       <AppShell.Header>
         <AppHeader
           userName={session?.user.name ?? ''}
+          userEmail={session?.user.email}
           isAdmin={session?.user.role === 'admin'}
           dark={dark}
           language={i18n.language as Language}

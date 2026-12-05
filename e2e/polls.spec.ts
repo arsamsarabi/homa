@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { goTo } from './nav';
 
 // Uses its own accounts: Ada asks, Bob answers, Ada sets the time.
 const stamp = Date.now();
@@ -22,7 +23,7 @@ test('ask a group, answer, and set the time @smoke', async ({ page, browser }) =
   await signUp(page, 'Ada Polls', ada);
 
   // Ada asks Bob about two evenings.
-  await page.getByRole('link', { name: 'Polls' }).click();
+  await goTo(page, 'Polls');
   await page.getByRole('button', { name: 'New poll' }).first().click();
   const editor = page.getByRole('dialog', { name: 'New poll' });
   await editor.getByLabel('Title').fill(title);

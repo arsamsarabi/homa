@@ -1,5 +1,5 @@
 import { Alert, Badge, Button, Group, Loader, Stack, Switch, Text, Title } from '@mantine/core';
-import { IconPlus } from '@tabler/icons-react';
+import { IconAlertTriangle, IconPlus } from '@tabler/icons-react';
 import { type ChangeEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '@/components';
@@ -93,7 +93,7 @@ export function ChannelsSection(): JSX.Element {
               />
             </Group>
             {c.failing && c.lastError && (
-              <Alert color="red" p="xs">
+              <Alert color="red" p="xs" icon={<IconAlertTriangle size={16} aria-hidden />}>
                 <Text size="xs">{t('channels.lastError', { message: c.lastError })}</Text>
               </Alert>
             )}

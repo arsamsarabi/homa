@@ -1,7 +1,8 @@
-import { Alert, Button, ColorInput, Drawer, Group, Stack, Text, TextInput } from '@mantine/core';
+import { Button, ColorInput, Stack, Text, TextInput } from '@mantine/core';
+import { IconFolder } from '@tabler/icons-react';
 import { type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmCloseModal } from '@/components';
+import { FormDrawer, FormFooter } from '@/components';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { useProjectMutations } from '@/hooks/tasks';
 import { SWATCHES } from '@/pages/settings/calendars';
@@ -54,11 +55,6 @@ function ProjectForm({
   return (
     <form onSubmit={submit} onInput={onDirty} onChange={onDirty}>
       <Stack>
-        {error && (
-          <Alert color="red" role="alert">
-            {t('tasks.projectFailed', { message: error })}
-          </Alert>
-        )}
         <TextInput
           name="name"
           label={t('tasks.projectName')}
@@ -78,26 +74,24 @@ function ProjectForm({
           swatchesPerRow={7}
           closeOnColorSwatchClick
         />
-        <Group justify={project ? 'space-between' : 'flex-end'}>
-          {project && (
-            <Button variant="light" color="red" onClick={onDelete} loading={remove.isPending}>
-              {t('tasks.projectDelete')}
-            </Button>
-          )}
-          <Group gap="xs">
-            <Button variant="default" onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" loading={create.isPending || update.isPending}>
-              {t('tasks.projectSave')}
-            </Button>
-          </Group>
-        </Group>
         {project && (
           <Text size="xs" c="dimmed">
             {t('tasks.projectDeleteHint')}
           </Text>
         )}
+        <FormFooter
+          submitLabel={t('tasks.projectSave')}
+          submitting={create.isPending || update.isPending}
+          onCancel={onClose}
+          error={error && t('tasks.projectFailed', { message: error })}
+          start={
+            project && (
+              <Button variant="subtle" color="red" onClick={onDelete} loading={remove.isPending}>
+                {t('tasks.projectDelete')}
+              </Button>
+            )
+          }
+        />
       </Stack>
     </form>
   );
@@ -114,26 +108,22 @@ export function ProjectDrawer(): JSX.Element {
     guard.resetDirty();
   }, [draftKey]);
   return (
-    <>
-      <Drawer
-        opened={draft !== undefined}
-        onClose={guard.requestClose}
-        position="right"
-        size="md"
-        padding="lg"
-        title={draft?.kind === 'edit' ? t('tasks.editProject') : t('tasks.projectNew')}
-      >
-        {draft && (
-          <ProjectForm
-            key={draftKey}
-            draft={draft}
-            onClose={guard.requestClose}
-            onSaved={guard.forceClose}
-            onDirty={guard.markDirty}
-          />
-        )}
-      </Drawer>
-      <ConfirmCloseModal opened={guard.asking} onDiscard={guard.discard} onKeep={guard.keepEditing} />
-    </>
+    <FormDrawer
+      opened={draft !== undefined}
+      onClose={guard.requestClose}
+      guard={guard}
+      title={draft?.kind === 'edit' ? t('tasks.editProject') : t('tasks.projectNew')}
+      icon={<IconFolder size={20} />}
+    >
+      {draft && (
+        <ProjectForm
+          key={draftKey}
+          draft={draft}
+          onClose={guard.requestClose}
+          onSaved={guard.forceClose}
+          onDirty={guard.markDirty}
+        />
+      )}
+    </FormDrawer>
   );
 }

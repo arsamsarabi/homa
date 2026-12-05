@@ -4,6 +4,14 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.0.0 (Unraid already follows `latest`).
+
+## [1.0.0] - 2026-12-04
+
+The first stable release. It includes everything in [1.0.0-rc.1](https://github.com/arsamsarabi/homa/releases/tag/v1.0.0-rc.1), plus:
+
+Tasks, Routines, Polls and Booking moved from icons in the top bar into the account menu, under **Go to**. The menu now starts with your name and email, marks the page you're on, and switches the theme and the language with two toggles. Every form opens in the same side panel (full screen on phones), with an icon and title at the top and Cancel and the main action at the bottom; the buttons stay in view while a long form scrolls, and a failed save shows its reason just above them. **Plan your tasks** opens in a wide side panel with a step bar instead of a full-screen window. Confirmations such as removing a calendar or deleting an account share one small dialog, and booking types now ask before discarding unsaved changes. The quick event editor gained **Cancel**. Web only: no API change and no migration.
+
 ## [1.0.0-rc.1] - 2026-12-04
 
 Polls for finding a time together, under **Polls** in the top bar. An organizer proposes times, picks people (some required) and optionally a quorum and a deadline. Everyone puts the times they can make in order and the rest under "Can't make it", starting from their own calendars, and the organizer picks the time: it becomes an event in their calendar and in everyone's who ranked it. The poll fixes the event's time and place; title and description changes reach everyone's copy. **Suggest times** finds times when the required people are free, and tentative holds keep a poll's times busy while it's open. In a poll's editor, a week grid hatches when people are busy, and clicking a free half hour adds a time there. On the ballot you can drag times into order and between the groups, with the mouse or the keyboard (Space, arrows, Space). Holds show in every view: week and day, agenda, and month as dashed "Tentative: …" chips. Migration `0025_polls` adds `polls`, `poll_slots`, `poll_participants`, `poll_answers` and `poll_events`, plus `notifications.poll_id` and `poll_event`; `Occurrence` gains `pollId`, `Notification` gains `pollId` and the `poll` kind, availability counts holds as busy and takes `exceptPollId` to leave one poll's holds out.

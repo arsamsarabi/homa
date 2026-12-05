@@ -7,15 +7,66 @@
 }
 
 .account {
-  padding: 4px 8px;
+  padding-block: 4px;
+  padding-inline: 4px 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-xl);
+  transition: background-color 120ms ease;
 }
 
-.account:hover {
+.account:hover,
+.account[data-expanded] {
   background: var(--mantine-color-default-hover);
+}
+
+.chevron {
+  transition: transform 150ms ease;
+}
+
+.account[data-expanded] .chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account,
+  .chevron {
+    transition: none;
+  }
 }
 
 .home:focus-visible,
 .account:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
   outline-offset: 2px;
+}
+
+.dropdown {
+  padding: 6px;
+}
+
+.who {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+/* The page you're on, marked by the router. */
+.place[data-status="active"] {
+  background: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-light-color);
+}
+
+.kbd {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  padding: 0 5px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.prefs {
+  padding: 6px var(--mantine-spacing-sm);
+}
+
+.language {
+  flex: 1;
 }
