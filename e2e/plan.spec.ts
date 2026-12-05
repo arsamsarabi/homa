@@ -29,7 +29,8 @@ test('plan: two tasks due tomorrow get time blocks from the wizard @smoke', asyn
   }
 
   await expect(page.locator('.mantine-Notification-root')).toHaveCount(0, { timeout: 10_000 });
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Plan your tasks' }).click();
   const dialog = page.getByRole('dialog', { name: 'Plan your tasks' });
   await expect(dialog.getByRole('heading', { name: 'When do you want to plan?' })).toBeVisible();
 

@@ -44,6 +44,7 @@ What Homa does today, on `main`. Everything here is built and released to `main`
 
 ## Instance and self-hosting
 
+- **Version and updates:** the Admin page's footer shows the running version. When a newer release is out, a badge links to its release notes, colored by how risky updating is: blue for a patch, teal for new features, orange for a major release, red when any release in between has a Breaking section. The server checks GitHub at most every 6 hours (`HOMA_UPDATE_CHECK=false` turns it off).
 - **Instance admin:** the first account becomes the admin, protected by a one-time setup code from the server log. The admin sets the instance name, open or invite-only sign-ups, who can invite people, the default language and the defaults for new accounts.
 - **Welcome:** every new account, and the admin at the end of setup, goes through the same short steps: **You** (home time zone, first day of the week, second calendar), **Sharing** (who sees when you're busy, free/busy suggested) and **Calendars** (connect the calendars you already use, or skip). Single sign-on accounts get it too.
 - **People:** invite links (single use, 7 days, optionally for one address and emailed when email is set up) let someone make an account even when sign-ups are closed. Everyone can see who else is on the instance and group people into private circles under Settings → People.

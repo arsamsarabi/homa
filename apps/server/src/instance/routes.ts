@@ -4,10 +4,11 @@ import { createRoute, type OpenAPIHono, type z } from '@hono/zod-openapi';
 import { type Auth, requireAdmin, type UserVars } from '@/auth';
 import type { OidcSettings } from '@/config';
 import type { SyncSettings } from '@/connections';
-import { errorResponses as errors, jsonBody, jsonContent, newApi } from '@/http/openapi';
+import { errorResponses as errors, jsonBody, jsonContent, newApi, version } from '@/http/openapi';
 import type { NotifySettings } from '@/reminders';
 import * as instance from './instance-service';
-import { InstanceSettings, InstanceSettingsPatch, PublicInstance } from './schemas';
+import { InstanceSettings, InstanceSettingsPatch, PublicInstance, UpdateStatus } from './schemas';
+import type { Update } from './update-check';
 
 const tags = ['Instance'];
 const r = {
@@ -41,6 +42,15 @@ const r = {
       403: errors[403],
     },
   }),
+  getUpdateStatus: createRoute({
+    method: 'get',
+    path: '/admin/update',
+    operationId: 'getUpdateStatus',
+    tags,
+    summary: 'The running version, and whether a newer Homa release is out (admin only)',
+    description: 'The server asks GitHub at most every 6 hours. HOMA_UPDATE_CHECK=false turns the check off.',
+    responses: { 200: jsonContent(UpdateStatus, 'Version and update'), 401: errors[401], 403: errors[403] },
+  }),
 };
 
 const out = (s: instance.InstanceSettings): z.infer<typeof InstanceSettings> => InstanceSettings.parse(s);
@@ -53,9 +63,12 @@ export function instanceApi(deps?: {
   notify?: NotifySettings;
   demo?: boolean;
   oidc?: OidcSettings | null;
+  /** Ask GitHub for newer releases; off by default, so tests and the demo never do. */
+  updateCheck?: () => Promise<Update | null>;
 }): OpenAPIHono<UserVars> {
   const app = newApi<UserVars>();
   app.use('/admin/instance', requireAdmin(deps?.auth));
+  app.use('/admin/update', requireAdmin(deps?.auth));
 
   const db = (): Db => {
     // requireAdmin answers 401 without deps; the public route is never called without them.
@@ -82,5 +95,8 @@ export function instanceApi(deps?: {
     .openapi(r.getInstanceSettings, async (c) => c.json(out(await instance.getInstanceSettings(db())), 200))
     .openapi(r.updateInstanceSettings, async (c) =>
       c.json(out(await instance.updateInstanceSettings(db(), c.req.valid('json'))), 200),
+    )
+    .openapi(r.getUpdateStatus, async (c) =>
+      c.json({ current: version, update: deps?.updateCheck ? await deps.updateCheck() : null }, 200),
     );
 }

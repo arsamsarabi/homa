@@ -1274,6 +1274,52 @@
           }
         }
       },
+      "UpdateStatus": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "string",
+            "example": "1.1.0",
+            "description": "The version this server runs"
+          },
+          "update": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "latest": {
+                "type": "string",
+                "example": "1.2.0"
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "patch",
+                  "minor",
+                  "major",
+                  "breaking"
+                ],
+                "description": "How big the jump is; `breaking` when any release in between has a Breaking section"
+              },
+              "url": {
+                "type": "string",
+                "description": "The newest release's notes"
+              }
+            },
+            "required": [
+              "latest",
+              "level",
+              "url"
+            ],
+            "description": "Null when up to date, when the check is off, or when GitHub could not be reached"
+          }
+        },
+        "required": [
+          "current",
+          "update"
+        ]
+      },
       "ImportSummary": {
         "type": "object",
         "properties": {
@@ -7602,6 +7648,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (or a read-only calendar)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/update": {
+      "get": {
+        "operationId": "getUpdateStatus",
+        "tags": [
+          "Instance"
+        ],
+        "summary": "The running version, and whether a newer Homa release is out (admin only)",
+        "description": "The server asks GitHub at most every 6 hours. HOMA_UPDATE_CHECK=false turns the check off.",
+        "responses": {
+          "200": {
+            "description": "Version and update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateStatus"
                 }
               }
             }

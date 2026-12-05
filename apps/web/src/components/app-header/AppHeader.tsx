@@ -1,5 +1,6 @@
 import { Avatar, Group, Image, Menu, SegmentedControl, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import {
+  IconCalendarPlus,
   IconCalendarQuestion,
   IconCalendarUser,
   IconChecklist,
@@ -30,6 +31,8 @@ export type AppHeaderProps = {
   onLanguage: (lng: Language) => void;
   onOpenPalette: () => void;
   onShowShortcuts: () => void;
+  /** Opens the planning wizard. */
+  onPlan: () => void;
   onSignOut: () => void;
   /** The notification bell, beside the account menu. */
   bell?: ReactNode;
@@ -108,6 +111,9 @@ export function AppHeader(props: AppHeaderProps): JSX.Element {
               </Menu.Item>
             ))}
             <Menu.Divider />
+            <Menu.Item leftSection={<IconCalendarPlus size={18} aria-hidden />} onClick={props.onPlan}>
+              {t('plan.title')}
+            </Menu.Item>
             <Menu.Item
               leftSection={<IconSearch size={18} aria-hidden />}
               onClick={props.onOpenPalette}

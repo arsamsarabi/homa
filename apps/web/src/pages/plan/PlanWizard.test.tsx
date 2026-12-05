@@ -100,9 +100,15 @@ const next = (): void => {
   fireEvent.click(within(dialog()).getByRole('button', { name: 'Next' }));
 };
 
-/** Opens the wizard from the Tasks page, picks tomorrow as a custom range and goes to the task list. */
+/** Opens the wizard from the account menu, as a person does. */
+async function openPlan(): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Plan your tasks' }));
+}
+
+/** Opens the wizard, picks tomorrow as a custom range and goes to the task list. */
 async function toTasks(): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name: 'Plan' }));
+  await openPlan();
   await screen.findByRole('heading', { name: 'When do you want to plan?' });
   fireEvent.click(within(dialog()).getByRole('radio', { name: 'Custom dates' }));
   fireEvent.change(within(dialog()).getByLabelText('From'), { target: { value: TOMORROW } });
@@ -129,7 +135,7 @@ describe('plan wizard', () => {
         }),
     });
     renderApp('/tasks', api);
-    fireEvent.click(await screen.findByRole('button', { name: 'Plan' }));
+    await openPlan();
     expect(await screen.findByRole('heading', { name: 'When do you want to plan?' })).toBeTruthy();
     for (const name of ['Today', 'This week', 'This month', 'Custom dates'])
       expect(within(dialog()).getByRole('radio', { name })).toBeTruthy();
@@ -202,7 +208,7 @@ describe('plan wizard', () => {
   test('a changed estimate is planned here and saved on confirm; Remember off sends no hours', async () => {
     const { api, sent } = fakePlan({ confirm: () => json({ blocks: [] }) });
     renderApp('/tasks', api);
-    fireEvent.click(await screen.findByRole('button', { name: 'Plan' }));
+    await openPlan();
     await screen.findByRole('heading', { name: 'When do you want to plan?' });
     fireEvent.click(within(dialog()).getByRole('checkbox', { name: 'Remember these hours' }));
     fireEvent.click(within(dialog()).getByRole('radio', { name: 'Custom dates' }));
@@ -328,7 +334,7 @@ describe('plan wizard', () => {
   test('a custom range must be in order; a failed preview says so', async () => {
     const { api } = fakePlan({ preview: () => json({ error: 'Database is down' }, 500) });
     renderApp('/tasks', api);
-    fireEvent.click(await screen.findByRole('button', { name: 'Plan' }));
+    await openPlan();
     await screen.findByRole('heading', { name: 'When do you want to plan?' });
     fireEvent.click(within(dialog()).getByRole('radio', { name: 'Custom dates' }));
     fireEvent.change(within(dialog()).getByLabelText('From'), { target: { value: TOMORROW } });
@@ -344,7 +350,7 @@ describe('plan wizard', () => {
   test('the calendar toolbar opens the wizard too', async () => {
     const { api } = fakePlan();
     renderApp('/', api);
-    fireEvent.click(await screen.findByRole('button', { name: 'Plan' }));
+    await openPlan();
     expect(await screen.findByRole('heading', { name: 'When do you want to plan?' })).toBeTruthy();
   });
 });

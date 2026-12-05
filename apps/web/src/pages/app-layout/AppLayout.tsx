@@ -52,6 +52,7 @@ export function AppLayout(): JSX.Element {
           onLanguage={setLanguage}
           onOpenPalette={spotlight.open}
           onShowShortcuts={help.open}
+          onPlan={openPlan}
           onSignOut={onSignOut}
           bell={<HeaderBell />}
         />

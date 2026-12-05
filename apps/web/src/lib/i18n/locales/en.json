@@ -334,6 +334,30 @@
       "access": "Sign-ups and invites",
       "users": "People",
       "sso": "Single sign-on"
+    },
+    "update": {
+      "version": "Homa v{{version}}",
+      "upToDate": "Homa is up to date",
+      "updateOut": "Homa v{{latest}} is out. {{hint}}",
+      "releaseNotes": "Open the release notes",
+      "levels": {
+        "patch": {
+          "label": "Patch",
+          "hint": "Bug fixes. Safe to update."
+        },
+        "minor": {
+          "label": "New features",
+          "hint": "New features. Safe to update."
+        },
+        "major": {
+          "label": "Major",
+          "hint": "A major release. Read the release notes before you update."
+        },
+        "breaking": {
+          "label": "Breaking",
+          "hint": "Has breaking changes. Read the release notes first: updating may need manual steps."
+        }
+      }
     }
   },
   "importExport": {
