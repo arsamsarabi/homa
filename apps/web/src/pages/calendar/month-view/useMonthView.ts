@@ -4,8 +4,8 @@ import { useCalendarPageModel } from '@/pages/calendar/model';
 import type { Occurrence } from '@/schemas';
 import { monthCellItems } from '@/services/calendar-layout';
 import { isoDate, type Span, wallSpan } from '@/services/dates';
-import { type Occasion, occasionsOn } from '@/services/jalali';
 import { moveToDay } from '@/services/month-drag';
+import type { Occasion } from '@/services/second-calendar';
 import { instantOf, wallOf } from '@/services/zones';
 
 export const SHOWN_PER_DAY = 3;
@@ -14,7 +14,7 @@ export type MonthViewModel = {
   days: Date[];
   month: number;
   cells: Occurrence[][];
-  /** Persian occasions per day, when the Jalali calendar is on. */
+  /** The second calendar's occasions per day. */
   occasions: Occasion[][];
   /** An occurrence's times as wall times in the viewed zone. */
   span: (o: Occurrence) => Span;
@@ -32,7 +32,7 @@ const cellAt = (x: number, y: number): string | undefined =>
   (document.elementFromPoint(x, y)?.closest('[data-date]') as HTMLElement | null)?.dataset.date;
 
 export function useMonthView(): MonthViewModel {
-  const { range, date, tz, secondary, occurrences, editor, actions, pickDay, isReadOnly } = useCalendarPageModel();
+  const { range, date, tz, second, occurrences, editor, actions, pickDay, isReadOnly } = useCalendarPageModel();
   const d = editor.draft;
   const editing = d?.kind === 'edit' ? `${d.occurrence.eventId}\0${d.occurrence.recurrenceId}` : undefined;
   const preview = d?.kind === 'create' ? d : d?.kind === 'edit' ? d.preview : undefined;
@@ -43,8 +43,8 @@ export function useMonthView(): MonthViewModel {
   }, [occurrences.data, editing]);
   const cells = useMemo((): Occurrence[][] => monthCellItems(range.days, occ ?? [], tz), [range.days, occ, tz]);
   const occasions = useMemo(
-    (): Occasion[][] => range.days.map((day) => (secondary === 'jalali' ? occasionsOn(day) : [])),
-    [range.days, secondary],
+    (): Occasion[][] => range.days.map((day) => second?.occasions(day) ?? []),
+    [range.days, second],
   );
   const [over, setOver] = useState<string>();
   const grab = useRef<{ o: Occurrence; from: string; moved: boolean }>(undefined);

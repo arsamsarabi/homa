@@ -6,6 +6,8 @@ import { users } from '../schema';
 export type SettingsRow = {
   homeTz: string | null;
   secondaryCalendar: string;
+  /** interface | native: how second-calendar dates are written. */
+  secondaryCalendarScript: string;
   weekStart: number | null;
   /** null means Monday–Friday. */
   workWeekDays: number[] | null;
@@ -26,6 +28,7 @@ export type SettingsRow = {
 const columns = {
   homeTz: users.homeTz,
   secondaryCalendar: users.secondaryCalendar,
+  secondaryCalendarScript: users.secondaryCalendarScript,
   weekStart: users.weekStart,
   workWeekDays: users.workWeekDays,
   defaultReminderMinutes: users.defaultReminderMinutes,

@@ -2,15 +2,15 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCalendarPageModel } from '@/pages/calendar/model';
 import { VIEWS, type View } from '@/schemas';
-import { jalaliViewTitle, viewTitle } from '@/services/calendar-layout';
+import { viewTitle } from '@/services/calendar-layout';
 import { step } from '@/services/dates';
 import { newEventSlot } from '@/services/event-form';
 import { instantOf, wallOf } from '@/services/zones';
 
 export type CalendarToolbar = {
   title: string;
-  /** The Jalali months shown, when that calendar is on. */
-  jalaliTitle: string | undefined;
+  /** The second calendar's line under the title, when one is on. */
+  secondTitle: string | undefined;
   view: View;
   views: { value: View; label: string }[];
   today: () => void;
@@ -22,11 +22,11 @@ export type CalendarToolbar = {
 
 export function useCalendarToolbar(): CalendarToolbar {
   const { t } = useTranslation();
-  const { view, date, range, formats, secondary, today, tz, go, editor } = useCalendarPageModel();
+  const { view, date, range, formats, second, today, tz, go, editor } = useCalendarPageModel();
   const views = useMemo(() => VIEWS.map((v) => ({ value: v, label: t(`calendar.views.${v}`) })), [t]);
   return {
     title: viewTitle(view, date, range, formats),
-    jalaliTitle: secondary === 'jalali' ? jalaliViewTitle(view, date, range, formats) : undefined,
+    secondTitle: second?.title(view, date, range),
     view,
     views,
     today: (): void => go({ date: today }),

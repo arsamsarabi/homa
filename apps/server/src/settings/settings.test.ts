@@ -31,6 +31,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
     expect(await res.json()).toEqual({
       homeTz: null,
       secondaryCalendar: 'none',
+      secondaryCalendarScript: 'interface',
       weekStart: null,
       workWeekDays: null,
       defaultReminderMinutes: 10,
@@ -50,6 +51,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
     expect(await res.json()).toEqual({
       homeTz: 'Asia/Tehran',
       secondaryCalendar: 'jalali',
+      secondaryCalendarScript: 'interface',
       weekStart: null,
       workWeekDays: null,
       defaultReminderMinutes: 10,
@@ -63,6 +65,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
     expect(await (await get(a)).json()).toEqual({
       homeTz: 'Asia/Tehran',
       secondaryCalendar: 'jalali',
+      secondaryCalendarScript: 'interface',
       weekStart: null,
       workWeekDays: null,
       defaultReminderMinutes: 10,
@@ -76,6 +79,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
     expect(await (await get(b)).json()).toEqual({
       homeTz: null,
       secondaryCalendar: 'none',
+      secondaryCalendarScript: 'interface',
       weekStart: null,
       workWeekDays: null,
       defaultReminderMinutes: 10,
@@ -91,6 +95,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
     expect(await (await patch(a, { homeTz: null })).json()).toEqual({
       homeTz: null,
       secondaryCalendar: 'jalali',
+      secondaryCalendarScript: 'interface',
       weekStart: null,
       workWeekDays: null,
       defaultReminderMinutes: 10,
@@ -109,6 +114,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
     expect(await res.json()).toEqual({
       homeTz: null,
       secondaryCalendar: 'none',
+      secondaryCalendarScript: 'interface',
       weekStart: null,
       workWeekDays: null,
       defaultReminderMinutes: 10,
@@ -125,6 +131,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
     const a = await signUp('bad@example.com');
     expect((await patch(a, { homeTz: 'Mars/Olympus' })).status).toBe(400);
     expect((await patch(a, { secondaryCalendar: 'mayan' })).status).toBe(400);
+    expect((await patch(a, { secondaryCalendarScript: 'klingon' })).status).toBe(400);
     expect((await patch(a, { weekStart: 7 })).status).toBe(400);
     expect((await patch(a, { workWeekDays: [] })).status).toBe(400);
     expect((await patch(a, { workWeekDays: [1, 1] })).status).toBe(400);
@@ -188,5 +195,14 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
     expect(await (await patch(a, { planningHours: null })).json()).toMatchObject({
       planningHours: { from: 540, to: 1080, days: 62 },
     });
+  });
+
+  test('the new second calendars and the script choice are saved', async () => {
+    const a = await signUp('calendars@example.com');
+    const res = await patch(a, { secondaryCalendar: 'hebrew', secondaryCalendarScript: 'native' });
+    expect(await res.json()).toMatchObject({ secondaryCalendar: 'hebrew', secondaryCalendarScript: 'native' });
+    for (const c of ['dangi', 'indian', 'japanese', 'roc', 'buddhist']) {
+      expect((await patch(a, { secondaryCalendar: c })).status).toBe(200);
+    }
   });
 });

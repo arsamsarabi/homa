@@ -3,18 +3,12 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useCalendars, useOccurrences } from '@/hooks/calendar';
-import { type DateFormats, useCalendarLocale, useDateFormats } from '@/hooks/locale';
+import { type DateFormats, useCalendarLocale, useDateFormats, useSecondCalendar } from '@/hooks/locale';
 import { useSettings } from '@/hooks/settings';
-import {
-  type AccessLevel,
-  type Calendar,
-  DEFAULT_WORK_WEEK_DAYS,
-  type Occurrence,
-  type SecondaryCalendar,
-  type View,
-} from '@/schemas';
+import { type AccessLevel, type Calendar, DEFAULT_WORK_WEEK_DAYS, type Occurrence, type View } from '@/schemas';
 import { isReadOnlyCalendar, isWritableCalendar } from '@/services/calendar-sharing';
 import { type DayRange, rangeFor, today } from '@/services/dates';
+import type { SecondCalendar } from '@/services/second-calendar';
 import { instantOf } from '@/services/zones';
 import { defaultCalendarId, useLastCalendar } from '@/stores';
 import { type CalendarUrlState, useCalendarUrlState } from './useCalendarUrlState';
@@ -28,7 +22,8 @@ export type CalendarPageModel = CalendarUrlState & {
   locale: string;
   weekStart: number;
   formats: DateFormats;
-  secondary: SecondaryCalendar;
+  /** The second calendar beside the Gregorian one, or null for none. */
+  second: SecondCalendar | null;
   /** Today, as a wall date in the viewed zone. */
   today: Date;
   calendars: Calendar[];
@@ -57,7 +52,7 @@ export function useCalendarPage(): CalendarPageModel {
   const { locale, weekStart } = calendarLocale;
   const formats = useDateFormats(calendarLocale);
   const settings = useSettings().data;
-  const secondary = settings?.secondaryCalendar ?? 'none';
+  const second = useSecondCalendar();
   const workWeekDays = settings?.workWeekDays ?? DEFAULT_WORK_WEEK_DAYS;
   const range = useMemo(
     (): DayRange => rangeFor(url.view, url.date, weekStart, workWeekDays),
@@ -98,7 +93,7 @@ export function useCalendarPage(): CalendarPageModel {
     locale,
     weekStart,
     formats,
-    secondary,
+    second,
     today: today(url.tz),
     calendars,
     writableCalendars,

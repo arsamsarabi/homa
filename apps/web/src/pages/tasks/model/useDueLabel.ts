@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { useCalendarLocale, useDateFormats } from '@/hooks/locale';
-import { useHomeZone, useSettings } from '@/hooks/settings';
+import { useCalendarLocale, useDateFormats, useSecondCalendar } from '@/hooks/locale';
+import { useHomeZone } from '@/hooks/settings';
 import type { Task } from '@/schemas';
 import { isoDate } from '@/services/dates';
 import { relativeDay } from '@/services/tasks';
@@ -23,8 +23,8 @@ export function useDueLabel(today: string): DueLabels {
   const { t } = useTranslation();
   const tz = useHomeZone();
   const formats = useDateFormats(useCalendarLocale());
-  const jalali = useSettings().data?.secondaryCalendar === 'jalali';
-  const withJalali = (s: string, d: Date): string => (jalali ? `${s} (${formats.jalaliDayMonth.format(d)})` : s);
+  const secondDay = useSecondCalendar()?.day;
+  const withSecond = (s: string, d: Date): string => (secondDay ? `${s} (${secondDay(d)})` : s);
 
   return {
     due: (task: Pick<Task, 'dueDate' | 'dueTime' | 'tz'>): string => {
@@ -33,7 +33,7 @@ export function useDueLabel(today: string): DueLabels {
         ? wallOf(instantOf(new Date(`${task.dueDate}T${task.dueTime}:00Z`), task.tz), tz)
         : new Date(`${task.dueDate}T00:00:00Z`);
       const rel = relativeDay(isoDate(wall), today);
-      const date = withJalali(
+      const date = withSecond(
         rel ? t(`tasks.rel.${rel}`) : `${formats.weekdayShort.format(wall)} ${formats.shortDayMonth.format(wall)}`,
         wall,
       );
@@ -47,7 +47,7 @@ export function useDueLabel(today: string): DueLabels {
     },
     day: (date: string): string => {
       const d = new Date(`${date}T00:00:00Z`);
-      return withJalali(formats.weekdayLong.format(d), d);
+      return withSecond(formats.weekdayLong.format(d), d);
     },
   };
 }

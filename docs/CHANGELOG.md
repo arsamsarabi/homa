@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+Six more second calendars in **Settings → Second calendar**: Hebrew (with Jewish holidays), Korean (with Seollal and Chuseok), Indian national, and Japanese era, Taiwan (Minguo) and Thai Buddhist years. A new choice, **Second calendar dates in**, writes them in your language or the calendar's own script.
+
 Reloading the page during the welcome carries on from the same step instead of starting over. A development build no longer shows an update badge in the Admin footer.
 
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.2.0 (Unraid already follows `latest`).

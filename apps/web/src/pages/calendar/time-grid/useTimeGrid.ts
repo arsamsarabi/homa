@@ -12,7 +12,7 @@ import { type DayHold, useCalendarPageModel, useDayHolds } from '@/pages/calenda
 import type { Occurrence } from '@/schemas';
 import { allDayRowItems, type Placed, type TimedItem, timedColumnItems } from '@/services/calendar-layout';
 import { addMinutes, type Span, sameDay } from '@/services/dates';
-import { type Occasion, occasionsOn } from '@/services/jalali';
+import type { Occasion } from '@/services/second-calendar';
 import { type DragOutcome, draftGhost, dragGhost, type Ghost, initialScrollTop } from '@/services/time-grid';
 import { wallOf } from '@/services/zones';
 import { type GridDrag, useGridDrag } from './useGridDrag';
@@ -28,7 +28,7 @@ export type TimeGridModel = GridDrag & {
   ghost: Ghost | undefined;
   /** Day index of an all-day draft placeholder, when the editor is for an all-day span. */
   allDayDraft: number | undefined;
-  /** Persian occasions per day, when the Jalali calendar is on. */
+  /** The second calendar's occasions per day. */
   occasions: Occasion[][];
   /** Now, as a wall time in the viewed zone. */
   now: Date;
@@ -38,7 +38,7 @@ export type TimeGridModel = GridDrag & {
 };
 
 export function useTimeGrid(): TimeGridModel {
-  const { range, tz, secondary, occurrences, editor, actions, pickDay, isReadOnly } = useCalendarPageModel();
+  const { range, tz, second, occurrences, editor, actions, pickDay, isReadOnly } = useCalendarPageModel();
   const days = range.days;
   const d = editor.draft;
   const editing = d?.kind === 'edit' ? `${d.occurrence.eventId}\0${d.occurrence.recurrenceId}` : undefined;
@@ -62,10 +62,7 @@ export function useTimeGrid(): TimeGridModel {
     ]);
     return timedColumnItems(days, occ ?? [], tz, extra);
   }, [days, occ, tz, holds, draftDay, draftFrom, draftTo]);
-  const occasions = useMemo(
-    (): Occasion[][] => days.map((day) => (secondary === 'jalali' ? occasionsOn(day) : [])),
-    [days, secondary],
-  );
+  const occasions = useMemo((): Occasion[][] => days.map((day) => second?.occasions(day) ?? []), [days, second]);
 
   const onDone = (o: DragOutcome): void => {
     if (o.kind === 'create') editor.openCreate(o.start, o.end, false);

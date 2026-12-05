@@ -208,7 +208,18 @@
     "secondaryCalendar": "Second calendar",
     "secondary": {
       "none": "None",
-      "jalali": "Jalali (Solar Hijri), with Persian occasions"
+      "jalali": "Jalali (Solar Hijri), with Persian occasions",
+      "hebrew": "Hebrew, with Jewish holidays",
+      "dangi": "Korean (Dangi), with Seollal and Chuseok",
+      "indian": "Indian national (Saka)",
+      "japanese": "Japanese era (year only)",
+      "roc": "Taiwan (Minguo, year only)",
+      "buddhist": "Thai Buddhist (year only)"
+    },
+    "secondaryScript": {
+      "label": "Second calendar dates in",
+      "interface": "My language",
+      "native": "The calendar's own script"
     },
     "shortcutHints": "Show keyboard shortcut hints",
     "shortcutHintsHint": "Key caps beside buttons, like C for New event. Press ? for every shortcut.",
@@ -249,7 +260,34 @@
     "nowruz": "Nowruz",
     "sizdahBedar": "Sizdah Bedar",
     "chaharshanbeSuri": "Chaharshanbe Suri",
-    "yalda": "Yalda Night"
+    "yalda": "Yalda Night",
+    "roshHashanah": "Rosh Hashanah",
+    "yomKippur": "Yom Kippur",
+    "sukkot": "Sukkot",
+    "hanukkah": "Hanukkah",
+    "purim": "Purim",
+    "passover": "Passover",
+    "shavuot": "Shavuot",
+    "seollal": "Seollal",
+    "chuseok": "Chuseok"
+  },
+  "secondCalendar": {
+    "koreanMonth": {
+      "1": "1st month",
+      "2": "2nd month",
+      "3": "3rd month",
+      "4": "4th month",
+      "5": "5th month",
+      "6": "6th month",
+      "7": "7th month",
+      "8": "8th month",
+      "9": "9th month",
+      "10": "10th month",
+      "11": "11th month",
+      "12": "12th month"
+    },
+    "koreanDay": "{{month}} {{day}}",
+    "leapMonth": "{{month}} (leap)"
   },
   "palette": {
     "placeholder": "Search or type a command…",

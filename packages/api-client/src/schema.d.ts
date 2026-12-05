@@ -2104,7 +2104,12 @@ export interface components {
              * @description A second calendar shown beside the Gregorian one
              * @enum {string}
              */
-            secondaryCalendar: "none" | "jalali";
+            secondaryCalendar: "none" | "jalali" | "hebrew" | "dangi" | "indian" | "japanese" | "roc" | "buddhist";
+            /**
+             * @description How second-calendar dates are written: in the interface language, or the calendar's own script
+             * @enum {string}
+             */
+            secondaryCalendarScript: "interface" | "native";
             /**
              * @description First day of the week: 0 = Sunday … 6 = Saturday; null follows the language (Monday, or Saturday in Farsi)
              * @example 1
@@ -2164,7 +2169,12 @@ export interface components {
              * @description A second calendar shown beside the Gregorian one
              * @enum {string}
              */
-            secondaryCalendar?: "none" | "jalali";
+            secondaryCalendar?: "none" | "jalali" | "hebrew" | "dangi" | "indian" | "japanese" | "roc" | "buddhist";
+            /**
+             * @description How second-calendar dates are written: in the interface language, or the calendar's own script
+             * @enum {string}
+             */
+            secondaryCalendarScript?: "interface" | "native";
             /**
              * @description First day of the week: 0 = Sunday … 6 = Saturday; null follows the language (Monday, or Saturday in Farsi)
              * @example 1
@@ -2271,7 +2281,7 @@ export interface components {
              * @description The second calendar new accounts start with
              * @enum {string}
              */
-            defaultSecondaryCalendar: "none" | "jalali";
+            defaultSecondaryCalendar: "none" | "jalali" | "hebrew" | "dangi" | "indian" | "japanese" | "roc" | "buddhist";
         };
         InstanceSettingsPatch: {
             /**
@@ -2303,7 +2313,7 @@ export interface components {
              * @description The second calendar new accounts start with
              * @enum {string}
              */
-            defaultSecondaryCalendar?: "none" | "jalali";
+            defaultSecondaryCalendar?: "none" | "jalali" | "hebrew" | "dangi" | "indian" | "japanese" | "roc" | "buddhist";
         };
         UpdateStatus: {
             /**

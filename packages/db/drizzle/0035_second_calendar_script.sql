@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "secondary_calendar_script" text DEFAULT 'interface' NOT NULL;

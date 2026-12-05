@@ -1,6 +1,6 @@
 # More second calendars
 
-Status: design, 2026-12-05. Follows the "After v1" item in [implementation-plan.md](../product/implementation-plan.md).
+Status: built, 2026-12-05. Follows the "After v1" item in [implementation-plan.md](../product/implementation-plan.md).
 
 Today the second calendar beside the Gregorian one is Jalali (Solar Hijri) or none. This adds six more, and a choice of how their dates are written.
 

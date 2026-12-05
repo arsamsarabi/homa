@@ -10,4 +10,4 @@ export {
   type TimedItem,
   timedColumnItems,
 } from './layout';
-export { jalaliViewTitle, type TitleFormats, viewTitle } from './view-title';
+export { type TitleFormats, viewTitle } from './view-title';

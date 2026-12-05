@@ -29,7 +29,7 @@ export function CalendarToolbar(): JSX.Element {
         </Button>
         <DateNav
           title={bar.title}
-          secondaryTitle={bar.jalaliTitle}
+          secondaryTitle={bar.secondTitle}
           previousLabel={t('calendar.previous')}
           nextLabel={t('calendar.next')}
           onPrevious={bar.previous}
