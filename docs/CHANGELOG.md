@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.5.0 (Unraid already follows `latest`).
+
 ## [1.5.0] - 2026-12-06
 
 Date fields have a calendar button that picks the date in your second calendar, such as Jalali, Hebrew, Indian or Korean, with the Gregorian day under each day (#180).
