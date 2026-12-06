@@ -1,6 +1,7 @@
 import { Checkbox, Group, Radio, Stack, Switch, Text, TextInput, Title } from '@mantine/core';
 import type { ChangeEvent, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSecondPicker } from '@/components';
 import { useSecondDate } from '@/hooks/locale';
 import { PlanningHoursFields } from '@/pages/settings/PlanningFields';
 import type { RangeChoice } from '@/services/plan';
@@ -11,6 +12,7 @@ const CHOICES: readonly RangeChoice[] = ['today', 'week', 'month', 'custom'];
 /** Step 1: the range, the planning hours and whether to re-plan blocked tasks. */
 export function RangeStep(): JSX.Element {
   const { t } = useTranslation();
+  const secondPicker = useSecondPicker();
   const secondDate = useSecondDate();
   const m = usePlan();
   return (
@@ -30,6 +32,7 @@ export function RangeStep(): JSX.Element {
         <Group align="flex-start" grow>
           <TextInput
             type="date"
+            {...secondPicker()}
             label={t('plan.range.from')}
             min={m.today}
             value={m.custom.from}
@@ -41,6 +44,7 @@ export function RangeStep(): JSX.Element {
           />
           <TextInput
             type="date"
+            {...secondPicker()}
             label={t('plan.range.to')}
             min={m.custom.from || m.today}
             value={m.custom.to}

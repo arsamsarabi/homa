@@ -2,6 +2,7 @@ import { Alert, Button, Group, NativeSelect, Stack, Text, TextInput } from '@man
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { type ChangeEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSecondPicker } from '@/components';
 import { useCalendars } from '@/hooks/calendar';
 import { useCalendarLocale, useDateFormats, useSecondDate } from '@/hooks/locale';
 import { useTaskMutations } from '@/hooks/tasks';
@@ -20,6 +21,7 @@ const hhmm = (d: Date): string => d.toISOString().slice(11, 16);
 /** The task's time block: an event on the calendar for working on it. Block, move or remove it. */
 export function TaskBlock({ task }: { task: Task }): JSX.Element {
   const { t } = useTranslation();
+  const secondPicker = useSecondPicker();
   const m = useTasksPageModel();
   const formats = useDateFormats(useCalendarLocale());
   const calendars = useCalendars();
@@ -99,6 +101,7 @@ export function TaskBlock({ task }: { task: Task }): JSX.Element {
           <Group grow align="flex-end">
             <TextInput
               type="date"
+              {...secondPicker()}
               label={t('tasks.blockDate')}
               value={date}
               description={secondDate(date)}

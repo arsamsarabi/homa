@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { i18n } from '@/lib/i18n';
 import { rangeFor } from '@/services/dates';
-import { dangi, secondCalendar, secondDateOf } from './second-calendar';
+import { dangi, monthGrid, secondCalendar, secondDateOf } from './second-calendar';
 
 const day = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
 const en = i18n.getFixedT('en');
@@ -119,5 +119,44 @@ describe('date field hints', () => {
     expect(secondDateOf(secondCalendar('japanese', 'interface', 'en', en), '2026-12-05')).toBeUndefined();
     expect(secondDateOf(secondCalendar('hebrew', 'interface', 'en', en), '')).toBeUndefined();
     expect(secondDateOf(secondCalendar('hebrew', 'interface', 'en', en), '2026-13-45')).toBeUndefined();
+  });
+});
+
+describe('date picker months', () => {
+  const iso = (d: Date | null): string | null => d?.toISOString().slice(0, 10) ?? null;
+
+  test('a Jalali month, from Saturday', () => {
+    const month = secondCalendar('jalali', 'interface', 'fa', fa)?.month;
+    if (!month) throw new Error('no month');
+    const g = monthGrid(month, sat, 6);
+    expect(month.title(sat)).toMatch(/آذر/);
+    expect(month.dayNumber(sat)).toBe('۱۴');
+    expect(iso(g.start)).toBe('2026-11-22');
+    expect(iso(g.next)).toBe('2026-12-22');
+    expect(iso(g.prev)).toBe('2026-10-23');
+    // 1 Azar is a Sunday: one blank for Saturday, then 30 days.
+    expect(g.cells[0]).toBeNull();
+    expect(iso(g.cells[1] ?? null)).toBe('2026-11-22');
+    expect(iso(g.cells[30] ?? null)).toBe('2026-12-21');
+    expect(g.cells.length).toBe(31);
+  });
+
+  test('Adar I and Adar II in a Hebrew leap year', () => {
+    const month = secondCalendar('hebrew', 'interface', 'en', en)?.month;
+    if (!month) throw new Error('no month');
+    const adar1 = monthGrid(month, day('2027-02-15'), 0);
+    expect(month.title(adar1.start)).toBe('Adar I 5787');
+    expect(month.title(adar1.next)).toBe('Adar II 5787');
+    expect(month.dayOf(adar1.next)).toBe(1);
+    expect(adar1.cells.filter(Boolean).length).toBe(30);
+  });
+
+  test('Korean months title in Homa words', () => {
+    const month = secondCalendar('dangi', 'interface', 'en', en)?.month;
+    expect(month?.title(sat)).toBe('10th month 2026');
+  });
+
+  test('year-only calendars have no picker', () => {
+    expect(secondCalendar('japanese', 'interface', 'en', en)?.month).toBeNull();
   });
 });

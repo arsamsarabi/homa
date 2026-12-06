@@ -56,6 +56,7 @@ Pick Japanese era, Taiwan and Thai Buddhist in turn.
 - [ ] Ranges: "Trip 3-7 Kislev 5788" previews 3 to 7 December 2027 as all-day; "Chuseok 8월 14일-16일" previews 14 to 16 September 2027 with Korean on. "Trip 28-31 Kislev" is not read.
 - [ ] On the Tasks page, "Call 25 Kislev" sets that due date.
 - [ ] Date fields: the event editor's start and end, a task's time block date, the plan's custom range and a poll's From and To show the second date under the field, such as "25 Kislev", and it changes as you change the date. With a year-only calendar or none, nothing shows.
+- [ ] Second-calendar picker: with Jalali, Hebrew, Indian or Korean on, a calendar button sits at the start of each of those fields, the task due date, a poll's added time and deadline and a reminder's time. It opens on the field's month ("Azar 1405") with the field's day selected and focused, each day showing the Gregorian day under it. Previous and next month work, arrow keys move between days (left goes forward in Farsi), and picking a day fills the field; a date-time field keeps its time. With a year-only calendar or none, there is no button.
 - [ ] With another second calendar, or none, "Party 25 Kislev" stays in the title.
 
 ## 7. Farsi and dark mode

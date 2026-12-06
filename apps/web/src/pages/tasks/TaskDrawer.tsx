@@ -2,7 +2,7 @@ import { Button, Checkbox, Group, NativeSelect, Stack, TagsInput, Text, Textarea
 import { IconChecklist } from '@tabler/icons-react';
 import { type ChangeEvent, type FormEvent, type JSX, type KeyboardEvent, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormDrawer, FormFooter, ReminderChips, RepeatPicker } from '@/components';
+import { FormDrawer, FormFooter, ReminderChips, RepeatPicker, useSecondPicker } from '@/components';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { useTaskMutations } from '@/hooks/tasks';
 import type { Task } from '@/schemas';
@@ -30,6 +30,7 @@ function TaskForm({
   onDirty: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
+  const secondPicker = useSecondPicker();
   const m = useTasksPageModel();
   const { update, remove, create, complete, reopen } = useTaskMutations();
   const announce = useAnnouncer((s) => s.announce);
@@ -125,6 +126,7 @@ function TaskForm({
             <TextInput
               name="dueDate"
               type="date"
+              {...secondPicker()}
               label={t('tasks.due')}
               value={dueDate}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => {

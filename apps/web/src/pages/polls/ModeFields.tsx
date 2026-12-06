@@ -1,6 +1,7 @@
 import { Chip, Group, NumberInput, Select, Stack, Switch, Text, TextInput } from '@mantine/core';
 import type { ChangeEvent, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSecondPicker } from '@/components';
 import { useCalendarLocale, useSecondDate } from '@/hooks/locale';
 import type { PollMode } from '@/schemas';
 
@@ -38,6 +39,7 @@ export type ModeFieldsProps = {
 /** The days, and for a trip the nights and start days, for a window the daily hours. */
 export function ModeFields({ mode, value, onChange, disabled, errors }: ModeFieldsProps): JSX.Element {
   const { t } = useTranslation();
+  const secondPicker = useSecondPicker();
   const secondDate = useSecondDate();
   const { locale, weekStart } = useCalendarLocale();
   // 2030-01-06 is a Sunday, so day i of the week starting at `weekStart` is bit (weekStart + i) % 7.
@@ -69,6 +71,7 @@ export function ModeFields({ mode, value, onChange, disabled, errors }: ModeFiel
       <Group align="flex-start" wrap="nowrap">
         <TextInput
           type="date"
+          {...secondPicker(disabled)}
           label={t('polls.mode.from')}
           value={value.from}
           description={secondDate(value.from)}
@@ -80,6 +83,7 @@ export function ModeFields({ mode, value, onChange, disabled, errors }: ModeFiel
         />
         <TextInput
           type="date"
+          {...secondPicker(disabled)}
           label={t('polls.mode.to')}
           value={value.to}
           description={secondDate(value.to)}

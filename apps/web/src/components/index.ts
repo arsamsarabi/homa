@@ -17,6 +17,7 @@ export * from './page-tabs';
 export * from './query-error-alert';
 export * from './reminder-chips';
 export * from './repeat-picker';
+export * from './second-calendar-picker';
 export * from './session-title';
 export * from './settings-fields';
 export * from './shortcut-hint';

@@ -16,7 +16,7 @@ import { IconCalendarQuestion, IconClock, IconX } from '@tabler/icons-react';
 import type { TFunction } from 'i18next';
 import { type ChangeEvent, type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AmountPicker, FormDrawer, FormFooter } from '@/components';
+import { AmountPicker, FormDrawer, FormFooter, useSecondPicker } from '@/components';
 import { useCalendars } from '@/hooks/calendar';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { type PollFields, usePollMutations } from '@/hooks/polls';
@@ -87,6 +87,7 @@ function modeProblems(t: TFunction, mode: PollMode, v: ModeValue, length: number
 /** Create or change a poll: what it is, who's in it, the times to choose from, and the deadline. */
 export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps): JSX.Element {
   const { t, i18n } = useTranslation();
+  const secondPicker = useSecondPicker();
   const tz = useHomeZone();
   const calendars = useCalendars();
   const { create, update, open } = usePollMutations();
@@ -402,6 +403,7 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
               <Group align="flex-end" wrap="nowrap">
                 <TextInput
                   type="datetime-local"
+                  {...secondPicker()}
                   label={t('polls.addTime')}
                   description={t('reminders.zone', { tz: zone })}
                   value={adding}
@@ -426,6 +428,7 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
           <TextInput
             name="deadline"
             type="datetime-local"
+            {...secondPicker()}
             label={t('polls.fields.deadline')}
             description={t('polls.deadlineHint')}
             defaultValue={poll?.deadline ? isoLocal(wallOf(new Date(poll.deadline), zone)) : ''}
