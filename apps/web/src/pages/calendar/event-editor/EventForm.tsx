@@ -17,6 +17,7 @@ import { IconAlertTriangle, IconDots, IconTrash } from '@tabler/icons-react';
 import type { ChangeEvent, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ReminderChips, RepeatPicker } from '@/components';
+import { useSecondDate } from '@/hooks/locale';
 import { useAddedBy } from '@/pages/calendar/model';
 import type { Draft } from '@/services/event-form';
 import classes from './EventEditor.module.css';
@@ -32,6 +33,7 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
   const f = useEventForm(draft);
   const input = f.allDay ? 'date' : 'datetime-local';
   const addedBy = useAddedBy(f.occurrence);
+  const secondDate = useSecondDate();
   // A poll decided the time and place; inputs stay in the form (read-only) so they're sent unchanged.
   const locked = Boolean(f.occurrence?.pollId);
   if (f.freeBusy && f.occurrence) return <FreeBusyDetails occurrence={f.occurrence} onClose={f.close} />;
@@ -108,6 +110,7 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
             type={input}
             label={t('editor.start')}
             value={f.times.start}
+            description={secondDate(f.times.start)}
             onChange={(e: ChangeEvent<HTMLInputElement>): void => f.setStart(e.currentTarget.value)}
             size="xs"
             readOnly={locked}
@@ -119,6 +122,7 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
             type={input}
             label={t('editor.end')}
             value={f.times.end}
+            description={secondDate(f.times.end)}
             onChange={(e: ChangeEvent<HTMLInputElement>): void => f.setEnd(e.currentTarget.value)}
             size="xs"
             readOnly={locked}

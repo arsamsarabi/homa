@@ -167,3 +167,13 @@ export function secondCalendar(
     occasions,
   };
 }
+
+/**
+ * A date field's value ("2026-12-05", or with a time) in the second calendar: "25 Kislev".
+ * Undefined with no second calendar, a year-only one, or no whole date yet.
+ */
+export function secondDateOf(second: SecondCalendar | null, value: string): string | undefined {
+  if (!second?.day || !/^\d{4}-\d{2}-\d{2}/.test(value)) return undefined;
+  const d = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? undefined : second.day(d);
+}

@@ -90,6 +90,26 @@ const sameMonth =
 const FA_ORDINALS = ['یکم', 'دوم', 'سوم', 'چهارم', 'پنجم', 'ششم', 'هفتم', 'هشتم', 'نهم', 'دهم', 'یازدهم', 'دوازدهم'];
 
 type CalendarRule = ReturnType<typeof rule>;
+
+/** "to" between two days: "-", "to", "until", "till", "تا", "~". */
+const TO = '\\s*(?:-|~|to|until|till|تا)\\s*';
+
+/**
+ * A range within one month, "3-7 Kislev": the last day is found, and the first is counted back
+ * from it, so the range never runs across a month the person didn't say.
+ */
+function setRange(
+  f: Facts,
+  from: string | undefined,
+  to: string | undefined,
+  last: (day: number) => Date | undefined,
+): boolean {
+  const a = Number(from);
+  const b = Number(to);
+  if (!(a >= 1) || a >= b) return false;
+  const end = last(b);
+  return setDate(f, end && new Date(end.getTime() - (b - a) * DAY), end);
+}
 const cache = new Map<QuickAddCalendar, CalendarRule[]>();
 
 /** The quick-add rules for dates in `cal`, run before the other rules. */
@@ -108,7 +128,23 @@ export function calendarRules(cal: string | undefined): readonly CalendarRule[] 
         find(k, c, (m) => m === `${month}${leap ? 'bis' : ''}`, day),
       );
     const fa = [...FA_ORDINALS].sort((a, b) => b.length - a.length).join('|');
+    const monthOf =
+      (month: number, leap: boolean) =>
+      (m: string): boolean =>
+        m === `${month}${leap ? 'bis' : ''}`;
+    const kRange = (f: Facts, c: RuleContext, month: number, leap: boolean, from?: string, to?: string): boolean =>
+      month >= 1 && month <= 12 && setRange(f, from, to, (d) => find(k, c, monthOf(month, leap), d));
     rules = [
+      // Ranges: "8월 14일-16일", "8월 14-16일", "8th month 14-16", "۱۴ تا ۱۶ ماه هشتم"
+      rule(`(윤\\s*)?(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일?${TO}(\\d{1,2})\\s*일`, (m, f, c) =>
+        kRange(f, c, Number(m[2]), m[1] !== undefined, m[3], m[4]),
+      ),
+      rule(`(\\d{1,2})(?:st|nd|rd|th)\\s+month(\\s*\\(leap\\))?\\s+(\\d{1,2})${TO}(\\d{1,2})`, (m, f, c) =>
+        kRange(f, c, Number(m[1]), m[2] !== undefined, m[3], m[4]),
+      ),
+      rule(`(?:از\\s+)?(\\d{1,2})${TO}(\\d{1,2})\\s+ماه\\s+(${fa})(\\s*\\(کبیسه\\))?`, (m, f, c) =>
+        kRange(f, c, FA_ORDINALS.indexOf(m[3] ?? '') + 1, m[4] !== undefined, m[1], m[2]),
+      ),
       // "8월 15일", "윤4월 3일"
       rule('(윤\\s*)?(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일', (m, f, c) =>
         korean(f, c, Number(m[2]), Number(m[3]), m[1] !== undefined),
@@ -132,7 +168,18 @@ export function calendarRules(cal: string | undefined): readonly CalendarRule[] 
       const said = names.get(name);
       return said !== undefined && setDate(f, find(k, c, sameMonth(said), Number(day), year));
     };
+    const span = (f: Facts, c: RuleContext, name: string, from?: string, to?: string, year?: string): boolean => {
+      const said = names.get(name);
+      return said !== undefined && setRange(f, from, to, (d) => find(k, c, sameMonth(said), d, year));
+    };
     rules = [
+      // Ranges: "3-7 Kislev", "from 3 to 7 Kislev 5788", "۳ تا ۷ کسلو", "Agrahayana 3-7"
+      rule(`(?:from\\s+|از\\s+)?(\\d{1,2})${TO}(\\d{1,2})\\s*(${alt})(?:,?\\s+(\\d{4}))?`, (m, f, c) =>
+        span(f, c, m[3] ?? '', m[1], m[2], m[4]),
+      ),
+      rule(`(?:from\\s+)?(${alt})\\s+(\\d{1,2})${TO}(\\d{1,2})(?:,?\\s+(\\d{4}))?`, (m, f, c) =>
+        span(f, c, m[1] ?? '', m[2], m[3], m[4]),
+      ),
       // "25 Kislev", "25 Kislev 5787", "۲۵ کسلو", "25 בכסלו", "14 अग्रहायण"
       rule(`(\\d{1,2})\\s*(${alt})(?:,?\\s+(\\d{4}))?`, (m, f, c) => date(f, c, m[2] ?? '', m[1] ?? '', m[3])),
       // "Kislev 25", "Agrahayana 14, 1948"

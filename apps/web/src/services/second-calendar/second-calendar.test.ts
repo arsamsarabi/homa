@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { i18n } from '@/lib/i18n';
 import { rangeFor } from '@/services/dates';
-import { dangi, secondCalendar } from './second-calendar';
+import { dangi, secondCalendar, secondDateOf } from './second-calendar';
 
 const day = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
 const en = i18n.getFixedT('en');
@@ -104,5 +104,20 @@ describe('occasions', () => {
 
   test('year-only calendars mark nothing', () => {
     expect(on('japanese', '2026-01-01')).toEqual([]);
+  });
+});
+
+describe('date field hints', () => {
+  test('a date or date-time value in the second calendar', () => {
+    const hebrew = secondCalendar('hebrew', 'interface', 'en', en);
+    expect(secondDateOf(hebrew, '2026-12-05')).toBe('25 Kislev');
+    expect(secondDateOf(hebrew, '2026-12-05T15:30')).toBe('25 Kislev');
+  });
+
+  test('nothing for no calendar, a year-only one, or an unfinished date', () => {
+    expect(secondDateOf(null, '2026-12-05')).toBeUndefined();
+    expect(secondDateOf(secondCalendar('japanese', 'interface', 'en', en), '2026-12-05')).toBeUndefined();
+    expect(secondDateOf(secondCalendar('hebrew', 'interface', 'en', en), '')).toBeUndefined();
+    expect(secondDateOf(secondCalendar('hebrew', 'interface', 'en', en), '2026-13-45')).toBeUndefined();
   });
 });

@@ -29,6 +29,26 @@ describe('quick add in the second calendar', () => {
     expect(q.defaulted).toBe(false);
   });
 
+  test.each([
+    ['hebrew', 'Trip 3-7 Kislev 5788', 'Trip', day('2027-12-03'), day('2027-12-08')],
+    ['hebrew', 'Trip Kislev 26 - 29', 'Trip', day('2026-12-06'), day('2026-12-10')],
+    ['hebrew', 'سفر از ۲۶ تا ۲۹ کسلو', 'سفر', day('2026-12-06'), day('2026-12-10')],
+    ['indian', 'Trip 15-17 Agrahayana', 'Trip', day('2026-12-06'), day('2026-12-09')],
+    ['dangi', 'Chuseok 8월 14일-16일', 'Chuseok', day('2027-09-14'), day('2027-09-17')],
+    ['dangi', 'Chuseok 8th month 14-16', 'Chuseok', day('2027-09-14'), day('2027-09-17')],
+    ['dangi', 'چوسوک ۱۴ تا ۱۶ ماه هشتم', 'چوسوک', day('2027-09-14'), day('2027-09-17')],
+  ])('range, %s: %s', (cal, text, title, start, end) => {
+    const q = parse(text, cal);
+    expect(q.title).toBe(title);
+    expect(q.allDay).toBe(true);
+    expect(q.start.toISOString()).toBe(start);
+    expect(q.end.toISOString()).toBe(end);
+  });
+
+  test('a range that runs past the end of the month is not read', () => {
+    expect(parse('Trip 28-31 Kislev', 'hebrew').defaulted).toBe(true);
+  });
+
   test('another calendar or none leaves the month names in the title', () => {
     for (const cal of [undefined, 'japanese', 'indian']) {
       const q = parse('Party 25 Kislev', cal);

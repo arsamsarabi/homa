@@ -56,11 +56,11 @@ Like Nowruz and Yalda for Jalali, the day-and-month calendars mark their main da
 - i18n: calendar names, the script setting, occasion names and the Korean wording, in English and Farsi.
 
 **Quick add** (added after the first build)
-- Quick add and the task quick add read dates in the chosen Hebrew, Indian national or Korean calendar, as the app writes them in English, Farsi or the own script: "25 Kislev", "25 Kislev 5788", "۲۵ کسلو", "25 בכסלו", "Agrahayana 14", "14 अग्रहायण", "8th month 15", "۱۵ ماه هشتم", "8월 15일". Only the chosen calendar is read, so its month names never eat words in other people's titles. A date with no year is the next one on or after today. Hebrew and Indian dates take a year; Korean dates don't. "Adar" in a leap year means Adar II. The rules live in `@homa/core/quick-add` (`second-calendar.ts`), and find the Gregorian day by walking forward with Intl, so there is still no calendar arithmetic. Ranges ("3-7 Kislev") are not read.
+- Quick add and the task quick add read dates in the chosen Hebrew, Indian national or Korean calendar, as the app writes them in English, Farsi or the own script: "25 Kislev", "25 Kislev 5788", "۲۵ کسلو", "25 בכסלו", "Agrahayana 14", "14 अग्रहायण", "8th month 15", "۱۵ ماه هشتم", "8월 15일". Only the chosen calendar is read, so its month names never eat words in other people's titles. A date with no year is the next one on or after today. Hebrew and Indian dates take a year; Korean dates don't. "Adar" in a leap year means Adar II. The rules live in `@homa/core/quick-add` (`second-calendar.ts`), and find the Gregorian day by walking forward with Intl, so there is still no calendar arithmetic. Ranges within one month are read too: "3-7 Kislev", "Agrahayana 3-7", "۳ تا ۷ کسلو", "8월 14일-16일", "8th month 14-16", "۱۴ تا ۱۶ ماه هشتم". The last day is found and the first counted back from it, so a range never runs into a month that wasn't said; "28-31 Kislev" in a 30-day Kislev is not read.
 - Year-only calendars need nothing: their months and days are the Gregorian ones.
 
-**Left out**
-- A second calendar in the date picker.
+**Date fields**
+- The date fields of the event editor, task time blocks, the plan's custom range and a poll's date window show the date in the second calendar under the field ("25 Kislev"), updating as the date changes. The browser's own date picker stays Gregorian. Year-only calendars show nothing, and fields that already have a description (reminder and poll times) are left as they are. The task drawer's due field already showed it through the due label.
 
 ## Tests
 
