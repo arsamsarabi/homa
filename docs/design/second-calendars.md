@@ -61,6 +61,7 @@ Like Nowruz and Yalda for Jalali, the day-and-month calendars mark their main da
 
 **Date fields**
 - The date fields of the event editor, task time blocks, the plan's custom range and a poll's date window show the date in the second calendar under the field ("25 Kislev"), updating as the date changes. The browser's own date picker stays Gregorian. Year-only calendars show nothing, and fields that already have a description (reminder and poll times) are left as they are. The task drawer's due field already showed it through the due label.
+- A calendar button inside each of these fields, and in the task due date, a poll's added times and deadline and a reminder's time, opens a month of the second calendar (#180). Each day shows its second-calendar number with the Gregorian day under it; picking one writes the Gregorian date into the field and keeps any time. The browser's own picker stays for typing and phones. Months come from Intl like everything else: a month starts on the day numbered 1 and ends before the next one. Arrow keys move between days (mirrored in Farsi), and the picker opens on the field's day. Year-only calendars have no button.
 
 ## Tests
 

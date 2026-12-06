@@ -2,7 +2,7 @@ import { Stack, TextInput } from '@mantine/core';
 import { IconBell } from '@tabler/icons-react';
 import { type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormDrawer, FormFooter, RepeatPicker } from '@/components';
+import { FormDrawer, FormFooter, RepeatPicker, useSecondPicker } from '@/components';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { useReminderMutations } from '@/hooks/reminders';
 import type { Reminder } from '@/schemas';
@@ -19,6 +19,7 @@ export type ReminderDrawerProps = { draft: ReminderDraft | undefined; tz: string
 /** Create or change a standalone reminder: a title, a time in the home zone, and how it repeats. */
 export function ReminderDrawer({ draft, tz, onClose }: ReminderDrawerProps): JSX.Element {
   const { t } = useTranslation();
+  const secondPicker = useSecondPicker();
   const { create, update } = useReminderMutations();
   const announce = useAnnouncer((s) => s.announce);
   const [error, setError] = useState<string>();
@@ -83,6 +84,7 @@ export function ReminderDrawer({ draft, tz, onClose }: ReminderDrawerProps): JSX
             <TextInput
               name="at"
               type="datetime-local"
+              {...secondPicker()}
               label={t('reminders.when')}
               description={t('reminders.zone', { tz: zone })}
               defaultValue={isoLocal(wallOf(at, zone))}

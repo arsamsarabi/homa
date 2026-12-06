@@ -16,7 +16,7 @@ import {
 import { IconAlertTriangle, IconDots, IconTrash } from '@tabler/icons-react';
 import type { ChangeEvent, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ReminderChips, RepeatPicker } from '@/components';
+import { ReminderChips, RepeatPicker, useSecondPicker } from '@/components';
 import { useSecondDate } from '@/hooks/locale';
 import { useAddedBy } from '@/pages/calendar/model';
 import type { Draft } from '@/services/event-form';
@@ -30,6 +30,7 @@ import { useEventForm } from './useEventForm';
 /** Header (calendar, type, more, close), an inline title, then times, repeat, location and notes. */
 export function EventForm({ draft }: { draft: Draft }): JSX.Element {
   const { t } = useTranslation();
+  const secondPicker = useSecondPicker();
   const f = useEventForm(draft);
   const input = f.allDay ? 'date' : 'datetime-local';
   const addedBy = useAddedBy(f.occurrence);
@@ -108,6 +109,7 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
             key={`s${f.allDay}`}
             name="start"
             type={input}
+            {...secondPicker(locked)}
             label={t('editor.start')}
             value={f.times.start}
             description={secondDate(f.times.start)}
@@ -120,6 +122,7 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
             key={`e${f.allDay}`}
             name="end"
             type={input}
+            {...secondPicker(locked)}
             label={t('editor.end')}
             value={f.times.end}
             description={secondDate(f.times.end)}

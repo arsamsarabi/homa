@@ -287,7 +287,10 @@
       "12": "12th month"
     },
     "koreanDay": "{{month}} {{day}}",
-    "leapMonth": "{{month}} (leap)"
+    "leapMonth": "{{month}} (leap)",
+    "pick": "Pick the date in your second calendar",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month"
   },
   "palette": {
     "placeholder": "Search or type a command…",

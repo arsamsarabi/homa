@@ -40,6 +40,17 @@ export type SecondCalendar = {
   title: (view: View, date: Date, range: DayRange) => string;
   /** The occasions this calendar marks on a day. */
   occasions: (d: Date) => Occasion[];
+  /** For the date picker: a day's month title and day number; null for year-only calendars. */
+  month: MonthWriter | null;
+};
+
+export type MonthWriter = {
+  /** "Azar 1405", "Kislev 5787": the month a day falls in. */
+  title: (d: Date) => string;
+  /** The day's number in this calendar, in the script's digits: "۱۵". */
+  dayNumber: (d: Date) => string;
+  /** The day's number as a number, to find where months start. */
+  dayOf: (d: Date) => number;
 };
 
 const fmt = (locale: string, o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
@@ -123,6 +134,10 @@ export function secondCalendar(
   const base = script === 'native' ? c.native : language === 'fa' ? 'fa-IR' : 'en-GB';
   const locale = `${base}-u-ca-${c.intl}`;
   const occasions = OCCASIONS[calendar] ?? ((): Occasion[] => []);
+  const dayParts = fmt(locale, { day: 'numeric' });
+  const dayNumber = (d: Date): string => part(dayParts, d, 'day');
+  const enDay = fmt(`en-u-ca-${c.intl}-nu-latn`, { day: 'numeric' });
+  const dayOf = (d: Date): number => Number(part(enDay, d, 'day'));
 
   if (c.yearOnly) {
     const year = fmt(locale, { year: 'numeric' });
@@ -131,12 +146,14 @@ export function secondCalendar(
       day: null,
       title: (view: View, date: Date, range: DayRange): string => year.formatRange(...span(view, date, range)),
       occasions,
+      month: null,
     };
   }
 
   // Intl writes Korean months as "Mo10" in English and Farsi, so Homa words them itself.
   if (calendar === 'dangi' && script === 'interface') {
-    const num = new Intl.NumberFormat(language === 'fa' ? 'fa-IR' : 'en-GB');
+    const num = new Intl.NumberFormat(language === 'fa' ? 'fa-IR' : 'en-GB', { useGrouping: false });
+    const dangiYear = fmt('en-u-ca-dangi', { year: 'numeric' });
     const month = (d: Date): string => {
       const k = dangi(d);
       const name = t(`secondCalendar.koreanMonth.${k.month}`);
@@ -153,6 +170,13 @@ export function secondCalendar(
         return a === b ? a : `${a} – ${b}`;
       },
       occasions,
+      month: {
+        // The Gregorian year the Korean year starts in: Intl gives it as relatedYear.
+        title: (d: Date): string =>
+          `${month(d)} ${num.format(Number(part(dangiYear, d, 'relatedYear' as Intl.DateTimeFormatPartTypes)))}`,
+        dayNumber,
+        dayOf,
+      },
     };
   }
 
@@ -165,6 +189,7 @@ export function secondCalendar(
     title: (view: View, date: Date, range: DayRange): string =>
       view === 'day' ? fullDate.format(date) : monthYear.formatRange(...span(view, date, range)),
     occasions,
+    month: { title: (d: Date): string => monthYear.format(d), dayNumber, dayOf },
   };
 }
 
@@ -176,4 +201,26 @@ export function secondDateOf(second: SecondCalendar | null, value: string): stri
   if (!second?.day || !/^\d{4}-\d{2}-\d{2}/.test(value)) return undefined;
   const d = new Date(`${value.slice(0, 10)}T00:00:00Z`);
   return Number.isNaN(d.getTime()) ? undefined : second.day(d);
+}
+
+export type MonthGrid = {
+  /** The month's first day, and the first days of the months before and after it. */
+  start: Date;
+  prev: Date;
+  next: Date;
+  /** The month's days in weeks from `weekStart`, with null before the first day. */
+  cells: (Date | null)[];
+};
+
+/** The second-calendar month a day falls in, laid out for a picker. Days are UTC midnights. */
+export function monthGrid(month: MonthWriter, day: Date, weekStart: number): MonthGrid {
+  const startOf = (d: Date): Date => addDays(d, 1 - month.dayOf(d));
+  const start = startOf(day);
+  // Months run 29 to 31 days in these calendars: step from day 28 to the next first.
+  let next = addDays(start, 28);
+  while (month.dayOf(next) !== 1) next = addDays(next, 1);
+  const lead = (start.getUTCDay() - weekStart + 7) % 7;
+  const cells: (Date | null)[] = Array.from({ length: lead }, () => null);
+  for (let d = start; d < next; d = addDays(d, 1)) cells.push(d);
+  return { start, prev: startOf(addDays(start, -1)), next, cells };
 }

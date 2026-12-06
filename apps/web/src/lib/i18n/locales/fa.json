@@ -287,7 +287,10 @@
       "12": "ماه دوازدهم"
     },
     "koreanDay": "{{day}} {{month}}",
-    "leapMonth": "{{month}} (کبیسه)"
+    "leapMonth": "{{month}} (کبیسه)",
+    "pick": "انتخاب تاریخ در تقویم دوم",
+    "prevMonth": "ماه قبل",
+    "nextMonth": "ماه بعد"
   },
   "palette": {
     "placeholder": "جستجو کنید یا فرمانی بنویسید…",
