@@ -53,7 +53,9 @@ Pick Japanese era, Taiwan and Thai Buddhist in turn.
 - [ ] With Hebrew on, "Party 25 Kislev" in quick add previews the next 25 Kislev; "Party 25 Kislev 5788" previews Saturday 25 December 2027. "۲۵ کسلو" and "25 בכסלו" work too.
 - [ ] With Indian national on, "Visit Agrahayana 14" and "Visit 14 अग्रहायण" preview the next 14 Agrahayana.
 - [ ] With Korean on, "Chuseok 8월 15일", "Chuseok 8th month 15" and "چوسوک ۱۵ ماه هشتم" preview the next Chuseok (15 September 2027 if this year's has passed).
+- [ ] Ranges: "Trip 3-7 Kislev 5788" previews 3 to 7 December 2027 as all-day; "Chuseok 8월 14일-16일" previews 14 to 16 September 2027 with Korean on. "Trip 28-31 Kislev" is not read.
 - [ ] On the Tasks page, "Call 25 Kislev" sets that due date.
+- [ ] Date fields: the event editor's start and end, a task's time block date, the plan's custom range and a poll's From and To show the second date under the field, such as "25 Kislev", and it changes as you change the date. With a year-only calendar or none, nothing shows.
 - [ ] With another second calendar, or none, "Party 25 Kislev" stays in the title.
 
 ## 7. Farsi and dark mode

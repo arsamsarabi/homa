@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+Quick add reads ranges in the second calendar, such as "Trip 3-7 Kislev" or "Chuseok 8월 14일-16일". Date fields in the event editor, task time blocks, the plan's custom range and polls show the date in your second calendar under the field.
+
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.3.0 (Unraid already follows `latest`).
 
 ## [1.3.0] - 2026-12-05

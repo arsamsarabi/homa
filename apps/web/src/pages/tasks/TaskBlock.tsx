@@ -3,7 +3,7 @@ import { IconAlertTriangle } from '@tabler/icons-react';
 import { type ChangeEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCalendars } from '@/hooks/calendar';
-import { useCalendarLocale, useDateFormats } from '@/hooks/locale';
+import { useCalendarLocale, useDateFormats, useSecondDate } from '@/hooks/locale';
 import { useTaskMutations } from '@/hooks/tasks';
 import type { Task } from '@/schemas';
 import { isoDate } from '@/services/dates';
@@ -23,6 +23,7 @@ export function TaskBlock({ task }: { task: Task }): JSX.Element {
   const m = useTasksPageModel();
   const formats = useDateFormats(useCalendarLocale());
   const calendars = useCalendars();
+  const secondDate = useSecondDate();
   const lastId = useLastCalendar((s) => s.id);
   const { schedule, unschedule } = useTaskMutations();
   const announce = useAnnouncer((s) => s.announce);
@@ -100,6 +101,7 @@ export function TaskBlock({ task }: { task: Task }): JSX.Element {
               type="date"
               label={t('tasks.blockDate')}
               value={date}
+              description={secondDate(date)}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => setDate(e.currentTarget.value)}
             />
             <TextInput

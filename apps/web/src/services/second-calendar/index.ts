@@ -5,4 +5,5 @@ export {
   type Occasion,
   type SecondCalendar,
   secondCalendar,
+  secondDateOf,
 } from './second-calendar';
