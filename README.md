@@ -303,11 +303,11 @@ Bug reports, ideas and pull requests are welcome. Questions and early ideas go t
 
 ## Also by Arsam
 
-Another self-hostable app by the same author.
+Other self-hostable apps by the same author.
 
 <table>
   <tr>
-    <td width="460">
+    <td width="460" valign="top">
       <a href="https://github.com/arsamsarabi/linkdean">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/arsamsarabi/linkdean/main/docs/media/screenshots/library-grid-dark.webp" />
@@ -317,6 +317,17 @@ Another self-hostable app by the same author.
       <h3><a href="https://github.com/arsamsarabi/linkdean"><img src="https://raw.githubusercontent.com/arsamsarabi/linkdean/main/apps/web/public/icon-192.png" alt="" width="32" height="32" align="absmiddle" /></a>&nbsp;<a href="https://github.com/arsamsarabi/linkdean">Linkdean</a></h3>
       <p>A self-hostable bookmark manager. Nested folders, encrypted vaults for private links, full-text search, import and export, and sharing on the same instance.</p>
       <p><a href="https://linkdean.app">linkdean.app</a> · <a href="https://github.com/arsamsarabi/linkdean">GitHub</a></p>
+    </td>
+    <td width="460" valign="top">
+      <a href="https://github.com/arsamsarabi/tanoor">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/arsamsarabi/tanoor/main/docs/media/screenshots/recipes-dark.webp" />
+          <img src="https://raw.githubusercontent.com/arsamsarabi/tanoor/main/docs/media/screenshots/recipes-light.webp" alt="Tanoor recipe library" width="460" />
+        </picture>
+      </a>
+      <h3><a href="https://github.com/arsamsarabi/tanoor"><img src="https://raw.githubusercontent.com/arsamsarabi/tanoor/main/apps/web/public/images/light/icons/bg/icon-192.png" alt="" width="32" height="32" align="absmiddle" /></a>&nbsp;<a href="https://github.com/arsamsarabi/tanoor">Tanoor</a></h3>
+      <p>Early-stage self-hostable recipe book. Accounts and a personal library are in place; the UI is still rough while the product takes shape.</p>
+      <p><a href="https://tanoor.app">tanoor.app</a> · <a href="https://github.com/arsamsarabi/tanoor">GitHub</a></p>
     </td>
   </tr>
 </table>
