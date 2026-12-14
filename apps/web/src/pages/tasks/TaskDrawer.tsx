@@ -206,8 +206,8 @@ function TaskForm({
                   checked={s.completedAt !== null}
                   onChange={(): void =>
                     (s.completedAt ? reopen : complete).mutate(s.id, {
-                      onSuccess: (): void => {
-                        if (!s.completedAt) setAskSubtask(s);
+                      onSuccess: (after: Task): void => {
+                        if (after.completedAt) setAskSubtask(after);
                       },
                       onError: fail,
                     })

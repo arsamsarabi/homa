@@ -94,7 +94,8 @@ export function useTasksPage(): TasksPageModel {
     }
     complete.mutate(task.id, {
       onSuccess: (after: Task) => {
-        setAskNote({ id: after.id, title: task.title });
+        // A repeating task stays open and only moves its due date.
+        if (after.completedAt) setAskNote({ id: after.id, title: task.title });
         announce(
           after.completedAt
             ? t('tasks.done', { title: task.title })

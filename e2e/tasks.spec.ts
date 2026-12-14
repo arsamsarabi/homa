@@ -76,5 +76,5 @@ test('tasks: quick add, lists, projects, tags, subtasks and completing @smoke', 
   await nav.getByRole('link', { name: 'Garden' }).click();
   await page.getByRole('button', { name: 'Edit project' }).click();
   await page.getByRole('dialog', { name: 'Edit project' }).getByRole('button', { name: 'Delete project' }).click();
-  await expect(page.getByRole('region', { name: 'Inbox' }).getByText('Plant bulbs')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Inbox' }).getByText('Plant bulbs', { exact: true })).toBeVisible();
 });
