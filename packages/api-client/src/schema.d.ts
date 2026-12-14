@@ -1499,7 +1499,7 @@ export interface paths {
         delete: operations["deleteRoutineRun"];
         options?: never;
         head?: never;
-        /** Mark a session done or skipped, or open it again */
+        /** Mark a session done or skipped, open it again, or change its completion note */
         patch: operations["updateRoutineRun"];
         trace?: never;
     };
@@ -2018,6 +2018,11 @@ export interface components {
             allDay: boolean;
             tz: string;
             rrule: string | null;
+            /**
+             * @description Yearly date in this second calendar; null for Gregorian. Kept if you change your second calendar.
+             * @enum {string|null}
+             */
+            repeatCalendar: "jalali" | "hebrew" | "dangi" | "indian" | null;
             /** @description Minutes of travel before the event; Homa only, not synced */
             travelMinutes: number | null;
             exdates: string[];
@@ -2053,6 +2058,11 @@ export interface components {
             tz: string;
             /** @example FREQ=WEEKLY;BYDAY=MO */
             rrule?: string | null;
+            /**
+             * @description Yearly date in Jalali, Hebrew, Korean or Indian; null for Gregorian
+             * @enum {string|null}
+             */
+            repeatCalendar?: "jalali" | "hebrew" | "dangi" | "indian" | null;
             /** @description Minutes of travel before a timed event, or null for none; kept in Homa only */
             travelMinutes?: number | null;
             /**
@@ -2081,6 +2091,11 @@ export interface components {
             tz?: string;
             /** @example FREQ=WEEKLY;BYDAY=MO */
             rrule?: string | null;
+            /**
+             * @description Yearly date in Jalali, Hebrew, Korean or Indian; null for Gregorian
+             * @enum {string|null}
+             */
+            repeatCalendar?: "jalali" | "hebrew" | "dangi" | "indian" | null;
             /** @description Minutes of travel before a timed event, or null for none; kept in Homa only */
             travelMinutes?: number | null;
         };
@@ -2115,6 +2130,16 @@ export interface components {
             recurring: boolean;
             overridden: boolean;
             /**
+             * @description The series' yearly second calendar; null for Gregorian or a single event
+             * @enum {string|null}
+             */
+            repeatCalendar: "jalali" | "hebrew" | "dangi" | "indian" | null;
+            /**
+             * Format: date-time
+             * @description The series start, for a missing-day note on a yearly second-calendar occurrence
+             */
+            seriesStart: string | null;
+            /**
              * Format: uuid
              * @description The task this event is a time block for
              */
@@ -2137,6 +2162,8 @@ export interface components {
                 /** @enum {string} */
                 status: "open" | "done" | "skipped";
             } | null;
+            /** @description How a routine session went. Shown to anyone who can see the event details; null at free/busy */
+            completionNote: string | null;
             createdBy: components["schemas"]["CalendarOwner"] & (Record<string, never> | null);
         };
         Availability: {
@@ -2221,6 +2248,12 @@ export interface components {
             username: string | null;
             /** @description CalDAV also serves your tasks, as a Tasks list (VTODO) */
             davTasks: boolean;
+            /**
+             * @description Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme
+             * @example system
+             * @enum {string}
+             */
+            palette: "system" | "homa-light" | "homa-dark" | "citron-light" | "citron-dark" | "ember-light" | "ember-dark" | "catppuccin-light" | "catppuccin-dark" | "frappe-light" | "frappe-dark" | "gruvbox-light" | "gruvbox-dark";
         };
         /**
          * @description The default hours when you have not set your own
@@ -2290,6 +2323,12 @@ export interface components {
             username?: string;
             /** @description CalDAV also serves your tasks, as a Tasks list (VTODO) */
             davTasks?: boolean;
+            /**
+             * @description Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme
+             * @example system
+             * @enum {string}
+             */
+            palette?: "system" | "homa-light" | "homa-dark" | "citron-light" | "citron-dark" | "ember-light" | "ember-dark" | "catppuccin-light" | "catppuccin-dark" | "frappe-light" | "frappe-dark" | "gruvbox-light" | "gruvbox-dark";
         };
         PublicInstance: {
             /**
@@ -2433,6 +2472,12 @@ export interface components {
                 defaultReminderMinutes: number | null;
                 /** @enum {string} */
                 sharingPreset: "private" | "freebusy" | "read";
+                /**
+                 * @description Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme
+                 * @example system
+                 * @enum {string}
+                 */
+                palette: "system" | "homa-light" | "homa-dark" | "citron-light" | "citron-dark" | "ember-light" | "ember-dark" | "catppuccin-light" | "catppuccin-dark" | "frappe-light" | "frappe-dark" | "gruvbox-light" | "gruvbox-dark";
             };
             calendars: components["schemas"]["Calendar"][];
             events: (components["schemas"]["Event"] & {
@@ -2529,6 +2574,8 @@ export interface components {
             } | null;
             /** Format: date-time */
             completedAt: string | null;
+            /** @description Optional note after the task is done */
+            completionNote: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2834,6 +2881,7 @@ export interface components {
              *     ]
              */
             reminders?: number[];
+            completionNote?: string | null;
         };
         TaskBlockInput: {
             /** Format: uuid */
@@ -3409,6 +3457,8 @@ export interface components {
             missed: boolean;
             /** Format: date-time */
             checkedAt: string | null;
+            /** @description Optional note after the session is done */
+            completionNote: string | null;
         } | null;
         /** @description Omitted fields: every day, any time, no reminder, nudges on, and your home time zone (a 400 if you haven't set one) */
         RoutineInput: {
@@ -3457,9 +3507,11 @@ export interface components {
             paused?: boolean;
             archived?: boolean;
         };
+        /** @description Mark the session, or add, edit or clear its completion note. Either field can be sent alone. */
         RoutineRunPatch: {
             /** @enum {string} */
-            status: "open" | "done" | "skipped";
+            status?: "open" | "done" | "skipped";
+            completionNote?: string | null;
         };
         RoutineRunRefill: {
             /** @description A replacement session was placed */

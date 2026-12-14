@@ -5,7 +5,8 @@ import { useSeries } from '@/hooks/calendar';
 import { useConnections } from '@/hooks/connections';
 import { useSettings } from '@/hooks/settings';
 import { useCalendarPageModel } from '@/pages/calendar/model';
-import type { Occurrence } from '@/schemas';
+import type { Occurrence, RepeatCalendar } from '@/schemas';
+import { REPEAT_CALENDARS } from '@/schemas';
 import { writableCalendarPickerGroups } from '@/services/calendar-sharing';
 import {
   buildEditorResult,
@@ -41,6 +42,11 @@ export type EventFormModel = {
   /** The RRULE, or null when the event doesn't repeat. */
   repeat: string | null;
   setRepeat: (v: string | null) => void;
+  /** Yearly second calendar; null is Gregorian. */
+  repeatCalendar: RepeatCalendar | null;
+  setRepeatCalendar: (v: RepeatCalendar | null) => void;
+  /** The person's day-and-month second calendar, for a new yearly rule's default. */
+  preferredCalendar: RepeatCalendar | null;
   /** The start's weekday, for weekly rules. */
   startDay: WeekdayCode;
   /** The repeat can't be shown until the series has loaded. */
@@ -89,7 +95,13 @@ export function useEventForm(draft: Draft): EventFormModel {
   // The event behind the occurrence: its rule, for recurring ones, and its reminders.
   // Free/busy has no event detail (404); skip the fetch.
   const series = useSeries(freeBusy ? undefined : occurrence?.eventId);
-  const defaultReminder = useSettings().data?.defaultReminderMinutes;
+  const settings = useSettings().data;
+  const defaultReminder = settings?.defaultReminderMinutes;
+  const userCalendar = settings?.secondaryCalendar;
+  const preferredCalendar =
+    userCalendar && (REPEAT_CALENDARS as readonly string[]).includes(userCalendar)
+      ? (userCalendar as RepeatCalendar)
+      : null;
   const connections = useConnections().data;
   const travelIsLocal = (connectionId: string | null | undefined): boolean =>
     Boolean(connectionId) && !connections?.find((c) => c.id === connectionId)?.syncsTravel;
@@ -105,6 +117,7 @@ export function useEventForm(draft: Draft): EventFormModel {
     occurrence?.calendarId ?? (draft.kind === 'create' ? draft.calendarId : undefined) ?? defaultCalendarId ?? '',
   );
   const [picked, setPicked] = useState<string | null>();
+  const [pickedCalendar, setPickedCalendar] = useState<RepeatCalendar | null | undefined>();
   const [pickedReminders, setReminders] = useState<number[]>();
   const [travelMinutes, setTravelMinutes] = useState<number | null>(occurrence?.travelMinutes ?? null);
   const [busy, setBusy] = useState(false);
@@ -119,6 +132,8 @@ export function useEventForm(draft: Draft): EventFormModel {
   };
   const reminders = pickedReminders ?? startReminders();
   const repeat = shownRepeat(draft, picked, seriesRrule);
+  const seriesCalendar = series.data?.repeatCalendar ?? occurrence?.repeatCalendar ?? null;
+  const repeatCalendar = pickedCalendar !== undefined ? pickedCalendar : seriesCalendar;
   const zones = useMemo((): string[] => timeZones(), []);
   const calendarOptions = useMemo(
     () =>
@@ -190,10 +205,11 @@ export function useEventForm(draft: Draft): EventFormModel {
         tz,
         calendarId,
         repeat: picked,
+        repeatCalendar: pickedCalendar,
         reminders: occurrence ? pickedReminders : reminders,
         travelMinutes,
       },
-      { seriesRrule },
+      { seriesRrule, seriesCalendar },
     );
     if (result === 'endBeforeStart') {
       setError(t('editor.endBeforeStart'));
@@ -228,6 +244,12 @@ export function useEventForm(draft: Draft): EventFormModel {
       editor.markDirty();
       setPicked(v);
     },
+    repeatCalendar,
+    setRepeatCalendar: (v: RepeatCalendar | null): void => {
+      editor.markDirty();
+      setPickedCalendar(v);
+    },
+    preferredCalendar,
     repeatLoading: Boolean(occurrence?.recurring) && series.isPending,
     times: { start, end },
     setStart,

@@ -128,6 +128,36 @@ describe('expand', () => {
   test('stops at the limit for endless rules', () => {
     expect(expand({ ...standup, rrule: 'FREQ=DAILY' }, ...all, 50)).toHaveLength(50);
   });
+
+  test('15 Azar yearly lands on the Jalali day across two years, not the Gregorian anniversary', () => {
+    const s: Series = {
+      start: d('2026-12-06T00:00:00Z'),
+      end: d('2026-12-07T00:00:00Z'),
+      tz: 'UTC',
+      rrule: 'FREQ=YEARLY',
+      exdates: [],
+      repeatCalendar: 'jalali',
+    };
+    const occ = expand(s, d('2026-12-01T00:00:00Z'), d('2029-01-01T00:00:00Z'));
+    expect(iso(occ)).toEqual(['2026-12-06T00:00:00.000Z', '2027-12-06T00:00:00.000Z', '2028-12-05T00:00:00.000Z']);
+    expect(iso(expand({ ...s, repeatCalendar: null }, d('2028-12-01T00:00:00Z'), d('2029-01-01T00:00:00Z')))).toEqual([
+      '2028-12-06T00:00:00.000Z',
+    ]);
+    // A Gregorian 6 December yearly from 1403/30 Esfand:
+    const esfand: Series = {
+      start: d('2025-03-20T00:00:00Z'),
+      end: d('2025-03-21T00:00:00Z'),
+      tz: 'UTC',
+      rrule: 'FREQ=YEARLY',
+      exdates: [],
+      repeatCalendar: 'jalali',
+    };
+    const clamped = expand(esfand, d('2026-03-01T00:00:00Z'), d('2026-04-01T00:00:00Z'));
+    expect(iso(clamped)).toEqual(['2026-03-20T00:00:00.000Z']);
+    expect(
+      iso(expand({ ...esfand, repeatCalendar: null }, d('2026-03-01T00:00:00Z'), d('2026-04-01T00:00:00Z'))),
+    ).toEqual(['2026-03-20T00:00:00.000Z']);
+  });
 });
 
 describe('RDATE', () => {

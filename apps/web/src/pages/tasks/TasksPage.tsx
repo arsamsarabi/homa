@@ -2,7 +2,7 @@ import { Alert, Button, Container, Group, Loader, Stack, Text, Title } from '@ma
 import { IconPencil, IconPlus } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { QueryErrorAlert } from '@/components';
+import { CompletionNote, QueryErrorAlert } from '@/components';
 import type { SectionHeading, TaskView } from '@/services/tasks';
 import { TasksPageProvider, useTasksPageModel } from './model';
 import { ProjectDrawer } from './ProjectDrawer';
@@ -80,6 +80,15 @@ function TaskLists(): JSX.Element {
       ) : (
         <>
           {m.view.kind !== 'completed' && <TaskQuickAdd />}
+          {m.askNote && (
+            <Stack gap="xs">
+              <Text size="sm">{t('tasks.done', { title: m.askNote.title })}</Text>
+              <CompletionNote note={null} asking onSave={m.saveNote} />
+              <Button size="compact-xs" variant="subtle" color="gray" onClick={m.dismissNote}>
+                {t('completion.skip')}
+              </Button>
+            </Stack>
+          )}
           {m.loading && <Loader size="sm" aria-label={t('common.loading')} />}
           {m.error && <QueryErrorAlert title={t('tasks.loadFailed')} error={m.error} onRetry={m.retry} />}
           {!m.loading && !m.error && m.sections.length === 0 && <Text c="dimmed">{t(EMPTY[m.view.kind])}</Text>}

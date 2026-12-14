@@ -3,6 +3,7 @@ export {
   endBefore,
   expand,
   isTimeZone,
+  isYearlyCalendarRule,
   MAX_OCCURRENCES,
   type Occurrence,
   parseRrule,

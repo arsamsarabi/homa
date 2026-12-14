@@ -1,6 +1,6 @@
 // Request and response schemas for calendars, events and occurrences. They drive validation and
 // the OpenAPI document (and so the generated web client).
-import { isTimeZone, MAX_TRAVEL_MINUTES, parseRrule, REMINDER_LIMITS } from '@homa/core';
+import { isTimeZone, MAX_TRAVEL_MINUTES, parseRrule, REMINDER_LIMITS, REPEAT_CALENDARS } from '@homa/core';
 import { z } from '@hono/zod-openapi';
 
 const Color = z.string().regex(/^#[0-9a-f]{6}$/i, 'a hex color like #7d7fa3');
@@ -97,6 +97,9 @@ export const Event = z
     allDay: z.boolean(),
     tz: z.string(),
     rrule: z.string().nullable(),
+    repeatCalendar: z.enum(REPEAT_CALENDARS).nullable().openapi({
+      description: 'Yearly date in this second calendar; null for Gregorian. Kept if you change your second calendar.',
+    }),
     travelMinutes: z
       .int()
       .nullable()
@@ -121,6 +124,10 @@ const EventFields = z.object({
   allDay: z.boolean(),
   tz: Tz,
   rrule: Rrule.nullable(),
+  repeatCalendar: z
+    .enum(REPEAT_CALENDARS)
+    .nullable()
+    .openapi({ description: 'Yearly date in Jalali, Hebrew, Korean or Indian; null for Gregorian' }),
   travelMinutes: z
     .int()
     .min(1)
@@ -135,6 +142,7 @@ export const EventInput = EventFields.extend({
   locationLng: EventFields.shape.locationLng.optional(),
   allDay: EventFields.shape.allDay.default(false),
   rrule: EventFields.shape.rrule.optional(),
+  repeatCalendar: EventFields.shape.repeatCalendar.optional(),
   travelMinutes: EventFields.shape.travelMinutes.optional(),
   reminders: Reminders.optional(),
 })
@@ -167,6 +175,12 @@ export const Occurrence = z
     tz: z.string(),
     recurring: z.boolean(),
     overridden: z.boolean(),
+    repeatCalendar: z.enum(REPEAT_CALENDARS).nullable().openapi({
+      description: "The series' yearly second calendar; null for Gregorian or a single event",
+    }),
+    seriesStart: z.iso.datetime().nullable().openapi({
+      description: 'The series start, for a missing-day note on a yearly second-calendar occurrence',
+    }),
     taskId: z.uuid().nullable().openapi({ description: 'The task this event is a time block for' }),
     taskDone: z.boolean().openapi({ description: 'That task is completed' }),
     travelMinutes: z.int().nullable().openapi({ description: 'Minutes of travel before the event; busy time too' }),
@@ -178,6 +192,9 @@ export const Occurrence = z
       .object({ id: z.uuid(), routineId: z.uuid(), status: z.enum(['open', 'done', 'skipped']) })
       .nullable()
       .openapi({ description: 'The routine run (session) this event holds; only for the routine’s owner' }),
+    completionNote: z.string().nullable().openapi({
+      description: 'How a routine session went. Shown to anyone who can see the event details; null at free/busy',
+    }),
     createdBy: CalendarOwner.nullable().openapi({
       description: 'Who added the event in Homa; null when unknown (synced, imported or older events, or free/busy)',
     }),

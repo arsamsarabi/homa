@@ -1,13 +1,14 @@
-// The command palette's actions: calendar navigation, task lists, settings, theme, language and sign out.
+// The command palette's actions: calendar navigation, task lists, settings, appearance, language and sign out.
 import type { SpotlightActionGroupData } from '@mantine/spotlight';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { type Language, languages } from '@/lib/i18n';
-import { VIEWS } from '@/schemas';
+import { type PalettePreference, VIEWS } from '@/schemas';
+import { PALETTES } from '@/services/palettes';
 
 export type AppCommandHandlers = {
-  dark: boolean;
-  onToggleColorScheme: () => void;
+  onAppearance: () => void;
+  onPalette: (palette: PalettePreference) => void;
   onLanguage: (lng: Language) => void;
   onShowShortcuts: () => void;
   /** Opens the planning wizard. */
@@ -50,7 +51,19 @@ export function useAppCommands(h: AppCommandHandlers): SpotlightActionGroupData[
         { id: 'polls', label: t('nav.polls'), onClick: (): void => void navigate({ to: '/polls' }) },
         { id: 'settings', label: t('nav.settings'), onClick: (): void => void navigate({ to: '/settings' }) },
         { id: 'shortcuts', label: t('nav.shortcuts'), onClick: h.onShowShortcuts },
-        { id: 'theme', label: t(h.dark ? 'nav.lightTheme' : 'nav.darkTheme'), onClick: h.onToggleColorScheme },
+        { id: 'appearance', label: t('palette.appearance'), onClick: h.onAppearance },
+        {
+          id: 'palette.system',
+          label: t('palette.paletteChoice', { name: t('settings.appearance.system') }),
+          onClick: (): void => h.onPalette('system'),
+        },
+        ...PALETTES.map((p) => ({
+          id: `palette.${p.id}`,
+          label: t('palette.paletteChoice', {
+            name: `${t(`settings.appearance.families.${p.family}`)} ${t(`settings.appearance.${p.scheme}`)}`,
+          }),
+          onClick: (): void => h.onPalette(p.id),
+        })),
         ...(Object.keys(languages) as Language[]).map((lng) => ({
           id: `language.${lng}`,
           label: `${t('nav.language')}: ${languages[lng].label}`,

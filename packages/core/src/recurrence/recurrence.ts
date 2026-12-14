@@ -5,6 +5,7 @@
 // in the event's IANA zone with Temporal. That keeps "09:00 every Monday" at 09:00 across
 // clock changes without needing a VTIMEZONE, which many feeds leave out.
 import ICAL from 'ical.js';
+import { calendarDay, isRepeatCalendar, occurrenceDay, onWallDate, type RepeatCalendar, wallDate } from '../time';
 
 export type Series = {
   start: Date;
@@ -17,6 +18,11 @@ export type Series = {
   exdates: Date[];
   /** Extra occurrence starts (RDATE) beside the RRULE's; they take the series' duration. */
   rdates?: Date[];
+  /**
+   * Yearly date in this second calendar. Null or omitted: Gregorian, the RRULE's own year.
+   * Only Jalali, Hebrew, Korean (Dangi) and Indian national.
+   */
+  repeatCalendar?: RepeatCalendar | null;
 };
 
 export type Occurrence = {
@@ -94,6 +100,45 @@ function skipTo(
   return start.add({ minutes: steps * step });
 }
 
+/** True when the RRULE is a yearly rule a second calendar can hold: FREQ=YEARLY, optional INTERVAL, COUNT, UNTIL. */
+export function isYearlyCalendarRule(rrule: string | null | undefined): boolean {
+  if (!rrule) return false;
+  try {
+    const recur = parseRrule(rrule);
+    if (recur.freq !== 'YEARLY') return false;
+    return Object.keys(recur.parts).every((k) => k === 'INTERVAL' || k === 'COUNT' || k === 'UNTIL');
+  } catch {
+    return false;
+  }
+}
+
+/** Occurrences of a yearly second-calendar series. */
+function expandYearlyCalendar(series: Series, cal: RepeatCalendar, to: Date, limit: number): Date[] {
+  const startDay = wallDate(series.start, series.tz);
+  const origin = calendarDay(cal, startDay);
+  const recur = series.rrule ? parseRrule(series.rrule) : null;
+  const interval = Math.max(1, recur?.interval || 1);
+  const count = recur?.count ?? null;
+  let until: Date | null = null;
+  if (recur?.until) {
+    until = recur.until.isDate
+      ? new Date(Date.UTC(recur.until.year, recur.until.month - 1, recur.until.day, 23, 59, 59))
+      : recur.until.toJSDate();
+  }
+  const out: Date[] = [];
+  for (let n = 0, year = origin.year; n < limit + (count ?? 0) + 8; n++, year += interval) {
+    if (count !== null && n >= count) break;
+    const day = occurrenceDay(cal, year, origin.month, origin.day);
+    if (!day) continue;
+    const start = onWallDate(day, series.start, series.tz);
+    if (until && start > until) break;
+    if (start >= to && out.length) break;
+    out.push(start);
+    if (out.length >= limit + 20) break;
+  }
+  return out;
+}
+
 /** Occurrences of `series` that overlap [from, to), oldest first, without cancelled ones. */
 export function expand(series: Series, from: Date, to: Date, limit = MAX_OCCURRENCES): Occurrence[] {
   const duration = series.end.getTime() - series.start.getTime();
@@ -101,8 +146,11 @@ export function expand(series: Series, from: Date, to: Date, limit = MAX_OCCURRE
   const starts = new Map<number, Date>();
   for (const d of series.rdates ?? []) if (d < to) starts.set(d.getTime(), d);
 
+  const yearlyCal = isRepeatCalendar(series.repeatCalendar) ? series.repeatCalendar : null;
   if (!series.rrule) {
     starts.set(series.start.getTime(), series.start);
+  } else if (yearlyCal && isYearlyCalendarRule(series.rrule)) {
+    for (const start of expandYearlyCalendar(series, yearlyCal, to, limit)) starts.set(start.getTime(), start);
   } else {
     const recur = parseRrule(series.rrule);
     // UNTIL is UTC (or a date) while we iterate in floating local time, so move it into the zone.

@@ -32,6 +32,7 @@ export const taskOut = (t: TaskOut): z.infer<typeof Task> => ({
         }
       : null,
   completedAt: t.completedAt?.toISOString() ?? null,
+  completionNote: t.completionNote,
   createdAt: t.createdAt.toISOString(),
   updatedAt: t.updatedAt.toISOString(),
 });

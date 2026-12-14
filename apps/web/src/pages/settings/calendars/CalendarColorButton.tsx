@@ -1,6 +1,7 @@
 import { ActionIcon, ColorPicker, ColorSwatch, Popover, Text } from '@mantine/core';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { displayDataColor } from '@/services/palettes';
 import { SWATCHES } from './swatches';
 
 export type CalendarColorButtonProps = {
@@ -21,7 +22,7 @@ export function CalendarColorButton({ name, color, onPick }: CalendarColorButton
     <Popover position="bottom-start" shadow="md" withArrow withinPortal={false} onOpen={() => setDraft(color)}>
       <Popover.Target>
         <ActionIcon variant="subtle" size="lg" aria-label={t('calendars.colorOf', { name })}>
-          <ColorSwatch color={color} size={20} aria-hidden />
+          <ColorSwatch color={displayDataColor(color)} size={20} aria-hidden />
         </ActionIcon>
       </Popover.Target>
       <Popover.Dropdown>

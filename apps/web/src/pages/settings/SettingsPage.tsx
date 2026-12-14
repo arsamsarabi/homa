@@ -1,10 +1,11 @@
 import { Alert, Button, Container, Group, Stack, Tabs, Title } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { JSX } from 'react';
+import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
+import { type JSX, useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageBreadcrumbs, PageTabs, SettingsFields } from '@/components';
 import { useSettingsDraft } from '@/hooks/settings';
+import { AppearanceSection } from '@/pages/settings/appearance';
 import { CalendarsTab } from '@/pages/settings/calendars';
 import { CalendarAppsSection, DeveloperSection } from '@/pages/settings/developer';
 import { ImportExportSection, TodoistImportSection } from '@/pages/settings/import-export';
@@ -18,17 +19,24 @@ import { SETTINGS_TABS, type SettingsTab } from '@/schemas';
 import { browserTimeZone } from '@/services/zones';
 import { useAnnouncer } from '@/stores';
 
-/** Your settings, in tabs kept in the URL (`?tab=`). Language and theme are in the header. */
+/** Your settings, in tabs kept in the URL (`?tab=`). Language stays in the header; appearance is on General. */
 export function SettingsPage(): JSX.Element {
   const { t } = useTranslation();
   const draft = useSettingsDraft();
   const announce = useAnnouncer((s) => s.announce);
   const search = useSearch({ from: '/_app/settings' });
   const navigate = useNavigate();
+  const { hash } = useLocation();
   // A Google or Microsoft callback lands on Calendars, where its picker opens.
   const fromCallback = Boolean(search.google || search.googleError || search.microsoft || search.microsoftError);
   const tab: SettingsTab = search.tab ?? (fromCallback ? 'calendars' : 'general');
   const pick = (next: SettingsTab): void => void navigate({ to: '/settings', search: { tab: next }, replace: true });
+  useLayoutEffect(() => {
+    if (tab !== 'general') return;
+    const id = hash.replace(/^#/, '');
+    if (id !== 'appearance') return;
+    document.getElementById('appearance')?.scrollIntoView({ block: 'start' });
+  }, [tab, hash]);
   const save = (): void => {
     draft
       .save()
@@ -55,6 +63,7 @@ export function SettingsPage(): JSX.Element {
                   {t('settings.saveFailed', { message: draft.error })}
                 </Alert>
               )}
+              <AppearanceSection />
               <SettingsFields value={draft.value} browserTz={browserTimeZone()} onChange={draft.change} />
               <PlanningFields value={draft.value} onChange={draft.change} />
               <Group>

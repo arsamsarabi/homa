@@ -57,6 +57,7 @@ Pick Japanese era, Taiwan and Thai Buddhist in turn.
 - [ ] On the Tasks page, "Call 25 Kislev" sets that due date.
 - [ ] Date fields: the event editor's start and end, a task's time block date, the plan's custom range and a poll's From and To show the second date under the field, such as "25 Kislev", and it changes as you change the date. With a year-only calendar or none, nothing shows.
 - [ ] Second-calendar picker: with Jalali, Hebrew, Indian or Korean on, a calendar button sits at the start of each of those fields, the task due date, a poll's added time and deadline and a reminder's time. It opens on the field's month ("Azar 1405") with the field's day selected and focused, each day showing the Gregorian day under it. Previous and next month work, arrow keys move between days (left goes forward in Farsi), and picking a day fills the field; a date-time field keeps its time. With a year-only calendar or none, there is no button.
+- [ ] Yearly repeat: on a new event, Repeat → Every year shows Calendar: Gregorian, Jalali, Hebrew, Korean, Indian. Pick Jalali on 15 Azar. Next year's occurrence is 15 Azar, not the Gregorian anniversary. Changing Settings → Second calendar does not move that event. A 30 Esfand yearly event in a common year shows 29 Esfand and notes the original date.
 - [ ] With another second calendar, or none, "Party 25 Kislev" stays in the title.
 
 ## 7. Farsi and dark mode

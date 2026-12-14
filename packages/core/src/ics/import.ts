@@ -7,8 +7,9 @@
 // See docs/product/architecture.md ("ICS import and JSON export").
 import ICAL from 'ical.js';
 import { ValidationError } from '../errors';
-import { parseRrule } from '../recurrence';
+import { expand, parseRrule } from '../recurrence';
 import { normalizeReminders, REMINDER_LIMITS } from '../reminders';
+import { isRepeatCalendar, type RepeatCalendar } from '../time';
 import type { IcsExtension, IcsExtras } from './extension';
 import { zoneForTzid } from './zones';
 
@@ -58,6 +59,8 @@ export type IcsEvent = IcsExtras & {
   overrides: IcsOverride[];
   /** The series' alarms, sorted by minutes, one per offset, at most REMINDER_LIMITS.perEvent. */
   reminders: IcsReminder[];
+  /** Yearly date in this second calendar, from X-HOMA-REPEAT-CALENDAR. */
+  repeatCalendar?: RepeatCalendar | null;
 };
 
 export type IcsImport = {
@@ -248,7 +251,32 @@ function readMaster(
   extension: IcsExtension | undefined,
 ): IcsEvent {
   const { start, end, allDay, tz } = span(e, clock);
-  const rrule = readRrule(e);
+  const parsedRule = readRrule(e);
+  const calRaw = clean(e.getFirstPropertyValue('x-homa-repeat-calendar'), 20).toLowerCase();
+  const repeatCalendar = isRepeatCalendar(calRaw) ? calRaw : null;
+  const homaRule = clean(e.getFirstPropertyValue('x-homa-rrule'), ICS_LIMITS.rrule);
+  let rrule = parsedRule;
+  if (repeatCalendar) {
+    const candidate = homaRule || parsedRule || 'FREQ=YEARLY';
+    try {
+      parseRrule(candidate);
+      rrule = candidate.replace(/^RRULE:/i, '');
+    } catch {
+      rrule = 'FREQ=YEARLY';
+    }
+  }
+  let rdates = capDates(dateList(e, 'rdate', clock), 'RDATEs', uid, warn);
+  const exdates = capDates(dateList(e, 'exdate', clock), 'EXDATEs', uid, warn);
+  if (repeatCalendar && rrule) {
+    const yearly = new Set(
+      expand(
+        { start, end, tz, rrule, exdates, rdates: [], repeatCalendar },
+        new Date(start.getTime() - 86_400_000),
+        new Date(start.getTime() + 600 * 86_400_000),
+      ).map((o) => o.start.getTime()),
+    );
+    rdates = rdates.filter((d) => !yearly.has(d.getTime()) || d.getTime() === start.getTime());
+  }
   return {
     ...extension?.read(e, { allDay }),
     uid,
@@ -260,10 +288,11 @@ function readMaster(
     allDay,
     tz,
     rrule,
-    exdates: capDates(dateList(e, 'exdate', clock), 'EXDATEs', uid, warn),
-    rdates: capDates(dateList(e, 'rdate', clock), 'RDATEs', uid, warn),
+    exdates,
+    rdates,
     overrides: [],
     reminders: readAlarms(e),
+    ...(repeatCalendar && { repeatCalendar }),
   };
 }
 

@@ -95,6 +95,29 @@ describe('serializeEvent', () => {
     expect(serializeEvent({ ...base, tz: 'UTC' })).toContain('DTSTART:20260316T090000Z');
   });
 
+  test('a second-calendar yearly series syncs as dated RDATEs, not a Gregorian YEARLY rule', () => {
+    const text = serializeEvent(
+      {
+        ...base,
+        allDay: true,
+        tz: 'UTC',
+        startAt: d('2026-12-06T00:00:00Z'),
+        endAt: d('2026-12-07T00:00:00Z'),
+        rrule: 'FREQ=YEARLY',
+        repeatCalendar: 'jalali',
+      },
+      [],
+      d('2026-12-01T00:00:00Z'),
+    );
+    expect(text).not.toMatch(/^RRULE:/m);
+    expect(text).not.toContain('\nRRULE:');
+    expect(text).toContain('X-HOMA-REPEAT-CALENDAR:jalali');
+    expect(text).toContain('RDATE;VALUE=DATE:20271206');
+    const back = parseIcs(text, opts).events[0];
+    expect(back).toMatchObject({ rrule: 'FREQ=YEARLY', repeatCalendar: 'jalali' });
+    expect(back?.rdates).toEqual([]);
+  });
+
   test('other zones round-trip, including one with a half-hour offset', () => {
     for (const tz of ['Asia/Tehran', 'America/New_York', 'Australia/Adelaide'])
       expect(roundTrip({ ...base, tz })).toMatchObject({ tz, start: base.startAt, end: base.endAt });

@@ -116,6 +116,16 @@ export async function setRunStatus(
   return row;
 }
 
+/** Sets status and/or the completion note. Omitted keys stay as they are. */
+export async function patchRun(
+  db: Executor,
+  id: string,
+  values: { status?: RunStatus; checkedAt?: Date | null; completionNote?: string | null },
+): Promise<RunRow | undefined> {
+  const [row] = await db.update(routineRuns).set(values).where(eq(routineRuns.id, id)).returning();
+  return row;
+}
+
 /** Runs of `userId`'s routines held by these events, by event id: what occurrences show the owner. */
 export async function runsByEvent(
   db: Executor,
@@ -134,6 +144,22 @@ export async function runsByEvent(
     .innerJoin(routines, eq(routines.id, routineRuns.routineId))
     .where(and(eq(routines.userId, userId), inArray(routineRuns.eventId, [...eventIds])));
   return new Map(rows.flatMap(({ eventId, ...run }) => (eventId ? [[eventId, run]] : [])));
+}
+
+/**
+ * Completion notes on the sessions these events hold. Anyone who can see the event's details
+ * can read the note; free/busy strips it in the response mapper.
+ */
+export async function completionNotesByEvent(
+  db: Executor,
+  eventIds: readonly string[],
+): Promise<Map<string, string | null>> {
+  if (!eventIds.length) return new Map();
+  const rows = await db
+    .select({ eventId: routineRuns.eventId, completionNote: routineRuns.completionNote })
+    .from(routineRuns)
+    .where(inArray(routineRuns.eventId, [...eventIds]));
+  return new Map(rows.flatMap(({ eventId, completionNote }) => (eventId ? [[eventId, completionNote]] : [])));
 }
 
 /**

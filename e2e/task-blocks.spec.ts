@@ -48,7 +48,7 @@ test('tasks: reminders, and a time block on the calendar that shows done @smoke'
 
   // It's an event on the calendar, struck through once the task is done.
   await today.getByRole('checkbox', { name: 'Complete "Write report"' }).click();
-  await expect(today.getByText('Write report')).toBeHidden();
+  await expect(today.getByText('Write report', { exact: true })).toBeHidden();
   await page.goto('/');
   const week = page.getByRole('region', { name: 'Week', exact: true });
   await expect(week.getByRole('button', { name: /Write report/ })).toContainText('Task done');

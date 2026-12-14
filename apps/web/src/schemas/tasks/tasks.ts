@@ -27,6 +27,7 @@ export const TaskSchema = z.object({
   /** The time block on the calendar. */
   block: z.object({ eventId: z.string(), calendarId: z.string(), start: isoDateTime, end: isoDateTime }).nullable(),
   completedAt: isoDateTime.nullable(),
+  completionNote: z.string().nullable().default(null),
   createdAt: isoDateTime,
   updatedAt: isoDateTime,
 });

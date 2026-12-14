@@ -9,6 +9,7 @@ import { useRoutine, useRoutineMutations } from '@/hooks/routines';
 import { useHomeZone } from '@/hooks/settings';
 import type { Routine } from '@/schemas';
 import { travelDuration } from '@/services/event-form';
+import { displayDataColor } from '@/services/palettes';
 import { formatWhen } from '@/services/reminders';
 import { useAnnouncer } from '@/stores';
 import { ConfirmModal } from './ConfirmModal';
@@ -68,7 +69,7 @@ function RoutineDetails({ routine: r }: { routine: Routine }): JSX.Element {
       <Group justify="space-between" align="flex-start">
         <Stack gap={4}>
           <Group gap="xs" wrap="nowrap">
-            <ColorSwatch color={r.color} size={16} aria-hidden />
+            <ColorSwatch color={displayDataColor(r.color)} size={16} aria-hidden />
             <Title order={1}>
               <bdi>{r.title}</bdi>
             </Title>

@@ -5,7 +5,7 @@ What Homa does today, on `main`. Everything here is built and released to `main`
 ## Calendar
 
 - **Views:** day, week, work week (Mon–Fri), month, year and agenda, with drag to create, move and resize events. The view picker is a dropdown in the toolbar; day and week views scroll so the current time sits mid-viewport on load.
-- **Recurrence:** repeating events with per-occurrence changes, and "this / this and following / all" edits.
+- **Recurrence:** repeating events with per-occurrence changes, and "this / this and following / all" edits. A yearly event can follow Gregorian, Jalali, Hebrew, Korean or Indian dates.
 - **Time zones:** a home zone under Settings for all views, and a time zone per event. The calendar always uses that home zone (there is no separate “viewing zone” in the toolbar).
 - **Second calendar:** optional dates beside the Gregorian ones, in Jalali (Solar Hijri, with Nowruz, Sizdah Bedar, Chaharshanbe Suri and Yalda), Hebrew (with Rosh Hashanah, Yom Kippur, Sukkot, Hanukkah, Purim, Passover and Shavuot), Korean (with Seollal and Chuseok) or Indian national. Japanese era, Taiwan (Minguo) and Thai Buddhist show only their year. Dates are written in your language or in the calendar's own script.
 - **Week start:** choose the first day of the week, or follow the language (Monday, or Saturday in Farsi).

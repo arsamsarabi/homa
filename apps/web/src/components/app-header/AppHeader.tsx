@@ -7,11 +7,9 @@ import {
   IconChevronDown,
   IconKeyboard,
   IconLogout,
-  IconMoon,
   IconSearch,
   IconSettings,
   IconShieldCog,
-  IconSun,
   IconTargetArrow,
 } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
@@ -25,9 +23,7 @@ export type AppHeaderProps = {
   userEmail?: string;
   /** Admins also get a link to the instance's Admin page. */
   isAdmin?: boolean;
-  dark: boolean;
   language: Language;
-  onToggleColorScheme: () => void;
   onLanguage: (lng: Language) => void;
   onOpenPalette: () => void;
   onShowShortcuts: () => void;
@@ -146,19 +142,6 @@ export function AppHeader(props: AppHeaderProps): JSX.Element {
             </Menu.Item>
             <Menu.Divider />
             <Group gap="xs" wrap="nowrap" className={classes.prefs}>
-              <SegmentedControl
-                size="xs"
-                radius="md"
-                aria-label={t('nav.theme')}
-                value={props.dark ? 'dark' : 'light'}
-                onChange={(v: string): void => {
-                  if ((v === 'dark') !== props.dark) props.onToggleColorScheme();
-                }}
-                data={[
-                  { value: 'light', label: <IconSun size={16} aria-label={t('nav.lightTheme')} /> },
-                  { value: 'dark', label: <IconMoon size={16} aria-label={t('nav.darkTheme')} /> },
-                ]}
-              />
               <SegmentedControl
                 size="xs"
                 radius="md"

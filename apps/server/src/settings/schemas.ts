@@ -57,6 +57,28 @@ export const SharingPreset = z.enum(['private', 'freebusy', 'read']).openapi({
   description: 'Default for calendars with no per-calendar default: private shares nothing',
 });
 
+export const PALETTE_PREFERENCES = [
+  'system',
+  'homa-light',
+  'homa-dark',
+  'citron-light',
+  'citron-dark',
+  'ember-light',
+  'ember-dark',
+  'catppuccin-light',
+  'catppuccin-dark',
+  'frappe-light',
+  'frappe-dark',
+  'gruvbox-light',
+  'gruvbox-dark',
+] as const;
+
+export const PalettePreference = z.enum(PALETTE_PREFERENCES).openapi({
+  example: 'system',
+  description:
+    'Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme',
+});
+
 export const PlanningHours = z
   .object({
     from: z.number().int().min(0).max(1439),
@@ -83,6 +105,7 @@ export const Settings = z
     planSuggestUndated: z.boolean().openapi({ description: 'Offer tasks without a due date when planning' }),
     username: z.string().nullable().openapi({ description: 'Your booking links are /b/{username}/…' }),
     davTasks: z.boolean().openapi({ description: 'CalDAV also serves your tasks, as a Tasks list (VTODO)' }),
+    palette: PalettePreference,
   })
   .openapi('Settings');
 

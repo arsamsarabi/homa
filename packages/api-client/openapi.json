@@ -369,6 +369,20 @@
               "null"
             ]
           },
+          "repeatCalendar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              null
+            ],
+            "description": "Yearly date in this second calendar; null for Gregorian. Kept if you change your second calendar."
+          },
           "travelMinutes": {
             "type": [
               "integer",
@@ -427,6 +441,7 @@
           "allDay",
           "tz",
           "rrule",
+          "repeatCalendar",
           "travelMinutes",
           "exdates",
           "rdates",
@@ -499,6 +514,20 @@
             ],
             "maxLength": 1000,
             "example": "FREQ=WEEKLY;BYDAY=MO"
+          },
+          "repeatCalendar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              null
+            ],
+            "description": "Yearly date in Jalali, Hebrew, Korean or Indian; null for Gregorian"
           },
           "travelMinutes": {
             "type": [
@@ -596,6 +625,20 @@
             "maxLength": 1000,
             "example": "FREQ=WEEKLY;BYDAY=MO"
           },
+          "repeatCalendar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              null
+            ],
+            "description": "Yearly date in Jalali, Hebrew, Korean or Indian; null for Gregorian"
+          },
           "travelMinutes": {
             "type": [
               "integer",
@@ -691,6 +734,28 @@
           "overridden": {
             "type": "boolean"
           },
+          "repeatCalendar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              null
+            ],
+            "description": "The series' yearly second calendar; null for Gregorian or a single event"
+          },
+          "seriesStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The series start, for a missing-day note on a yearly second-calendar occurrence"
+          },
           "taskId": {
             "type": [
               "string",
@@ -748,6 +813,13 @@
             ],
             "description": "The routine run (session) this event holds; only for the routine’s owner"
           },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How a routine session went. Shown to anyone who can see the event details; null at free/busy"
+          },
           "createdBy": {
             "allOf": [
               {
@@ -778,11 +850,14 @@
           "tz",
           "recurring",
           "overridden",
+          "repeatCalendar",
+          "seriesStart",
           "taskId",
           "taskDone",
           "travelMinutes",
           "pollId",
           "routineRun",
+          "completionNote",
           "createdBy"
         ]
       },
@@ -986,6 +1061,26 @@
           "davTasks": {
             "type": "boolean",
             "description": "CalDAV also serves your tasks, as a Tasks list (VTODO)"
+          },
+          "palette": {
+            "type": "string",
+            "enum": [
+              "system",
+              "homa-light",
+              "homa-dark",
+              "citron-light",
+              "citron-dark",
+              "ember-light",
+              "ember-dark",
+              "catppuccin-light",
+              "catppuccin-dark",
+              "frappe-light",
+              "frappe-dark",
+              "gruvbox-light",
+              "gruvbox-dark"
+            ],
+            "example": "system",
+            "description": "Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme"
           }
         },
         "required": [
@@ -1000,7 +1095,8 @@
           "planningHours",
           "planSuggestUndated",
           "username",
-          "davTasks"
+          "davTasks",
+          "palette"
         ]
       },
       "PlanningHours": {
@@ -1152,6 +1248,26 @@
           "davTasks": {
             "type": "boolean",
             "description": "CalDAV also serves your tasks, as a Tasks list (VTODO)"
+          },
+          "palette": {
+            "type": "string",
+            "enum": [
+              "system",
+              "homa-light",
+              "homa-dark",
+              "citron-light",
+              "citron-dark",
+              "ember-light",
+              "ember-dark",
+              "catppuccin-light",
+              "catppuccin-dark",
+              "frappe-light",
+              "frappe-dark",
+              "gruvbox-light",
+              "gruvbox-dark"
+            ],
+            "example": "system",
+            "description": "Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme"
           }
         }
       },
@@ -1508,6 +1624,26 @@
                   "freebusy",
                   "read"
                 ]
+              },
+              "palette": {
+                "type": "string",
+                "enum": [
+                  "system",
+                  "homa-light",
+                  "homa-dark",
+                  "citron-light",
+                  "citron-dark",
+                  "ember-light",
+                  "ember-dark",
+                  "catppuccin-light",
+                  "catppuccin-dark",
+                  "frappe-light",
+                  "frappe-dark",
+                  "gruvbox-light",
+                  "gruvbox-dark"
+                ],
+                "example": "system",
+                "description": "Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme"
               }
             },
             "required": [
@@ -1516,7 +1652,8 @@
               "weekStart",
               "workWeekDays",
               "defaultReminderMinutes",
-              "sharingPreset"
+              "sharingPreset",
+              "palette"
             ]
           },
           "calendars": {
@@ -1843,6 +1980,13 @@
             ],
             "format": "date-time"
           },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional note after the task is done"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1869,6 +2013,7 @@
           "reminders",
           "block",
           "completedAt",
+          "completionNote",
           "createdAt",
           "updatedAt"
         ]
@@ -2981,6 +3126,13 @@
               60
             ],
             "description": "Minutes before the due (09:00 for a date-only due), at most 5"
+          },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
           }
         }
       },
@@ -5032,6 +5184,13 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional note after the session is done"
           }
         },
         "required": [
@@ -5042,7 +5201,8 @@
           "end",
           "status",
           "missed",
-          "checkedAt"
+          "checkedAt",
+          "completionNote"
         ],
         "description": "The next open session that hasn't ended"
       },
@@ -5251,11 +5411,16 @@
               "done",
               "skipped"
             ]
+          },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
           }
         },
-        "required": [
-          "status"
-        ]
+        "description": "Mark the session, or add, edit or clear its completion note. Either field can be sent alone."
       },
       "RoutineRunRefill": {
         "type": "object",
@@ -13337,7 +13502,7 @@
         "tags": [
           "Routines"
         ],
-        "summary": "Mark a session done or skipped, or open it again",
+        "summary": "Mark a session done or skipped, open it again, or change its completion note",
         "parameters": [
           {
             "schema": {

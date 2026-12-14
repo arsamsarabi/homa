@@ -41,6 +41,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planSuggestUndated: true,
       username: expect.any(String),
       davTasks: false,
+      palette: 'system',
     });
   });
 
@@ -61,6 +62,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planSuggestUndated: true,
       username: expect.any(String),
       davTasks: false,
+      palette: 'system',
     });
     expect(await (await get(a)).json()).toEqual({
       homeTz: 'Asia/Tehran',
@@ -75,6 +77,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planSuggestUndated: true,
       username: expect.any(String),
       davTasks: false,
+      palette: 'system',
     });
     expect(await (await get(b)).json()).toEqual({
       homeTz: null,
@@ -89,6 +92,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planSuggestUndated: true,
       username: expect.any(String),
       davTasks: false,
+      palette: 'system',
     });
 
     // A partial change keeps the rest; null goes back to the browser's zone.
@@ -105,6 +109,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planSuggestUndated: true,
       username: expect.any(String),
       davTasks: false,
+      palette: 'system',
     });
   });
 
@@ -124,6 +129,7 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
       planSuggestUndated: true,
       username: expect.any(String),
       davTasks: false,
+      palette: 'system',
     });
   });
 
@@ -136,6 +142,16 @@ describe.skipIf(!testDatabaseUrl)('settings', () => {
     expect((await patch(a, { workWeekDays: [] })).status).toBe(400);
     expect((await patch(a, { workWeekDays: [1, 1] })).status).toBe(400);
     expect((await patch(a, { workWeekDays: [7] })).status).toBe(400);
+    expect((await patch(a, { palette: 'neon-dark' })).status).toBe(400);
+  });
+
+  test('a named palette is saved for that user and system restores the device look', async () => {
+    const a = await signUp('palette-a@example.com');
+    const b = await signUp('palette-b@example.com');
+    expect(await (await patch(a, { palette: 'gruvbox-dark' })).json()).toMatchObject({ palette: 'gruvbox-dark' });
+    expect(await (await get(a)).json()).toMatchObject({ palette: 'gruvbox-dark' });
+    expect(await (await get(b)).json()).toMatchObject({ palette: 'system' });
+    expect(await (await patch(a, { palette: 'system' })).json()).toMatchObject({ palette: 'system' });
   });
 
   test('work week days can be set and cleared', async () => {

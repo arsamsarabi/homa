@@ -7,7 +7,7 @@ import { HoldLink, holdKey } from '@/pages/calendar/hold-chip';
 import { addedByName, useCalendarPageModel, useMyId, useTravelLabel } from '@/pages/calendar/model';
 import type { Placed, TimedItem } from '@/services/calendar-layout';
 import { occurrenceTitle } from '@/services/calendar-sharing';
-import { minutesFrom, sameDay } from '@/services/dates';
+import { minutesFrom, sameDay, startOfDay } from '@/services/dates';
 import { blockBox, type Ghost, HOUR_PX, ONE_LINE_PX, TWO_LINE_PX } from '@/services/time-grid';
 import classes from './TimeGrid.module.css';
 import type { ColumnBlock, TimeGridModel } from './useTimeGrid';
@@ -148,8 +148,13 @@ export function DayColumn({ grid, day, index, items, ghost, draftTitle, colors, 
         );
       })}
       {ghost?.day === index && <div className={classes.ghost} style={blockBox(ghost.from, ghost.to)} />}
-      {sameDay(day, grid.now) && (
-        <div className={classes.now} style={{ top: (minutesFrom(day, grid.now) / 60) * HOUR_PX }} />
+      {grid.days.some((d) => sameDay(d, grid.now)) && (
+        <div
+          className={classes.now}
+          data-now
+          data-today={sameDay(day, grid.now) || undefined}
+          style={{ top: (minutesFrom(startOfDay(grid.now), grid.now) / 60) * HOUR_PX }}
+        />
       )}
     </div>
   );

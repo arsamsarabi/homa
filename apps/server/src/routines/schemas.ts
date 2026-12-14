@@ -21,6 +21,7 @@ export const RoutineRun = z
     status: RunStatus,
     missed: z.boolean().openapi({ description: 'Open, and ended more than 24 hours ago' }),
     checkedAt: z.iso.datetime().nullable(),
+    completionNote: z.string().nullable().openapi({ description: 'Optional note after the session is done' }),
   })
   .openapi('RoutineRun', { description: 'One time you do a routine (a session)' });
 
@@ -90,7 +91,21 @@ export const RoutinePatch = RoutineFields.partial()
   .partial()
   .openapi('RoutinePatch');
 
-export const RunPatch = z.object({ status: RunStatus }).openapi('RoutineRunPatch');
+export const RunPatch = z
+  .object({
+    status: RunStatus.optional(),
+    completionNote: z
+      .string()
+      .trim()
+      .max(500)
+      .nullable()
+      .optional()
+      .transform((v) => (v === undefined ? undefined : v || null)),
+  })
+  .refine((v) => v.status !== undefined || v.completionNote !== undefined, 'nothing to change')
+  .openapi('RoutineRunPatch', {
+    description: 'Mark the session, or add, edit or clear its completion note. Either field can be sent alone.',
+  });
 export const RunsQuery = z.object({ from: When.optional(), to: When.optional() });
 export const Id = z.object({ id: z.uuid() });
 export const RunDeleteQuery = z.object({

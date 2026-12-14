@@ -69,6 +69,8 @@ export const tasks = pgTable(
     parentId: uuid('parent_id').references((): AnyPgColumn => tasks.id, { onDelete: 'cascade' }),
     title: text('title').notNull(),
     notes: text('notes'),
+    /** Optional short note after the task is done: how it went. Separate from the task's notes. */
+    completionNote: text('completion_note'),
     /** 0 none, 1 low, 2 medium, 3 high. */
     priority: smallint('priority').notNull().default(0),
     dueDate: date('due_date', { mode: 'string' }),
@@ -98,6 +100,7 @@ export const tasks = pgTable(
     check('tasks_estimate_range', sql`${t.estimateMinutes} is null or ${t.estimateMinutes} between 15 and 240`),
     check('tasks_due_time_needs_date', sql`${t.dueTime} is null or ${t.dueDate} is not null`),
     check('tasks_rrule_needs_date', sql`${t.rrule} is null or ${t.dueDate} is not null`),
+    check('tasks_completion_note', sql`${t.completionNote} is null or char_length(${t.completionNote}) <= 500`),
   ],
 );
 

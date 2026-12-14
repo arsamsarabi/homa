@@ -21,6 +21,8 @@ export {
   type Occurrence,
   OccurrenceListSchema,
   OccurrenceSchema,
+  REPEAT_CALENDARS,
+  type RepeatCalendar,
   SCOPES,
   type Scope,
 } from './calendar';

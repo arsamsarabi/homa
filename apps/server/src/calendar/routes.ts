@@ -225,6 +225,7 @@ export function calendarApi(deps?: { db: Db; auth: Auth }): OpenAPIHono<UserVars
           locationLat: input.locationLat,
           locationLng: input.locationLng,
           rrule: input.rrule ?? null,
+          repeatCalendar: input.repeatCalendar ?? null,
         },
         reminders,
       );

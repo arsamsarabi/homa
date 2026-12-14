@@ -1,0 +1,2 @@
+ALTER TABLE "events" ADD COLUMN "repeat_calendar" text;--> statement-breakpoint
+ALTER TABLE "events" ADD CONSTRAINT "events_repeat_calendar" CHECK ("events"."repeat_calendar" is null or "events"."repeat_calendar" in ('jalali', 'hebrew', 'dangi', 'indian'));

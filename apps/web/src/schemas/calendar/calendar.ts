@@ -67,6 +67,10 @@ export const OccurrenceSchema = z.object({
   tz: z.string(),
   recurring: z.boolean(),
   overridden: z.boolean(),
+  /** Yearly date in this second calendar; null for Gregorian. */
+  repeatCalendar: z.enum(['jalali', 'hebrew', 'dangi', 'indian']).nullable().default(null),
+  /** The series start, for a missing-day note on a yearly second-calendar occurrence. */
+  seriesStart: isoDateTime.nullable().default(null),
   /** The task this event is a time block for, and whether it is done. */
   taskId: z.string().nullable().default(null),
   taskDone: z.boolean().default(false),
@@ -81,6 +85,8 @@ export const OccurrenceSchema = z.object({
     .object({ id: z.string(), routineId: z.string(), status: z.enum(['open', 'done', 'skipped']) })
     .nullable()
     .default(null),
+  /** How the session went; null at free/busy. */
+  completionNote: z.string().nullable().default(null),
 });
 export type Occurrence = z.infer<typeof OccurrenceSchema>;
 export const OccurrenceListSchema = z.array(OccurrenceSchema);
@@ -99,6 +105,7 @@ export const EventSchema = z.object({
   allDay: z.boolean(),
   tz: z.string(),
   rrule: z.string().nullable(),
+  repeatCalendar: z.enum(['jalali', 'hebrew', 'dangi', 'indian']).nullable().default(null),
   travelMinutes: z.number().int().nullable().default(null),
   exdates: z.array(isoDateTime),
   /** Minutes before each occurrence's start. */
@@ -107,6 +114,9 @@ export const EventSchema = z.object({
   updatedAt: isoDateTime,
 });
 export type HomaEvent = z.infer<typeof EventSchema>;
+
+export const REPEAT_CALENDARS = ['jalali', 'hebrew', 'dangi', 'indian'] as const;
+export type RepeatCalendar = (typeof REPEAT_CALENDARS)[number];
 
 export const SCOPES = ['this', 'following', 'all'] as const;
 export type Scope = (typeof SCOPES)[number];

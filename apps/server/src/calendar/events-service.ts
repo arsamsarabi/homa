@@ -2,11 +2,13 @@
 // plan with @homa/core, write the rows, re-expand the cache. Events always stay the calendar owner's.
 import {
   applyPlacePatch,
+  assertRepeatCalendar,
   assertWritable,
   type EventFields,
   type EventPatch,
   ForbiddenError,
   type IcsEvent,
+  isYearlyCalendarRule,
   NotFoundError,
   normalizeReminders,
   opsForChange,
@@ -64,6 +66,7 @@ const patchColumns = (p: EventPatch): repo.EventColumns => ({
   ...(p.allDay !== undefined && { allDay: p.allDay }),
   ...(p.tz !== undefined && { tz: p.tz }),
   ...(p.rrule !== undefined && { rrule: p.rrule }),
+  ...(p.repeatCalendar !== undefined && { repeatCalendar: p.repeatCalendar }),
   ...(p.travelMinutes !== undefined && { travelMinutes: p.travelMinutes }),
   // All-day events have no travel time.
   ...(p.allDay && { travelMinutes: null }),
@@ -91,6 +94,8 @@ export function createEvent(
     const calendar = await requireEditCalendar(tx, userId, input.calendarId);
     const ownerId = calendar.ownerUserId;
     const isOwner = ownerId === userId;
+    const repeatCalendar = isYearlyCalendarRule(input.rrule) ? (input.repeatCalendar ?? null) : null;
+    assertRepeatCalendar(input.rrule, repeatCalendar);
     const row = await repo.insertEvent(tx, {
       ownerUserId: ownerId,
       createdByUserId: userId,
@@ -105,6 +110,7 @@ export function createEvent(
       allDay: input.allDay,
       tz: input.tz,
       rrule: input.rrule,
+      repeatCalendar,
       travelMinutes: input.allDay ? null : (input.travelMinutes ?? null),
       ...origin,
     });
@@ -143,6 +149,10 @@ export async function updateEvent(
     }
     if (patch.travelMinutes && (patch.allDay ?? e.allDay))
       throw new ValidationError("All-day events can't have travel time");
+    const nextRrule = patch.rrule !== undefined ? patch.rrule : e.rrule;
+    let nextCalendar = patch.repeatCalendar !== undefined ? patch.repeatCalendar : (e.repeatCalendar ?? null);
+    if (!isYearlyCalendarRule(nextRrule)) nextCalendar = null;
+    if (scope !== 'this') assertRepeatCalendar(nextRrule, nextCalendar);
     const placed = applyPlacePatch(e, patch);
     const placedPatch: EventPatch = { ...patch, ...placed };
     const plan = planChange(e, placedPatch, scope, recurrenceId);
@@ -159,6 +169,7 @@ export async function updateEvent(
           endAt: plan.end,
           exdates: plan.exdates,
           rdates: plan.rdates,
+          repeatCalendar: nextCalendar,
           // In another calendar the event is a new remote resource.
           ...(moved && { remoteHref: null, remoteEtag: null }),
         });
@@ -209,6 +220,7 @@ export async function updateEvent(
           startAt: plan.start,
           endAt: plan.end,
           rrule: plan.rrule,
+          repeatCalendar: nextCalendar,
           exdates: plan.exdates,
           rdates: plan.rdates,
         });
