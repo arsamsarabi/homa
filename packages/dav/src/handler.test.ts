@@ -311,3 +311,46 @@ describe('helpers', () => {
     expect(() => checkPreconditions(null, { ifMatch: null, ifNoneMatch: '*' })).not.toThrow();
   });
 });
+
+describe('limits on what an answer can hold', () => {
+  const NS = 'xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"';
+  const many = (from: number, n: number) => Array.from({ length: n }, (_, i) => `<d:p${from + i}/>`).join('');
+  const set = (props: string) => `<d:set><d:prop>${props}</d:prop></d:set>`;
+  const patch = (sets: string) => `<d:propertyupdate ${NS}>${sets}</d:propertyupdate>`;
+  const multiget = (props: string, hrefs: string) =>
+    `<c:calendar-multiget ${NS}><d:prop>${props}</d:prop>${hrefs}</c:calendar-multiget>`;
+  const CAL = '/dav/calendars/u1/cal/';
+
+  test('a property or href asked for again is answered once', async () => {
+    await send('PUT', `${CAL}a.ics`, ICS);
+    const found = await (await send('PROPFIND', CAL, PROPFIND('<d:getetag/>'.repeat(5000)), { depth: '1' })).text();
+    expect(found.match(/<d:getetag[ />]/g)).toHaveLength(2); // the collection and its one object
+    const body = multiget('<c:calendar-data/>'.repeat(100), `<d:href>${CAL}a.ics</d:href>`.repeat(100));
+    const got = await (await send('REPORT', CAL, body)).text();
+    expect(got.match(/BEGIN:VCALENDAR/g)).toHaveLength(1);
+  });
+
+  test('too many or too long property names are refused', async () => {
+    expect((await send('PROPFIND', CAL, PROPFIND(many(0, 64)))).status).toBe(207);
+    expect((await send('PROPFIND', CAL, PROPFIND(many(0, 65)))).status).toBe(400);
+    expect((await send('PROPFIND', CAL, PROPFIND(`<x:p xmlns:x="${'n'.repeat(5000)}"/>`))).status).toBe(400);
+    expect((await send('REPORT', CAL, multiget(many(0, 65), ''))).status).toBe(400);
+    // Counted across every set and remove, not one block at a time.
+    expect((await send('PROPPATCH', CAL, patch(set(many(0, 40)) + set(many(40, 40))))).status).toBe(400);
+  });
+
+  test('characters XML cannot hold never reach an answer', async () => {
+    store = new (class extends MemoryStore {
+      override readonly user = { id: 'u1', name: 'A\u0001￿da', email: 'ada@example.com' };
+    })();
+    await send('PUT', `${CAL}a.ics`, ICS.replace('UID:a', 'UID:a\r\nSUMMARY:x\u0001￿y'));
+    const bad = /[^\t\n\r\x20-퟿-�\u{10000}-\u{10FFFF}]/u;
+    const who = await (await send('PROPFIND', '/dav/principals/u1/', PROPFIND('<d:displayname/>'))).text();
+    expect(who).toContain('<d:displayname>Ada</d:displayname>');
+    const data = await (
+      await send('REPORT', CAL, multiget('<c:calendar-data/>', `<d:href>${CAL}a.ics</d:href>`))
+    ).text();
+    expect(data).toContain('SUMMARY:xy');
+    expect(data).not.toMatch(bad);
+  });
+});

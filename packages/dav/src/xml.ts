@@ -45,16 +45,36 @@ export const child = (el: Element | undefined, ns: string, name: string): Elemen
 
 export const text = (el: Element | undefined): string => (el?.textContent ?? '').trim();
 
-/** The property names listed in a `<prop>` element. */
-export const propKeys = (prop: Element | undefined): PropKey[] =>
+// Every name asked for is echoed once per object, so they are capped: Apple's clients ask for about 45.
+const MAX_PROPS = 64;
+const MAX_PROPS_LENGTH = 4096;
+
+/** Each name once; ValidationError (400) for more, or longer, than any client needs. */
+export function boundedProps(keys: readonly PropKey[]): PropKey[] {
+  const once = [...new Set(keys)];
+  if (once.length > MAX_PROPS || once.join('').length > MAX_PROPS_LENGTH) {
+    throw new ValidationError('Too many properties asked for');
+  }
+  return once;
+}
+
+/** The names in a `<prop>` element as sent: pass them through boundedProps before answering. */
+export const propNames = (prop: Element | undefined): PropKey[] =>
   prop ? elements(prop).map((p) => key(p.namespaceURI ?? '', p.localName ?? '')) : [];
+
+/** The property names asked for in a `<prop>` element, bounded. */
+export const propKeys = (prop: Element | undefined): PropKey[] => boundedProps(propNames(prop));
 
 /** Whether `el` is `{ns}name`. */
 export const is = (el: Element | null | undefined, ns: string, name: string): boolean =>
   !!el && el.namespaceURI === ns && el.localName === name;
 
-export const escapeXml = (s: string): string =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** Outside XML 1.0's Char: one of these anywhere makes the whole answer unreadable. */
+const NOT_XML = /[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
+
+export const escapeText = (s: string): string =>
+  s.replace(NOT_XML, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const escapeXml = (s: string): string => escapeText(s).replace(/"/g, '&quot;');
 
 /** An element for a property: `<d:displayname>inner</d:displayname>`, declaring unknown namespaces inline. */
 export function element(k: PropKey, inner = ''): string {

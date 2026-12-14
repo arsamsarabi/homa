@@ -84,10 +84,12 @@ const DAY_MS = 86_400_000;
 /** A problem with one event: it is skipped and the message becomes a warning. */
 class SkipEvent extends Error {}
 
-/** Drops control characters but tab and newlines (Postgres text can't hold NUL) and caps the length. */
+/** Drops control characters but tab and newlines (Postgres text can't hold NUL). */
+export const stripControls = (s: string): string => s.replace(/[^\P{Cc}\t\n\r]/gu, '');
+
+/** stripControls, trimmed and capped. */
 function clean(value: unknown, max: number): string {
-  return String(value ?? '')
-    .replace(/[^\P{Cc}\t\n\r]/gu, '')
+  return stripControls(String(value ?? ''))
     .trim()
     .slice(0, max);
 }
