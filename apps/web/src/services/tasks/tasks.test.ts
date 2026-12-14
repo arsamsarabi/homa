@@ -19,6 +19,7 @@ const task = (id: string, extra: Partial<Task> = {}): Task => ({
   estimateMinutes: null,
   block: null,
   completedAt: null,
+  completionNote: null,
   createdAt: '2026-11-01T00:00:00Z',
   updatedAt: '2026-11-01T00:00:00Z',
   ...extra,

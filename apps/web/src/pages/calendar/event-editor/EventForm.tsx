@@ -87,7 +87,13 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
             {t('editor.addedBy', { name: addedBy })}
           </Text>
         )}
-        {f.occurrence?.routineRun && <SessionCard run={f.occurrence.routineRun} summary={f.occurrence.summary} />}
+        {f.occurrence?.routineRun && (
+          <SessionCard
+            run={f.occurrence.routineRun}
+            summary={f.occurrence.summary}
+            completionNote={f.occurrence.completionNote}
+          />
+        )}
         <TextInput
           name="summary"
           aria-label={t('editor.title')}

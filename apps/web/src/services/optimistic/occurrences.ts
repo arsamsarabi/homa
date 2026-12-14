@@ -69,6 +69,7 @@ export function tempOccurrence(body: EventInput, tempId: string): Occurrence {
     travelMinutes: body.allDay ? null : (body.travelMinutes ?? null),
     pollId: null,
     routineRun: null,
+    completionNote: null,
   };
 }
 

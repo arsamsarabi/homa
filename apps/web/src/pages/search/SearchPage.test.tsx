@@ -37,6 +37,7 @@ const task = {
   tags: [],
   block: null,
   completedAt: null,
+  completionNote: null,
   reminders: [],
   createdAt: '2026-11-01T00:00:00Z',
   updatedAt: '2026-11-01T00:00:00Z',

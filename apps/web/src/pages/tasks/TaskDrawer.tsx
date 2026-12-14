@@ -2,7 +2,7 @@ import { Button, Checkbox, Group, NativeSelect, Stack, TagsInput, Text, Textarea
 import { IconChecklist } from '@tabler/icons-react';
 import { type ChangeEvent, type FormEvent, type JSX, type KeyboardEvent, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormDrawer, FormFooter, ReminderChips, RepeatPicker, useSecondPicker } from '@/components';
+import { CompletionNote, FormDrawer, FormFooter, ReminderChips, RepeatPicker, useSecondPicker } from '@/components';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { useTaskMutations } from '@/hooks/tasks';
 import type { Task } from '@/schemas';
@@ -41,6 +41,7 @@ function TaskForm({
   const [subtask, setSubtask] = useState('');
   const subtasks = task.parentId ? [] : m.subtasksOf(task.id);
   const [estimate, setEstimate] = useState<number | null>(task.estimateMinutes);
+  const [askSubtask, setAskSubtask] = useState<Task>();
   const [rrule, setRrule] = useState<string | null>(task.rrule);
   // Inline Alert owns failure feedback; do not also toast.
   const fail = (err: Error): void => setError(err.message);
@@ -203,7 +204,14 @@ function TaskForm({
                   radius="xl"
                   label={s.title}
                   checked={s.completedAt !== null}
-                  onChange={(): void => (s.completedAt ? reopen : complete).mutate(s.id, { onError: fail })}
+                  onChange={(): void =>
+                    (s.completedAt ? reopen : complete).mutate(s.id, {
+                      onSuccess: (): void => {
+                        if (!s.completedAt) setAskSubtask(s);
+                      },
+                      onError: fail,
+                    })
+                  }
                 />
               ))}
               <TextInput
@@ -220,6 +228,41 @@ function TaskForm({
         </Stack>
       </form>
       {/* Outside the form so Block time fields do not mark the task draft dirty. */}
+      {(task.completedAt || task.completionNote) && (
+        <CompletionNote
+          note={task.completionNote}
+          asking={Boolean(task.completedAt)}
+          saving={update.isPending}
+          onSave={(note: string | null): void =>
+            update.mutate(
+              { id: task.id, completionNote: note },
+              {
+                onSuccess: () => announce(t(note ? 'completion.saved' : 'completion.cleared')),
+                onError: fail,
+              },
+            )
+          }
+        />
+      )}
+      {askSubtask && (
+        <CompletionNote
+          note={null}
+          asking
+          saving={update.isPending}
+          onSave={(note: string | null): void =>
+            update.mutate(
+              { id: askSubtask.id, completionNote: note },
+              {
+                onSuccess: (): void => {
+                  announce(t(note ? 'completion.saved' : 'completion.cleared'));
+                  setAskSubtask(undefined);
+                },
+                onError: fail,
+              },
+            )
+          }
+        />
+      )}
       <TaskBlock task={task} />
       {subtasks.length > 0 && (
         <Text size="xs" c="dimmed">

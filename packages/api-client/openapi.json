@@ -690,6 +690,13 @@
             ],
             "description": "The routine run (session) this event holds; only for the routine’s owner"
           },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How a routine session went. Shown to anyone who can see the event details; null at free/busy"
+          },
           "createdBy": {
             "allOf": [
               {
@@ -723,6 +730,7 @@
           "travelMinutes",
           "pollId",
           "routineRun",
+          "completionNote",
           "createdBy"
         ]
       },
@@ -1783,6 +1791,13 @@
             ],
             "format": "date-time"
           },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional note after the task is done"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1809,6 +1824,7 @@
           "reminders",
           "block",
           "completedAt",
+          "completionNote",
           "createdAt",
           "updatedAt"
         ]
@@ -2921,6 +2937,13 @@
               60
             ],
             "description": "Minutes before the due (09:00 for a date-only due), at most 5"
+          },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
           }
         }
       },
@@ -4924,6 +4947,13 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional note after the session is done"
           }
         },
         "required": [
@@ -4934,7 +4964,8 @@
           "end",
           "status",
           "missed",
-          "checkedAt"
+          "checkedAt",
+          "completionNote"
         ],
         "description": "The next open session that hasn't ended"
       },
@@ -5143,11 +5174,16 @@
               "done",
               "skipped"
             ]
+          },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
           }
         },
-        "required": [
-          "status"
-        ]
+        "description": "Mark the session, or add, edit or clear its completion note. Either field can be sent alone."
       },
       "RoutineRunRefill": {
         "type": "object",
@@ -13052,7 +13088,7 @@
         "tags": [
           "Routines"
         ],
-        "summary": "Mark a session done or skipped, or open it again",
+        "summary": "Mark a session done or skipped, open it again, or change its completion note",
         "parameters": [
           {
             "schema": {

@@ -24,6 +24,7 @@ const task = (title: string, extra: Partial<Task> = {}): Task => ({
   estimateMinutes: null,
   block: null,
   completedAt: null,
+  completionNote: null,
   createdAt: '2026-11-01T00:00:00Z',
   updatedAt: '2026-11-01T00:00:00Z',
   ...extra,
@@ -121,7 +122,29 @@ describe('tasks page', () => {
 
     fireEvent.click(within(main).getByRole('checkbox', { name: 'Complete "Buy milk"' }));
     await waitFor(() => expect(sent[1]).toMatchObject({ method: 'POST', path: '/api/tasks/Buy-milk/complete' }));
-    await waitFor(() => expect(within(main).queryByText('Buy milk')).toBeNull());
+    await waitFor(() => expect(within(main).queryByRole('checkbox', { name: 'Complete "Buy milk"' })).toBeNull());
+    expect(within(main).getByLabelText('How did it go?')).toBeTruthy();
+    fireEvent.click(within(main).getByRole('button', { name: 'Not now' }));
+    expect(within(main).queryByLabelText('How did it go?')).toBeNull();
+  });
+
+  test('a completed task keeps a completion note in the drawer, and it can be edited', async () => {
+    const { api, sent } = fakeTasks([
+      task('Write the letter', { completedAt: '2026-11-21T10:00:00Z', completionNote: 'Done enough' }),
+    ]);
+    renderApp('/tasks?list=completed&task=Write-the-letter', api);
+    const drawer = await screen.findByRole('dialog', { name: 'Edit task' });
+    expect(within(drawer).getByText('Done enough')).toBeTruthy();
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Edit note' }));
+    fireEvent.change(within(drawer).getByLabelText('How did it go?'), { target: { value: 'Finished it' } });
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Save note' }));
+    await waitFor(() =>
+      expect(sent[0]).toMatchObject({
+        method: 'PATCH',
+        path: '/api/tasks/Write-the-letter',
+        body: { completionNote: 'Finished it' },
+      }),
+    );
   });
 
   test('quick add reads a date from the line and shows it before adding', async () => {

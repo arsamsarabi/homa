@@ -235,6 +235,8 @@ export async function deleteRun(
   });
 }
 
+export type RunPatch = { status?: RunStatus; completionNote?: string | null };
+
 /** Ticks a run done or skipped, or opens it again. */
 export async function setRunStatus(
   db: Db,
@@ -243,11 +245,29 @@ export async function setRunStatus(
   status: RunStatus,
   now: Date = new Date(),
 ): Promise<repo.RunRow> {
+  return updateRun(db, userId, id, { status }, now);
+}
+
+/** Marks a session and/or sets its completion note. Completing does not need a note. */
+export async function updateRun(
+  db: Db,
+  userId: string,
+  id: string,
+  patch: RunPatch,
+  now: Date = new Date(),
+): Promise<repo.RunRow> {
   const run = await repo.findOwnedRun(db, userId, id);
   if (!run) throw new NotFoundError();
-  // An open run without its event would count as skipped again at once.
-  if (status === 'open' && !run.eventId) throw new ValidationError("This session's event was deleted");
-  const row = await repo.setRunStatus(db, id, status, status === 'open' ? null : now);
+  if (patch.status === 'open' && !run.eventId) throw new ValidationError("This session's event was deleted");
+  if (patch.completionNote != null && patch.completionNote.length > 500)
+    throw new ValidationError('A completion note can be at most 500 characters');
+  const row = await repo.patchRun(db, id, {
+    ...(patch.status !== undefined && {
+      status: patch.status,
+      checkedAt: patch.status === 'open' ? null : now,
+    }),
+    ...(patch.completionNote !== undefined && { completionNote: patch.completionNote }),
+  });
   if (!row) throw new NotFoundError();
   return row;
 }

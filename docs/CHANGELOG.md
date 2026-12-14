@@ -4,7 +4,10 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+After you mark a routine session or a task done, Homa asks **How did it go?** You can skip the note; the item stays done. You can add, edit or clear it later. Session notes show to anyone who can see the event details, and stay off free/busy. Task notes stay with you.
+
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.5.0 (Unraid already follows `latest`).
+
 
 ## [1.5.0] - 2026-12-06
 

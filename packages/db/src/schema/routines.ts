@@ -77,6 +77,8 @@ export const routineRuns = pgTable(
       .notNull()
       .default('open'),
     checkedAt: timestamp('checked_at', { withTimezone: true }),
+    /** Optional short note after the session is done: how it went. Separate from the routine's notes. */
+    completionNote: text('completion_note'),
     /** When the "Did you do it?" nudge went out; null until then. */
     nudgedAt: timestamp('nudged_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -86,5 +88,6 @@ export const routineRuns = pgTable(
     // The nudge job's sweep: open runs not nudged yet, by end.
     index('routine_runs_nudge_idx').on(t.endsAt).where(sql`${t.status} = 'open' and ${t.nudgedAt} is null`),
     check('routine_runs_status', sql`${t.status} in ('open', 'done', 'skipped')`),
+    check('routine_runs_completion_note', sql`${t.completionNote} is null or char_length(${t.completionNote}) <= 500`),
   ],
 );

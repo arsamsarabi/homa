@@ -38,6 +38,10 @@ export type TasksPageModel = {
   tz: string;
   labels: DueLabels;
   toggle: (t: Task) => void;
+  /** After completing: the task to ask "How did it go?" about. Completing does not wait on the note. */
+  askNote?: { id: string; title: string };
+  dismissNote: () => void;
+  saveNote: (note: string | null) => void;
   editing?: Task;
   openTask: (id: string | undefined) => void;
   projectDraft?: ProjectDraft;
@@ -63,9 +67,10 @@ export function useTasksPage(): TasksPageModel {
   const completed = useCompletedTasks(view.kind === 'completed');
   const projects = useProjects();
   const tags = useTags();
-  const { complete, reopen } = useTaskMutations();
+  const { complete, reopen, update } = useTaskMutations();
   const [projectDraft, setProjectDraft] = useState<ProjectDraft>();
   const [tagEditing, setTagEditing] = useState<Tag>();
+  const [askNote, setAskNote] = useState<{ id: string; title: string }>();
 
   const openList = open.data ?? EMPTY;
   const doneList = completed.data ?? EMPTY;
@@ -88,14 +93,30 @@ export function useTasksPage(): TasksPageModel {
       return;
     }
     complete.mutate(task.id, {
-      onSuccess: (after: Task) =>
+      onSuccess: (after: Task) => {
+        setAskNote({ id: after.id, title: task.title });
         announce(
           after.completedAt
             ? t('tasks.done', { title: task.title })
             : t('tasks.dueAgain', { title: task.title, when: labels.due(after) }),
-        ),
+        );
+      },
       onError: fail,
     });
+  };
+  const dismissNote = (): void => setAskNote(undefined);
+  const saveNote = (note: string | null): void => {
+    if (!askNote) return;
+    update.mutate(
+      { id: askNote.id, completionNote: note },
+      {
+        onSuccess: (): void => {
+          announce(t(note ? 'completion.saved' : 'completion.cleared'));
+          setAskNote(undefined);
+        },
+        onError: fail,
+      },
+    );
   };
 
   // The open task lives in the URL (?task=…), so search results and links can open it.
@@ -124,6 +145,9 @@ export function useTasksPage(): TasksPageModel {
     tz,
     labels,
     toggle,
+    askNote,
+    dismissNote,
+    saveNote,
     editing: search.task ? byId.get(search.task) : undefined,
     openTask,
     projectDraft,

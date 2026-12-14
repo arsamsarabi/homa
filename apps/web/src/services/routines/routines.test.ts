@@ -36,6 +36,7 @@ const run = (id: string, start: string, end: string): RoutineRun => ({
   status: 'open',
   missed: false,
   checkedAt: null,
+  completionNote: null,
 });
 const DEFAULTS = { calendarId: 'c1', tz: 'Asia/Tehran', color: '#669070' };
 
