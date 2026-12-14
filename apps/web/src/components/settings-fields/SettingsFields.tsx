@@ -1,8 +1,7 @@
-import { Checkbox, NativeSelect, Radio, Select, Stack, Switch } from '@mantine/core';
+import { NativeSelect, Radio, Select, Stack, Switch } from '@mantine/core';
 import { type ChangeEvent, type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  DEFAULT_WORK_WEEK_DAYS,
   SECONDARY_CALENDAR_SCRIPTS,
   SECONDARY_CALENDARS,
   type SecondaryCalendar,
@@ -12,6 +11,7 @@ import {
 import { calendarLocale } from '@/services/locale';
 import { DEFAULT_REMINDER, offsetLabel, REMINDER_PRESETS } from '@/services/reminders';
 import { timeZones } from '@/services/zones';
+import { WorkWeekDays } from './WorkWeekDays';
 
 export type SettingsFieldsProps = {
   value: Settings;
@@ -58,7 +58,11 @@ export function SettingsFields({ value, browserTz, onChange, essentials }: Setti
     [t],
   );
   const reminder = value.defaultReminderMinutes === undefined ? DEFAULT_REMINDER : value.defaultReminderMinutes;
-  const workWeekDays = value.workWeekDays ?? [...DEFAULT_WORK_WEEK_DAYS];
+  const secondaryOptions = useMemo(
+    (): { value: string; label: string }[] =>
+      SECONDARY_CALENDARS.map((c) => ({ value: c, label: t(`settings.secondary.${c}`) })),
+    [t],
+  );
   return (
     <Stack>
       <Select
@@ -81,40 +85,22 @@ export function SettingsFields({ value, browserTz, onChange, essentials }: Setti
         maxDropdownHeight={300}
       />
       {!essentials && (
-        <Checkbox.Group
-          label={t('settings.workWeekDays')}
-          description={t('settings.workWeekDaysHint')}
-          value={workWeekDays.map(String)}
-          onChange={(picked: string[]): void => {
-            if (picked.length < 1 || picked.length > 7) return;
-            const days = picked.map(Number).filter((d) => d >= 0 && d <= 6);
-            if (days.length < 1) return;
-            onChange({ workWeekDays: days });
-          }}
-        >
-          <Stack mt="xs" gap="xs">
-            {weekDays.map((d) => (
-              <Checkbox
-                key={d.value}
-                value={d.value}
-                label={d.label}
-                disabled={workWeekDays.length === 1 && workWeekDays[0] === Number(d.value)}
-              />
-            ))}
-          </Stack>
-        </Checkbox.Group>
+        <WorkWeekDays
+          value={value.workWeekDays}
+          weekStart={value.weekStart}
+          onChange={(days: number[]): void => onChange({ workWeekDays: days })}
+        />
       )}
-      <Radio.Group
+      <Select
         label={t('settings.secondaryCalendar')}
+        data={secondaryOptions}
         value={value.secondaryCalendar}
-        onChange={(v: string): void => onChange({ secondaryCalendar: v as SecondaryCalendar })}
-      >
-        <Stack mt="xs" gap="xs">
-          {SECONDARY_CALENDARS.map((c) => (
-            <Radio key={c} value={c} label={t(`settings.secondary.${c}`)} />
-          ))}
-        </Stack>
-      </Radio.Group>
+        onChange={(v: string | null): void => {
+          if (v) onChange({ secondaryCalendar: v as SecondaryCalendar });
+        }}
+        searchable
+        allowDeselect={false}
+      />
       {value.secondaryCalendar !== 'none' && (
         <Radio.Group
           label={t('settings.secondaryScript.label')}

@@ -7,7 +7,7 @@
   height: 100%;
   min-height: 420px;
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: 12px;
+  border-radius: var(--mantine-radius-default);
   overflow: hidden;
   user-select: none;
 }
@@ -118,7 +118,7 @@
   overflow: hidden;
   padding: 2px 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--mantine-radius-default);
   border-inline-start: 3px solid var(--c, var(--mantine-primary-color-filled));
   font: inherit;
   font-size: 12px;
@@ -140,7 +140,7 @@
   padding: 0 6px;
   border: 1px dashed color-mix(in srgb, var(--c, var(--mantine-primary-color-filled)) 60%, transparent);
   border-bottom: 0;
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--mantine-radius-default) var(--mantine-radius-default) 0 0;
   font-size: 11px;
   line-height: 1.2;
   color: var(--mantine-color-dimmed);
@@ -253,7 +253,7 @@
 
 .allDayDraft {
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: var(--mantine-radius-default);
   border: 1px dashed var(--mantine-primary-color-filled);
   background: color-mix(in srgb, var(--mantine-primary-color-filled) 25%, transparent);
   font-size: 12px;
@@ -271,9 +271,11 @@
 .now {
   position: absolute;
   inset-inline: 0;
-  height: 2px;
+  height: 1px;
   background: var(--mantine-color-almond-5);
   pointer-events: none;
+  /* Both heights share one center, so the 1px line crosses the middle of today's 3px line. */
+  transform: translateY(-50%);
 }
 
 .now[data-today] {
@@ -300,7 +302,7 @@
   text-overflow: ellipsis;
   padding: 2px 4px;
   border: 1px dashed var(--mantine-primary-color-filled);
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--mantine-radius-default);
   background: repeating-linear-gradient(
     135deg,
     transparent 0 6px,

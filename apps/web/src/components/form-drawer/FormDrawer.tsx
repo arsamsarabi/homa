@@ -51,7 +51,7 @@ export function FormDrawer(props: FormDrawerProps): JSX.Element {
         title={
           <Group gap="sm" wrap="nowrap" align="flex-start">
             {props.icon && (
-              <ThemeIcon variant="light" size="lg" radius="md" aria-hidden>
+              <ThemeIcon variant="light" size="lg" aria-hidden>
                 {props.icon}
               </ThemeIcon>
             )}
@@ -75,8 +75,8 @@ export function FormDrawer(props: FormDrawerProps): JSX.Element {
             <Stack aria-busy aria-label={t('common.loading')}>
               {Array.from({ length: SKELETON_ROWS }, (_, i) => (
                 <Stack key={i} gap={6}>
-                  <Skeleton h={12} w="30%" radius="sm" />
-                  <Skeleton h={36} radius="md" />
+                  <Skeleton h={12} w="30%" />
+                  <Skeleton h={36} />
                 </Stack>
               ))}
             </Stack>

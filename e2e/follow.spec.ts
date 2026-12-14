@@ -55,6 +55,7 @@ test('follow a person and read their feed until they remove you @smoke', async (
 
   // Ada follows Bob from Settings → People.
   await page.goto('/settings?tab=people');
+  await page.getByLabel('Name or email').fill(bobName);
   const people = page.getByRole('list', { name: 'Follow someone' });
   await toastsGone(page);
   await people.getByRole('button', { name: `Follow ${bobName}` }).click();

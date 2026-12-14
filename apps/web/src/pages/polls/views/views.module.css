@@ -17,7 +17,7 @@
   min-block-size: 32px;
   padding-inline: var(--mantine-spacing-sm);
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: 999px;
+  border-radius: var(--mantine-radius-default);
   font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-text);
   background: var(--mantine-color-body);
@@ -236,7 +236,7 @@
   padding: 2px 4px;
   vertical-align: top;
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-xs);
+  border-radius: var(--mantine-radius-default);
   background: var(--heat-bg);
   color: var(--heat-fg);
   font-size: var(--mantine-font-size-xs);
@@ -341,7 +341,7 @@
   inline-size: 18px;
   block-size: 12px;
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: 2px;
+  border-radius: var(--mantine-radius-default);
   background: var(--heat-bg);
 }
 
@@ -384,7 +384,7 @@
 .peopleScroll {
   max-inline-size: 100%;
   overflow-x: auto;
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--mantine-radius-default);
 }
 
 .peopleTable {
@@ -428,7 +428,7 @@
 .dayBtn,
 .everyoneBtn {
   min-block-size: 32px;
-  border-radius: var(--mantine-radius-xs);
+  border-radius: var(--mantine-radius-default);
   color: inherit;
   font: inherit;
 }
@@ -457,7 +457,7 @@
   min-inline-size: 2.5rem;
   block-size: 1.75rem;
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-xs);
+  border-radius: var(--mantine-radius-default);
   background: var(--mantine-color-body);
   text-align: center;
   transition:
@@ -505,7 +505,7 @@
   block-size: 0.875rem;
   overflow: hidden;
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: 2px;
+  border-radius: var(--mantine-radius-default);
 }
 
 .seg {
@@ -514,7 +514,7 @@
 
 .mark {
   padding-inline: 4px;
-  border-radius: 999px;
+  border-radius: var(--mantine-radius-default);
   background: var(--mantine-color-body);
   color: var(--mantine-color-text);
   font-weight: 600;

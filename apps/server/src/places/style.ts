@@ -9,10 +9,26 @@ function rewrite(value: unknown, origin: string, prefix: string): unknown {
   if (Array.isArray(value)) return value.map((v) => rewrite(v, origin, prefix));
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value)) out[k] = rewrite(v, origin, prefix);
+    for (const [k, v] of Object.entries(value)) {
+      // MapLibre appends .json and .png to the sprite URL. A query string cannot take that suffix.
+      out[k] = k === 'sprite' && typeof v === 'string' ? rewriteSprite(v, origin, prefix) : rewrite(v, origin, prefix);
+    }
     return out;
   }
   return value;
+}
+
+function rewriteSprite(value: string, origin: string, prefix: string): string {
+  if (!/^https?:\/\//i.test(value)) return value;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return value;
+  }
+  if (url.origin !== origin) return '';
+  const base = prefix.endsWith('/asset') ? `${prefix.slice(0, -'/asset'.length)}/sprite` : `${prefix}/sprite`;
+  return `${base}${url.pathname}`;
 }
 
 function rewriteUrl(value: string, origin: string, prefix: string): string {

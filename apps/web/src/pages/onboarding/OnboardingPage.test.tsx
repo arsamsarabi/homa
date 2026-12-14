@@ -9,10 +9,16 @@ function newAccount(connections: unknown[] = []) {
     if (url.pathname === '/api/settings' && req.method === 'PATCH') {
       const body = await req.json();
       sent.push(body);
-      return json({ homeTz: null, secondaryCalendar: 'none', sharingPreset: 'private', ...body });
+      return json({
+        homeTz: null,
+        secondaryCalendar: 'none',
+        sharingPreset: 'private',
+        palette: 'homa-light',
+        ...body,
+      });
     }
     if (url.pathname === '/api/settings')
-      return json({ homeTz: null, secondaryCalendar: 'none', sharingPreset: 'private' });
+      return json({ homeTz: null, secondaryCalendar: 'none', sharingPreset: 'private', palette: 'homa-light' });
     if (url.pathname === '/api/calendars') return json([]);
     if (url.pathname === '/api/connections') return json(connections);
     return signedIn(url, req);
@@ -31,7 +37,10 @@ describe('onboarding', () => {
     await screen.findByText(/Where you are and how your week looks/);
     // The first step a new account sees has nothing to go back to.
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
-    fireEvent.click(screen.getByLabelText('Jalali (Solar Hijri), with Persian occasions'));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Second calendar' }));
+    fireEvent.click(
+      await screen.findByRole('option', { name: 'Jalali (Solar Hijri), with Persian occasions', hidden: true }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
     fireEvent.click(await screen.findByLabelText('Only me'));

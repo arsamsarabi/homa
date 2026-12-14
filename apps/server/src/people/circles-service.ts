@@ -45,6 +45,10 @@ export type CirclePatchInput = {
 
 export const listPeople = (db: Db, userId: string): Promise<repo.Person[]> => repo.listPeople(db, userId);
 
+/** Matches for Follow someone. Two characters minimum is checked by the route. */
+export const searchPeople = (db: Db, userId: string, q: string): Promise<repo.Person[]> =>
+  repo.searchPeople(db, userId, q, 20);
+
 export const listCircles = (db: Db, userId: string): Promise<repo.CircleWithMembers[]> => repo.listCircles(db, userId);
 
 /** Checks the members are other people on the instance; returns them without duplicates. */

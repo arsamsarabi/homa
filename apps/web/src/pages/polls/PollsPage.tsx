@@ -1,9 +1,9 @@
-import { Badge, Button, Card, Container, Group, Loader, Stack, Tabs, Text, Title } from '@mantine/core';
+import { Badge, Button, Card, Group, Loader, Stack, Tabs, Text } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PageBreadcrumbs, PageTabs, QueryErrorAlert } from '@/components';
+import { PageShell, PageTabs, QueryErrorAlert } from '@/components';
 import { usePolls } from '@/hooks/polls';
 import { useHomeZone } from '@/hooks/settings';
 import { POLL_TABS, type PollSummary, type PollTab } from '@/schemas';
@@ -24,32 +24,31 @@ export function PollsPage(): JSX.Element {
   const pick = (next: PollTab): void => void navigate({ to: '/polls', search: { tab: next }, replace: true });
 
   return (
-    <Container size="lg" py="xl">
-      <Stack>
-        <PageBreadcrumbs trail={[{ label: t('polls.title') }]} />
-        <Group justify="space-between">
-          <Title order={1}>{t('polls.title')}</Title>
-          <Button leftSection={<IconPlus size={16} aria-hidden />} onClick={(): void => setCreating(true)}>
-            {t('polls.new')}
-          </Button>
-        </Group>
-        <PageTabs
-          tabs={POLL_TABS}
-          value={tab}
-          onChange={pick}
-          label={(x: PollTab): string =>
-            x === 'answer' && answer.data?.length
-              ? `${t('polls.tabs.answer')} (${answer.data.length})`
-              : t(`polls.tabs.${x}`)
-          }
-        >
-          {POLL_TABS.map((x) => (
-            <Tabs.Panel key={x} value={x}>
-              <PollList view={x} onNew={(): void => setCreating(true)} />
-            </Tabs.Panel>
-          ))}
-        </PageTabs>
-      </Stack>
+    <PageShell
+      crumb={t('polls.title')}
+      title={t('polls.title')}
+      action={
+        <Button leftSection={<IconPlus size={16} aria-hidden />} onClick={(): void => setCreating(true)}>
+          {t('polls.new')}
+        </Button>
+      }
+    >
+      <PageTabs
+        tabs={POLL_TABS}
+        value={tab}
+        onChange={pick}
+        label={(x: PollTab): string =>
+          x === 'answer' && answer.data?.length
+            ? `${t('polls.tabs.answer')} (${answer.data.length})`
+            : t(`polls.tabs.${x}`)
+        }
+      >
+        {POLL_TABS.map((x) => (
+          <Tabs.Panel key={x} value={x}>
+            <PollList view={x} onNew={(): void => setCreating(true)} />
+          </Tabs.Panel>
+        ))}
+      </PageTabs>
       <PollEditor
         opened={creating}
         onClose={(): void => setCreating(false)}
@@ -58,7 +57,7 @@ export function PollsPage(): JSX.Element {
           void navigate({ to: '/polls/$pollId', params: { pollId: id } });
         }}
       />
-    </Container>
+    </PageShell>
   );
 }
 

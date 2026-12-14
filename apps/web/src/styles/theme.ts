@@ -1,8 +1,11 @@
 import {
+  Badge,
+  Chip,
   type CSSVariablesResolver,
   createTheme,
   type MantineColorsTuple,
   type MantineThemeOverride,
+  Pill,
   virtualColor,
 } from '@mantine/core';
 
@@ -57,11 +60,27 @@ export const theme: MantineThemeOverride = createTheme({
   fontFamily: 'Satoshi, system-ui, sans-serif',
   headings: { fontFamily: 'Rajdhani, system-ui, sans-serif', fontWeight: '700' },
   defaultRadius: 'md',
+  // Default chips leave checked text white. A light fill needs the same contrast as a filled button.
+  // Chip, Badge, and Pill ship as pills. The rest of the app uses the theme radius.
+  components: {
+    Chip: Chip.extend({ defaultProps: { color: 'primary', radius: 'md' } }),
+    Badge: Badge.extend({ defaultProps: { radius: 'md' } }),
+    Pill: Pill.extend({ defaultProps: { radius: 'md' } }),
+  },
 });
 
 // Page background in light (cards stay on the lighter `white`); dark uses the dark scale's 7.
+// Light dimmed and placeholder are the brand muted text. Mantine's grey fails 4.5:1 on the page.
+// Dark placeholder is the same lilac as dimmed. Mantine's darker grey fails on the card.
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: {},
-  light: { '--mantine-color-body': '#f9f5f2' },
-  dark: {},
+  light: {
+    '--mantine-color-body': '#f9f5f2',
+    '--mantine-color-dimmed': '#4a4e69',
+    '--mantine-color-placeholder': '#4a4e69',
+  },
+  dark: {
+    '--mantine-color-dimmed': '#a99ca7',
+    '--mantine-color-placeholder': '#a99ca7',
+  },
 });

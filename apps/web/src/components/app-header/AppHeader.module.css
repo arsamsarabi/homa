@@ -3,14 +3,14 @@
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-default);
 }
 
 .account {
   padding-block: 4px;
   padding-inline: 4px 8px;
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-xl);
+  border-radius: var(--mantine-radius-default);
   transition: background-color 120ms ease;
 }
 
@@ -60,7 +60,7 @@
   color: var(--mantine-color-dimmed);
   padding: 0 5px;
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--mantine-radius-default);
 }
 
 .prefs {

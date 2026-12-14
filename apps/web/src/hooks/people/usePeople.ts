@@ -34,6 +34,17 @@ export const usePeople = (): UseQueryResult<Person[]> =>
     queryFn: async (): Promise<Person[]> => PersonListSchema.parse(await unwrap(homaClient.GET('/people'))),
   });
 
+/** Follow someone: matches for a name or email. Off until the query has two characters. */
+export const usePeopleSearch = (q: string): UseQueryResult<Person[]> => {
+  const query = q.trim();
+  return useQuery({
+    queryKey: [...peopleKeys.people, 'search', query],
+    enabled: query.length >= 2,
+    queryFn: async (): Promise<Person[]> =>
+      PersonListSchema.parse(await unwrap(homaClient.GET('/people/search', { params: { query: { q: query } } }))),
+  });
+};
+
 export const useInvites = (enabled = true): UseQueryResult<Invite[]> =>
   useQuery({
     queryKey: peopleKeys.invites,

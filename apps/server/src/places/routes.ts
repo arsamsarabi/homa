@@ -93,6 +93,19 @@ export function placesApi(deps?: PlacesDeps): OpenAPIHono<UserVars> {
     return deps.maps;
   };
 
+  // MapLibre appends .json and .png, so the sprite URL is a path, not the query asset route.
+  app.get('/maps/sprite/*', async (c) => {
+    const marker = '/maps/sprite';
+    const path = c.req.path.slice(c.req.path.indexOf(marker) + marker.length) || '/';
+    const asset = await mapAsset(maps(), path);
+    const bytes = new Uint8Array(asset.bytes.byteLength);
+    bytes.set(asset.bytes);
+    return c.body(bytes, 200, {
+      'content-type': asset.contentType ?? 'application/octet-stream',
+      'cache-control': 'public, max-age=86400',
+    });
+  });
+
   return app
     .openapi(r.search, async (c) => {
       const { q, lang } = c.req.valid('query');

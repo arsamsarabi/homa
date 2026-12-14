@@ -5,7 +5,7 @@
   min-inline-size: 0;
   padding: 1px 4px;
   border: 1px dashed var(--mantine-primary-color-filled);
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--mantine-radius-default);
   background: repeating-linear-gradient(
     135deg,
     transparent 0 6px,

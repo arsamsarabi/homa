@@ -77,7 +77,7 @@
 .proposed {
   position: absolute;
   overflow: hidden;
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--mantine-radius-default);
   padding: 2px 4px;
   white-space: nowrap;
   text-overflow: ellipsis;

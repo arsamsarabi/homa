@@ -23,6 +23,7 @@ import {
   InviteInput,
   InviteLookup,
   InviteLookupQuery,
+  PeopleSearchQuery,
   Person,
   PersonGrant,
   PersonGrantInput,
@@ -38,6 +39,15 @@ const r = {
     tags,
     summary: 'Everyone else on this instance, by name',
     responses: { 200: jsonContent(z.array(Person), 'People'), 401: errors[401] },
+  }),
+  searchPeople: createRoute({
+    method: 'get',
+    path: '/people/search',
+    operationId: 'searchPeople',
+    tags,
+    summary: 'People whose name or email contains the query, not yourself or a banned account',
+    request: { query: PeopleSearchQuery },
+    responses: { 200: jsonContent(z.array(Person), 'Matches'), 400: errors[400], 401: errors[401] },
   }),
   listInvites: createRoute({
     method: 'get',
@@ -151,7 +161,16 @@ const r = {
   }),
 };
 
-const PATHS = ['/people', '/invites', '/invites/*', '/circles', '/circles/*', '/person-grants', '/person-grants/*'];
+const PATHS = [
+  '/people',
+  '/people/search',
+  '/invites',
+  '/invites/*',
+  '/circles',
+  '/circles/*',
+  '/person-grants',
+  '/person-grants/*',
+];
 
 /** People routes. Without `deps` (the OpenAPI dump) they're described but answer 401. */
 export function peopleApi(deps?: {
@@ -173,6 +192,9 @@ export function peopleApi(deps?: {
 
   return app
     .openapi(r.listPeople, async (c) => c.json(await circles.listPeople(db(), c.var.userId), 200))
+    .openapi(r.searchPeople, async (c) =>
+      c.json(await circles.searchPeople(db(), c.var.userId, c.req.valid('query').q), 200),
+    )
     .openapi(r.listInvites, async (c) => c.json((await invites.listInvites(db(), c.var.userId)).map(inviteOut), 200))
     .openapi(r.createInvite, async (c) => {
       const send = deps?.notify?.sendMail;

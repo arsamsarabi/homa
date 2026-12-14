@@ -7,6 +7,23 @@
   padding-inline: 2px;
 }
 
+.titleBtn {
+  display: block;
+  cursor: pointer;
+  color: inherit;
+  border-radius: var(--mantine-radius-default);
+  min-width: 7.5rem;
+}
+
+.titleBtn:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.titleBtn:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+
 .titles {
   min-width: 7.5rem;
   padding-inline: 4px;

@@ -10,7 +10,7 @@ import { useSession, useSignOut } from '@/hooks/session';
 import { useUpdateSettings } from '@/hooks/settings';
 import { type Language, setLanguage } from '@/lib/i18n';
 import { PlanWizard } from '@/pages/plan';
-import type { PalettePreference } from '@/schemas';
+import type { PaletteId } from '@/services/palettes';
 import { useAnnouncer, usePlanWizard } from '@/stores';
 import { HeaderBell } from './HeaderBell';
 
@@ -36,7 +36,7 @@ export function AppLayout(): JSX.Element {
     onAppearance: (): void => {
       void navigate({ to: '/settings', search: { tab: 'general' }, hash: 'appearance' });
     },
-    onPalette: (palette: PalettePreference): void => {
+    onPalette: (palette: PaletteId): void => {
       update.mutate({ palette });
     },
     onLanguage: setLanguage,

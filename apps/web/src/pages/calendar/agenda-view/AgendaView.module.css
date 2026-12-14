@@ -3,7 +3,7 @@
   grid-template-columns: 140px 1fr auto;
   gap: 12px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--mantine-radius-default);
   border-inline-start: 3px solid var(--c, var(--mantine-primary-color-filled));
   background: color-mix(in srgb, var(--c, var(--mantine-primary-color-filled)) 10%, transparent);
 }

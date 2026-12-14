@@ -6,8 +6,10 @@ import { ShortcutHint, useShortcutHints } from '@/components';
 import { type Language, languages } from '@/lib/i18n';
 import type { View } from '@/schemas';
 import { CALENDAR_SHORTCUTS, directed } from '@/services/shortcuts';
+import { CalendarDateJump } from './CalendarDateJump';
 import { CalendarFilter } from './CalendarFilter';
 import { DateNav } from './DateNav';
+import { useCalendarDateJump } from './useCalendarDateJump';
 import { useCalendarShortcuts } from './useCalendarShortcuts';
 import { useCalendarToolbar } from './useCalendarToolbar';
 
@@ -15,6 +17,7 @@ import { useCalendarToolbar } from './useCalendarToolbar';
 export function CalendarToolbar(): JSX.Element {
   const { t, i18n } = useTranslation();
   const bar = useCalendarToolbar();
+  const jump = useCalendarDateJump();
   const hints = useShortcutHints();
   const rtl = languages[i18n.language as Language]?.dir === 'rtl';
   // The key that runs a command; in right-to-left layouts the arrows swap (see directed).
@@ -36,6 +39,18 @@ export function CalendarToolbar(): JSX.Element {
           onNext={bar.next}
           previousKey={keyFor('previous')}
           nextKey={keyFor('next')}
+          titleOpened={jump.opened}
+          onTitleOpenChange={jump.setOpened}
+          picker={
+            <CalendarDateJump
+              date={jump.date}
+              locale={jump.locale}
+              weekStart={jump.weekStart}
+              month={jump.month}
+              dayNumber={jump.dayNumber}
+              onPick={jump.pick}
+            />
+          }
         />
       </Group>
       <Group gap="xs">

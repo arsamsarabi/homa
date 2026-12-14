@@ -10,9 +10,10 @@ describe('settings: username', () => {
         const body = (await req.json()) as { username: string };
         patched.push(body);
         if (body.username === 'bob') return json({ error: 'That username is taken' }, 409);
-        return json({ homeTz: null, secondaryCalendar: 'none', username: body.username });
+        return json({ homeTz: null, secondaryCalendar: 'none', palette: 'homa-light', username: body.username });
       }
-      if (url.pathname === '/api/settings') return json({ homeTz: null, secondaryCalendar: 'none', username: 'ada' });
+      if (url.pathname === '/api/settings')
+        return json({ homeTz: null, secondaryCalendar: 'none', palette: 'homa-light', username: 'ada' });
       return signedIn(url, req);
     });
     const ui = within(await screen.findByRole('region', { name: 'Username' }));

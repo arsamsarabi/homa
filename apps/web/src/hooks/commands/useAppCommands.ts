@@ -3,12 +3,13 @@ import type { SpotlightActionGroupData } from '@mantine/spotlight';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { type Language, languages } from '@/lib/i18n';
-import { type PalettePreference, VIEWS } from '@/schemas';
-import { PALETTES } from '@/services/palettes';
+import { openCalendarDateJump, openCalendarNewEvent } from '@/pages/calendar/toolbar';
+import { SETTINGS_TABS, VIEWS } from '@/schemas';
+import { PALETTES, type PaletteId } from '@/services/palettes';
 
 export type AppCommandHandlers = {
   onAppearance: () => void;
-  onPalette: (palette: PalettePreference) => void;
+  onPalette: (palette: PaletteId) => void;
   onLanguage: (lng: Language) => void;
   onShowShortcuts: () => void;
   /** Opens the planning wizard. */
@@ -27,6 +28,22 @@ export function useAppCommands(h: AppCommandHandlers): SpotlightActionGroupData[
       group: t('palette.calendar'),
       actions: [
         { id: 'today', label: t('calendar.today'), onClick: (): void => go({}) },
+        {
+          id: 'go-to-date',
+          label: t('palette.goToDate'),
+          onClick: (): void => {
+            void navigate({ to: '/' });
+            openCalendarDateJump();
+          },
+        },
+        {
+          id: 'new-event',
+          label: t('calendar.newEvent'),
+          onClick: (): void => {
+            void navigate({ to: '/' });
+            openCalendarNewEvent();
+          },
+        },
         ...VIEWS.map((v) => ({
           id: `view.${v}`,
           label: t('palette.showView', { view: t(`calendar.views.${v}`) }),
@@ -49,14 +66,17 @@ export function useAppCommands(h: AppCommandHandlers): SpotlightActionGroupData[
       group: t('palette.app'),
       actions: [
         { id: 'polls', label: t('nav.polls'), onClick: (): void => void navigate({ to: '/polls' }) },
+        { id: 'routines', label: t('nav.routines'), onClick: (): void => void navigate({ to: '/routines' }) },
+        { id: 'booking', label: t('nav.booking'), onClick: (): void => void navigate({ to: '/booking' }) },
+        { id: 'reminders', label: t('nav.reminders'), onClick: (): void => void navigate({ to: '/reminders' }) },
         { id: 'settings', label: t('nav.settings'), onClick: (): void => void navigate({ to: '/settings' }) },
+        ...SETTINGS_TABS.map((tab) => ({
+          id: `settings.${tab}`,
+          label: `${t('nav.settings')}: ${t(`settings.tabs.${tab}`)}`,
+          onClick: (): void => void navigate({ to: '/settings', search: { tab } }),
+        })),
         { id: 'shortcuts', label: t('nav.shortcuts'), onClick: h.onShowShortcuts },
         { id: 'appearance', label: t('palette.appearance'), onClick: h.onAppearance },
-        {
-          id: 'palette.system',
-          label: t('palette.paletteChoice', { name: t('settings.appearance.system') }),
-          onClick: (): void => h.onPalette('system'),
-        },
         ...PALETTES.map((p) => ({
           id: `palette.${p.id}`,
           label: t('palette.paletteChoice', {

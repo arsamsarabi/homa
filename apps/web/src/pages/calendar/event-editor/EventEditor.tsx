@@ -90,7 +90,9 @@ function FloatingPanel({ draft, label, anchor, rtl, onClose }: PanelProps): JSX.
       if (!el || !(target instanceof Node)) return;
       if (el.contains(target)) return;
       // The unsaved-changes modal (or any other dialog) is also outside the panel.
+      // Location suggestions and menus portal outside the panel, so a pick is not a close.
       if (target instanceof Element) {
+        if (target.closest('[role="listbox"], [role="option"], [role="menu"], [role="menuitem"]')) return;
         for (const dialog of document.querySelectorAll('[role="dialog"]')) {
           if (dialog !== el && dialog.contains(target)) return;
         }
@@ -108,7 +110,6 @@ function FloatingPanel({ draft, label, anchor, rtl, onClose }: PanelProps): JSX.
       aria-label={label}
       shadow="lg"
       withBorder
-      radius="md"
       p="md"
       className={classes.panel}
       style={pos ?? { visibility: 'hidden' }}

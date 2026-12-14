@@ -41,7 +41,7 @@ export function BookingTypesSection({ username, onEdit }: Props): JSX.Element {
       {types.data?.map((bt) => {
         const link = username ? bookingLink(window.location.origin, username, bt.slug) : null;
         return (
-          <Paper key={bt.id} withBorder p="md" radius="md">
+          <Paper key={bt.id} withBorder p="md">
             <Group justify="space-between" align="flex-start" wrap="nowrap">
               <Stack gap={4}>
                 <Group gap="xs">

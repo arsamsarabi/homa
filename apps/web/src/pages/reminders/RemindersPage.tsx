@@ -1,8 +1,8 @@
-import { Button, Container, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Button, Card, Group, Loader, Stack, Text } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PageBreadcrumbs, QueryErrorAlert } from '@/components';
+import { PageShell, QueryErrorAlert } from '@/components';
 import { useReminderMutations, useReminders } from '@/hooks/reminders';
 import { useHomeZone } from '@/hooks/settings';
 import type { Reminder } from '@/schemas';
@@ -32,34 +32,33 @@ export function RemindersPage(): JSX.Element {
     });
 
   return (
-    <Container size="lg" py="xl">
-      <Stack>
-        <PageBreadcrumbs trail={[{ label: t('reminders.pageTitle') }]} />
-        <Group justify="space-between">
-          <Title order={1}>{t('reminders.pageTitle')}</Title>
-          <Button
-            leftSection={<IconPlus size={16} aria-hidden />}
-            onClick={(): void => setDraft({ kind: 'create', at: new Date(Math.ceil(Date.now() / HOUR) * HOUR) })}
-          >
-            {t('reminders.new')}
-          </Button>
-        </Group>
-        <Text size="sm" c="dimmed">
-          {t('reminders.pageHint')}
-        </Text>
-        {list.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
-        {list.error && (
-          <QueryErrorAlert
-            title={t('reminders.loadFailed')}
-            error={list.error}
-            onRetry={(): void => void list.refetch()}
-          />
-        )}
-        {list.data?.length === 0 && <Text>{t('reminders.empty')}</Text>}
-        <Stack component="ul" gap="sm" className={classes.list} aria-label={t('reminders.pageTitle')}>
-          {list.data?.map((r) => (
-            <Group key={r.id} component="li" justify="space-between" wrap="nowrap">
-              <Stack gap={0}>
+    <PageShell
+      crumb={t('reminders.pageTitle')}
+      title={t('reminders.pageTitle')}
+      hint={t('reminders.pageHint')}
+      action={
+        <Button
+          leftSection={<IconPlus size={16} aria-hidden />}
+          onClick={(): void => setDraft({ kind: 'create', at: new Date(Math.ceil(Date.now() / HOUR) * HOUR) })}
+        >
+          {t('reminders.new')}
+        </Button>
+      }
+    >
+      {list.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {list.error && (
+        <QueryErrorAlert
+          title={t('reminders.loadFailed')}
+          error={list.error}
+          onRetry={(): void => void list.refetch()}
+        />
+      )}
+      {list.data?.length === 0 && <Text>{t('reminders.empty')}</Text>}
+      <Stack component="ul" gap="sm" className={classes.list} aria-label={t('reminders.pageTitle')}>
+        {list.data?.map((r) => (
+          <Card key={r.id} component="li" withBorder padding="md">
+            <Group justify="space-between" wrap="nowrap" align="flex-start">
+              <Stack gap={0} miw={0}>
                 <Text fw={600}>{r.title}</Text>
                 <Text size="xs" c="dimmed">
                   {when(r)} · {repeatLabel(r.rrule, t, i18n.language)}
@@ -85,10 +84,10 @@ export function RemindersPage(): JSX.Element {
                 </Button>
               </Group>
             </Group>
-          ))}
-        </Stack>
+          </Card>
+        ))}
       </Stack>
       <ReminderDrawer draft={draft} tz={tz} onClose={(): void => setDraft(undefined)} />
-    </Container>
+    </PageShell>
   );
 }

@@ -6,13 +6,23 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 A yearly event can repeat on the Jalali, Hebrew, Korean or Indian calendar. The event keeps that calendar if you later change or turn off your second calendar, and connected calendars get the coming dates rather than a Gregorian yearly rule.
 
-Settings → General has **Appearance**: **System** follows this device with Homa light or dark, or you can lock Homa, Citron, Ember, Catppuccin, Frappé, or Gruvbox in light or dark on your account; the account menu no longer has a light/dark switch.
+Settings → General has **Appearance**: you pick Homa, Citron, Ember, Catppuccin, Frappé, or Gruvbox in light or dark from a searchable list, and that palette stays on your account. A saved **System** preference becomes Homa light or dark from this device once. The account menu no longer has a light/dark switch.
 
 After you mark a routine session or a task done, Homa asks **How did it go?** You can skip the note; the item stays done. You can add, edit or clear it later. Session notes show to anyone who can see the event details, and stay off free/busy. Task notes stay with you.
 
-The current-time line on day, week and work week now runs across every visible day, and is a little thicker on today.
+The current-time line on day, week and work week now runs across every visible day, is 1px on the other days, and is 3px on today.
 
-Events, polls and booking types can look up a place, show a map, and use **Open in maps** to open it in Apple Maps, Google Maps or OpenStreetMap. Typing a location without picking a suggestion still saves the name.
+Click the date between the previous and next buttons to open a calendar and jump to a day. **Go to date** in the command palette opens the same calendar. The command palette also has **New event**, **Routines**, **Booking**, and each Settings tab.
+
+Settings puts each titled section in its own paper. Work week is a row of day boxes, and Second calendar is a searchable list.
+
+**Follow someone** no longer lists everyone on this Homa. Search by name or email, then follow a match.
+
+The account menu's first group now includes **Reminders**, and **Plan your tasks** sits in that same group. Tasks, Routines, Polls, Booking and Reminders share one page frame: the trail, the title, and the main action.
+
+Secondary text and placeholders stay readable on every palette. On a dark palette, the current page and other light fills keep readable text. Corners use the same radius. The account menu's **Language** control is a searchable list.
+
+Events, polls and booking types can look up a place, show a map, and use **Open in maps** to open it in Apple Maps, Google Maps or OpenStreetMap. Typing a location without picking a suggestion still saves the name. Picking a suggestion leaves the event open, and a map that can draw is not replaced by **Couldn't load the map.** Checked day and calendar chips keep readable text on a light fill.
 
 Operators can point place search and map tiles at another Photon or tile server with `HOMA_GEOCODER_URL` and `HOMA_MAP_TILE_URL`. Both are optional and default to Photon and OpenFreeMap.
 

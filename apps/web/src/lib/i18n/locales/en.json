@@ -8,6 +8,8 @@
     "calendar": "Calendar",
     "signOut": "Sign out",
     "language": "Language",
+    "languageSearch": "Search languages",
+    "languageNone": "No languages match that name.",
     "signOutFailed": "Couldn't sign out: {{message}}",
     "admin": "Admin",
     "settings": "Settings",
@@ -22,6 +24,7 @@
     "polls": "Polls",
     "routines": "Routines",
     "booking": "Booking",
+    "reminders": "Reminders",
     "goTo": "Go to"
   },
   "auth": {
@@ -261,7 +264,7 @@
     "shortcutHintsHint": "Key caps beside buttons, like C for New event. Press ? for every shortcut.",
     "appearance": {
       "title": "Appearance",
-      "hint": "System follows this device with Homa light or dark. A named palette stays on every device you sign in on.",
+      "hint": "A palette stays on every device you sign in on.",
       "search": "Search palettes",
       "system": "System",
       "systemHint": "Homa light when this device is light, Homa dark when it is dark.",
@@ -354,6 +357,7 @@
     "showView": "Show {{view}}",
     "tasks": "Tasks",
     "appearance": "Appearance",
+    "goToDate": "Go to date",
     "paletteChoice": "Color palette: {{name}}"
   },
   "shortcuts": {
@@ -1479,7 +1483,10 @@
     "notShared": "{{name}} doesn't share anything with you.",
     "failed": "Couldn't save: {{message}}",
     "panelTitle": "Follow someone",
-    "panelHint": "A person you follow shows in your calendar as one row, with all the calendars they share with you. You can follow anyone who shares at least one calendar with you.",
+    "panelHint": "Search by name or email. A person you follow shows in your calendar as one row, with the calendars they share with you. You can follow anyone who shares at least one calendar with you.",
+    "panelSearch": "Name or email",
+    "panelNeedQuery": "Type at least two characters.",
+    "panelNoMatch": "No one matches that name or email.",
     "panelEmpty": "Nobody else is on this Homa yet.",
     "feed": {
       "title": "Feed link for {{name}}",

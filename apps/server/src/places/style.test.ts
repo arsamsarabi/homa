@@ -16,6 +16,6 @@ test('rewrites tile, glyph and sprite URLs onto the Homa proxy', () => {
   ) as Record<string, unknown>;
   expect((out.sources as { openmaptiles: { url: string } }).openmaptiles.url).toBe('/api/maps/asset?path=%2Fplanet');
   expect(out.glyphs).toBe('/api/maps/asset?path=%2Ffonts%2F{fontstack}%2F{range}.pbf');
-  expect(out.sprite).toBe('/api/maps/asset?path=%2Fsprites%2Fofm');
+  expect(out.sprite).toBe('/api/maps/sprite/sprites/ofm');
   expect(out.other).toBe('');
 });

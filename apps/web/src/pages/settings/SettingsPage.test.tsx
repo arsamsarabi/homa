@@ -12,14 +12,17 @@ describe('settings page', () => {
       if (url.pathname === '/api/settings' && req.method === 'PATCH') {
         const body = await req.json();
         sent.push(body);
-        return json({ ...saved, ...body });
+        return json({ ...saved, palette: 'homa-light', ...body });
       }
       return user(url, req);
     });
     expect(((await screen.findByRole('combobox', { name: 'Home time zone' })) as HTMLInputElement).value).toBe(
       'Asia/Tehran',
     );
-    fireEvent.click(screen.getByLabelText('Jalali (Solar Hijri), with Persian occasions'));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Second calendar' }));
+    fireEvent.click(
+      await screen.findByRole('option', { name: 'Jalali (Solar Hijri), with Persian occasions', hidden: true }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(sent).toEqual([{ secondaryCalendar: 'jalali' }]));
   });
@@ -31,11 +34,12 @@ describe('settings page', () => {
       if (url.pathname === '/api/settings' && req.method === 'PATCH') {
         const body = await req.json();
         sent.push(body);
-        return json({ ...saved, ...body });
+        return json({ ...saved, palette: 'homa-light', ...body });
       }
       return user(url, req);
     });
-    fireEvent.click(await screen.findByLabelText('Hebrew, with Jewish holidays'));
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Second calendar' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Hebrew, with Jewish holidays', hidden: true }));
     expect(screen.queryByText('Second calendar dates in')).toBeTruthy();
     fireEvent.click(screen.getByLabelText("The calendar's own script"));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -62,7 +66,7 @@ describe('settings page: planning', () => {
       if (url.pathname === '/api/settings' && req.method === 'PATCH') {
         const body = await req.json();
         sent.push(body);
-        return json({ ...saved, ...body });
+        return json({ ...saved, palette: 'homa-light', ...body });
       }
       return user(url, req);
     });
@@ -95,6 +99,60 @@ describe('settings page: planning', () => {
   });
 });
 
+describe('settings page: work week and papers', () => {
+  test('day boxes toggle, and the last selected day stays on', async () => {
+    renderApp('/settings', signedInWith(saved));
+    const week = await screen.findByRole('group', { name: 'Work week' });
+    const monday = within(week).getByRole('checkbox', { name: 'Monday' }) as HTMLInputElement;
+    const friday = within(week).getByRole('checkbox', { name: 'Friday' }) as HTMLInputElement;
+    expect(within(week).getByText('Mon')).toBeTruthy();
+    expect(within(week).queryByText('M', { exact: true })).toBeNull();
+    expect(monday.checked).toBe(true);
+    fireEvent.click(monday);
+    expect(monday.checked).toBe(false);
+    fireEvent.click(within(week).getByRole('checkbox', { name: 'Tuesday' }));
+    fireEvent.click(within(week).getByRole('checkbox', { name: 'Wednesday' }));
+    fireEvent.click(within(week).getByRole('checkbox', { name: 'Thursday' }));
+    expect(friday.checked).toBe(true);
+    expect(friday.disabled).toBe(true);
+    fireEvent.click(friday);
+    expect(friday.checked).toBe(true);
+  });
+
+  test('each tab’s titled sections sit in papers', async () => {
+    renderApp('/settings', signedInWith(saved));
+    const inPaper = (name: string): void => {
+      expect(screen.getByRole('heading', { name }).closest('.mantine-Paper-root')).toBeTruthy();
+    };
+    expect(await screen.findByRole('heading', { name: 'Appearance' })).toBeTruthy();
+    inPaper('Appearance');
+    inPaper('Planning');
+    inPaper('Username');
+    expect(screen.getByRole('button', { name: 'Save' }).closest('.mantine-Paper-root')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Calendars' }));
+    await screen.findByRole('heading', { name: 'Calendars' });
+    inPaper('Calendars');
+    fireEvent.click(screen.getByRole('tab', { name: 'Notifications' }));
+    await screen.findByRole('heading', { name: 'Notifications on this device' });
+    inPaper('Notifications on this device');
+    fireEvent.click(screen.getByRole('tab', { name: 'People' }));
+    await screen.findByRole('heading', { name: 'People' });
+    inPaper('People');
+    fireEvent.click(screen.getByRole('tab', { name: 'Sharing' }));
+    await screen.findByRole('heading', { name: 'Sharing' });
+    inPaper('Sharing');
+    fireEvent.click(screen.getByRole('tab', { name: 'Security' }));
+    await screen.findByRole('heading', { name: 'Security' });
+    inPaper('Security');
+    fireEvent.click(screen.getByRole('tab', { name: 'Developer' }));
+    await screen.findByRole('heading', { name: 'API keys' });
+    inPaper('API keys');
+    fireEvent.click(screen.getByRole('tab', { name: 'Import and export' }));
+    await screen.findByRole('heading', { name: 'Import and export' });
+    inPaper('Import and export');
+  });
+});
+
 describe('settings page: reminders', () => {
   test('the default reminder saves, and push says when this browser can’t', async () => {
     const sent: unknown[] = [];
@@ -103,7 +161,7 @@ describe('settings page: reminders', () => {
       if (url.pathname === '/api/settings' && req.method === 'PATCH') {
         const body = await req.json();
         sent.push(body);
-        return json({ ...saved, ...body });
+        return json({ ...saved, palette: 'homa-light', ...body });
       }
       return user(url, req);
     });

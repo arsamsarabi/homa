@@ -61,7 +61,7 @@ export const signedInWith =
   ): FakeApi =>
   (url) =>
     url.pathname === '/api/settings'
-      ? json(settings)
+      ? json({ palette: 'homa-light', ...settings })
       : url.pathname === '/api/auth/get-session'
         ? json(sessionBody(role))
         : url.pathname === '/api/instance'

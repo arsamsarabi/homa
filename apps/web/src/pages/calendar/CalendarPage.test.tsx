@@ -417,6 +417,28 @@ describe('calendar page', () => {
     expect(posted[0]).toMatchObject({ rrule: 'FREQ=YEARLY', repeatCalendar: 'jalali' });
   });
 
+  test('picking a location suggestion keeps the event open', async () => {
+    renderApp('/?view=week', (url, req) => {
+      if (url.pathname === '/api/places/search')
+        return json({
+          results: [{ id: '1', name: 'The library', label: 'The library, London', lat: 51.5, lng: -0.12 }],
+        });
+      if (url.pathname === '/api/places/geocode') return json({ error: 'Not found' }, 404);
+      if (url.pathname === '/api/maps/style') return json({ version: 8, sources: {}, layers: [] });
+      return api(() => json([]))(url, req);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /New event/ }));
+    const form = await screen.findByRole('dialog', { name: 'New event' });
+    const location = within(form).getByRole('combobox', { name: 'Location' });
+    fireEvent.change(location, { target: { value: 'libr' } });
+    const option = await screen.findByRole('option', { name: 'The library, London', hidden: true });
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
+    expect(screen.getByRole('dialog', { name: 'New event' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Keep editing' })).toBeNull();
+    await waitFor(() => expect((location as HTMLInputElement).value).toBe('The library'));
+  });
+
   test('letter keys switch the view', async () => {
     renderApp(
       '/?view=week',
@@ -471,5 +493,56 @@ describe('calendar page', () => {
     await waitFor(() => expect(week.textContent).toMatch(/Mon 9/));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => expect(week.textContent).toMatch(/Mon 16/));
+  });
+
+  test('the date title opens the picker, and a day keeps the view', async () => {
+    renderApp(
+      '/?view=week&date=2026-11-19',
+      api(() => json([])),
+    );
+    const week = await screen.findByRole('region', { name: /^Week$/ });
+    await waitFor(() => expect(week.textContent).toMatch(/Mon 16/));
+    fireEvent.click(screen.getByRole('button', { name: /November 2026/ }));
+    const picker = await screen.findByRole('dialog');
+    const day = within(picker)
+      .getAllByRole('button')
+      .find((b) => b.textContent === '25' && !b.hasAttribute('data-outside'));
+    expect(day).toBeTruthy();
+    fireEvent.click(day as HTMLElement);
+    await waitFor(() => expect(week.textContent).toMatch(/Mon 23/));
+    expect(screen.getByRole('combobox', { name: 'View' })).toHaveProperty('value', 'Week');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('Escape closes the date picker', async () => {
+    renderApp(
+      '/?view=week&date=2026-11-19',
+      api(() => json([])),
+    );
+    await screen.findByRole('region', { name: /^Week$/ });
+    fireEvent.click(screen.getByRole('button', { name: /November 2026/ }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test('Jalali day numbers appear in the date picker', async () => {
+    const jalali = signedInWith({ homeTz: 'Asia/Tehran', secondaryCalendar: 'jalali' });
+    renderApp(
+      '/?view=week&date=2026-12-21',
+      api(() => json([]), jalali),
+    );
+    await screen.findByRole('region', { name: /^Week$/ });
+    fireEvent.click(screen.getByRole('button', { name: /December 2026/ }));
+    const picker = await screen.findByRole('dialog');
+    const yalda = within(picker)
+      .getAllByRole('button')
+      .find(
+        (b) =>
+          (b.textContent ?? '').includes('21') &&
+          (b.textContent ?? '').includes('30') &&
+          !b.hasAttribute('data-outside'),
+      );
+    expect(yalda).toBeTruthy();
   });
 });
