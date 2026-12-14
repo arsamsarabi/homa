@@ -14,6 +14,7 @@ export const runOut = (r: repo.RunRow, now: Date = new Date()): z.infer<typeof R
   status: r.status,
   missed: isMissed({ start: r.startsAt, end: r.endsAt, status: r.status }, now),
   checkedAt: r.checkedAt?.toISOString() ?? null,
+  completionNote: r.completionNote,
 });
 
 export const routineOut = (r: RoutineView, now: Date = new Date()): z.infer<typeof Routine> => ({

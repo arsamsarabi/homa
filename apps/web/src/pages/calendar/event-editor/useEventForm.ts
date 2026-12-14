@@ -197,6 +197,8 @@ export function useEventForm(draft: Draft): EventFormModel {
         summary: get('summary'),
         description: get('description'),
         location: get('location'),
+        locationLat: get('locationLat') === '' ? null : Number(get('locationLat')),
+        locationLng: get('locationLng') === '' ? null : Number(get('locationLng')),
         start,
         end,
         allDay,

@@ -20,6 +20,7 @@ export type TaskFields = {
   tz: string;
   rrule: string | null;
   reminders: number[];
+  completionNote: string | null;
 };
 
 const EMPTY: Omit<TaskFields, 'title' | 'tz'> = {
@@ -33,6 +34,7 @@ const EMPTY: Omit<TaskFields, 'title' | 'tz'> = {
   estimateMinutes: null,
   rrule: null,
   reminders: [],
+  completionNote: null,
 };
 
 /** Names without duplicates (ignoring case), the first spelling kept. */

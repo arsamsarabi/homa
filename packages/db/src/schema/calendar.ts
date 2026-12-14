@@ -6,6 +6,7 @@ import {
   boolean,
   check,
   customType,
+  doublePrecision,
   index,
   integer,
   pgTable,
@@ -80,6 +81,9 @@ export const events = pgTable(
     summary: text('summary').notNull().default(''),
     description: text('description'),
     location: text('location'),
+    /** Map pin for `location`; both null when the place is free text. Homa only, not in ICS. */
+    locationLat: doublePrecision('location_lat'),
+    locationLng: doublePrecision('location_lng'),
     startAt: timestamp('start_at', { withTimezone: true }).notNull(),
     endAt: timestamp('end_at', { withTimezone: true }).notNull(),
     allDay: boolean('all_day').notNull().default(false),
@@ -125,6 +129,10 @@ export const events = pgTable(
       'events_repeat_calendar',
       sql`${t.repeatCalendar} is null or ${t.repeatCalendar} in ('jalali', 'hebrew', 'dangi', 'indian')`,
     ),
+    check(
+      'events_location_coords',
+      sql`(${t.locationLat} is null and ${t.locationLng} is null) or (${t.locationLat} is not null and ${t.locationLng} is not null and ${t.locationLat} between -90 and 90 and ${t.locationLng} between -180 and 180)`,
+    ),
   ],
 );
 
@@ -140,11 +148,19 @@ export const eventOverrides = pgTable(
     summary: text('summary'),
     description: text('description'),
     location: text('location'),
+    locationLat: doublePrecision('location_lat'),
+    locationLng: doublePrecision('location_lng'),
     startAt: timestamp('start_at', { withTimezone: true }).notNull(),
     endAt: timestamp('end_at', { withTimezone: true }).notNull(),
     ...timestamps,
   },
-  (t) => [unique('event_overrides_event_recurrence_key').on(t.eventId, t.recurrenceId)],
+  (t) => [
+    unique('event_overrides_event_recurrence_key').on(t.eventId, t.recurrenceId),
+    check(
+      'event_overrides_location_coords',
+      sql`(${t.locationLat} is null and ${t.locationLng} is null) or (${t.locationLat} is not null and ${t.locationLng} is not null and ${t.locationLat} between -90 and 90 and ${t.locationLng} between -180 and 180)`,
+    ),
+  ],
 );
 
 /** Expansion cache: one row per occurrence up to the event's expanded_until. Rebuilt on every write. */

@@ -16,7 +16,7 @@ import { IconCalendarQuestion, IconClock, IconX } from '@tabler/icons-react';
 import type { TFunction } from 'i18next';
 import { type ChangeEvent, type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AmountPicker, FormDrawer, FormFooter, useSecondPicker } from '@/components';
+import { AmountPicker, FormDrawer, FormFooter, LocationText, placeFromForm, useSecondPicker } from '@/components';
 import { useCalendars } from '@/hooks/calendar';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { type PollFields, usePollMutations } from '@/hooks/polls';
@@ -156,6 +156,8 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
         title: String(f.get('title') ?? '').trim(),
         description: text('description'),
         location: text('location'),
+        locationLat: placeFromForm(f).lat,
+        locationLng: placeFromForm(f).lng,
         durationMinutes: length,
         tz: zone,
         slots: painted ? [] : slots,
@@ -287,7 +289,13 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
               withinPortal={false}
             />
           )}
-          <TextInput name="location" label={t('editor.location')} defaultValue={poll?.location ?? ''} maxLength={500} />
+          <LocationText
+            defaultValue={poll?.location ?? ''}
+            defaultLat={poll?.locationLat ?? null}
+            defaultLng={poll?.locationLng ?? null}
+            size="sm"
+            onDirty={dirty}
+          />
           <Textarea
             name="description"
             label={t('editor.description')}

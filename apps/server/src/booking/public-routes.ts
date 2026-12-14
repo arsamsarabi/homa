@@ -86,6 +86,9 @@ export function publicBookingApi(deps?: {
         {
           title: type.title,
           description: type.description,
+          location: type.location,
+          locationLat: type.locationLat,
+          locationLng: type.locationLng,
           durationMinutes: type.durationMinutes,
           ownerName,
           requiresApproval: type.requiresApproval,

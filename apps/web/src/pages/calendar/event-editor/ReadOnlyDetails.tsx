@@ -1,7 +1,7 @@
 import { CloseButton, ColorSwatch, Group, Stack, Text, Title } from '@mantine/core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ReminderChips } from '@/components';
+import { LocationPreview, ReminderChips } from '@/components';
 import { useSeries } from '@/hooks/calendar';
 import { useSetEventReminders } from '@/hooks/reminders';
 import { useAddedBy, useCalendarPageModel, useTravelLabel } from '@/pages/calendar/model';
@@ -66,9 +66,15 @@ export function ReadOnlyDetails({ occurrence: o, onClose }: ReadOnlyDetailsProps
         </Text>
       )}
       {o.location && <Text size="sm">{o.location}</Text>}
+      <LocationPreview location={o.location} lat={o.locationLat} lng={o.locationLng} />
       {o.description && (
         <Text size="sm" className={classes.notes}>
           {o.description}
+        </Text>
+      )}
+      {o.completionNote && (
+        <Text size="sm" className={classes.notes}>
+          {o.completionNote}
         </Text>
       )}
       {!shared && (

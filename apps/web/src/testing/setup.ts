@@ -12,3 +12,31 @@ if (!('fonts' in document)) {
 
 const { cleanup } = await import('@testing-library/react');
 afterEach(() => cleanup());
+
+// MapLibre needs WebGL; tests only need the map container to mount.
+class FakeMap {
+  on(): this {
+    return this;
+  }
+  addControl(): this {
+    return this;
+  }
+  remove(): void {}
+}
+class FakeMarker {
+  setLngLat(): this {
+    return this;
+  }
+  addTo(): this {
+    return this;
+  }
+}
+class FakeNav {}
+await import('bun:test').then(({ mock }) => {
+  mock.module('maplibre-gl', () => ({
+    Map: FakeMap,
+    Marker: FakeMarker,
+    NavigationControl: FakeNav,
+    default: { Map: FakeMap, Marker: FakeMarker, NavigationControl: FakeNav },
+  }));
+});

@@ -18,6 +18,9 @@ export async function writeIcsEvents(
     calendarId,
     events.map((e) => e.uid),
   );
+  const existingRows = new Map(
+    (await repo.listEventsByIds(tx, [...existing.values()])).map((row) => [row.id, row] as const),
+  );
   let imported = 0;
   let updated = 0;
   let occurrences = 0;
@@ -25,7 +28,7 @@ export async function writeIcsEvents(
   const takeReminders = calendar ? !calendar.readOnly : false;
   for (const e of events) {
     const kept = existing.get(e.uid);
-    const prev = kept ? await repo.findEvent(tx, kept) : undefined;
+    const prev = kept ? existingRows.get(kept) : undefined;
     const incomingCal = e.repeatCalendar ?? null;
     // A pull that dropped Homa's X- properties keeps the series' calendar and yearly rule.
     const repeatCalendar = incomingCal ?? prev?.repeatCalendar ?? null;
@@ -48,11 +51,16 @@ export async function writeIcsEvents(
       ...(e.allDay ? { travelMinutes: null } : e.travelMinutes !== undefined && { travelMinutes: e.travelMinutes }),
     };
     let id = existing.get(e.uid);
+    const coords =
+      prev && (prev.location ?? null) === (e.location ?? null)
+        ? { locationLat: prev.locationLat, locationLng: prev.locationLng }
+        : { locationLat: null, locationLng: null };
+    const withPlace = { ...columns, ...coords };
     if (id) {
-      await repo.updateEventColumns(tx, id, columns);
+      await repo.updateEventColumns(tx, id, withPlace);
       updated++;
     } else {
-      id = (await repo.insertEvent(tx, { ownerUserId, calendarId, uid: e.uid, ...columns })).id;
+      id = (await repo.insertEvent(tx, { ownerUserId, calendarId, uid: e.uid, ...withPlace })).id;
       imported++;
     }
     await repo.replaceOverrides(tx, id, e.overrides);

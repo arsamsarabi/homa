@@ -1,7 +1,19 @@
 // Booking pages (phase 9c): booking types people book through a public link, and the bookings made.
 // See docs/design/phase-9-platform.md ("9c: Booking pages" and "9c addition: approval").
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { users } from './auth';
 import { calendars, events } from './calendar';
 
@@ -19,6 +31,10 @@ export const bookingTypes = pgTable(
     slug: text('slug').notNull(),
     title: text('title').notNull(),
     description: text('description'),
+    /** Optional meeting place, shown on the public booking page. */
+    location: text('location'),
+    locationLat: doublePrecision('location_lat'),
+    locationLng: doublePrecision('location_lng'),
     durationMinutes: integer('duration_minutes').notNull(),
     /** Bookable hours, as planning hours: minutes from local midnight in `tz`, days bit 0 = Sunday. */
     hours: jsonb('hours').$type<{ from: number; to: number; days: number }>().notNull(),
@@ -48,6 +64,10 @@ export const bookingTypes = pgTable(
     check('booking_types_buffers', sql`${t.bufferBefore} between 0 and 240 and ${t.bufferAfter} between 0 and 240`),
     check('booking_types_notice', sql`${t.minNoticeMinutes} between 0 and 43200`),
     check('booking_types_days_ahead', sql`${t.maxDaysAhead} between 1 and 365`),
+    check(
+      'booking_types_location_coords',
+      sql`(${t.locationLat} is null and ${t.locationLng} is null) or (${t.locationLat} is not null and ${t.locationLng} is not null and ${t.locationLat} between -90 and 90 and ${t.locationLng} between -180 and 180)`,
+    ),
   ],
 );
 

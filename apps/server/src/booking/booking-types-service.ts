@@ -1,6 +1,13 @@
 // The owner's booking types (9c). Bookings go to one of the owner's own writable calendars; a slug is
 // unique among the owner's types.
-import { ConflictError, DEFAULT_PLANNING_HOURS, NotFoundError, ValidationError } from '@homa/core';
+import {
+  applyPlacePatch,
+  ConflictError,
+  DEFAULT_PLANNING_HOURS,
+  NotFoundError,
+  placeCoords,
+  ValidationError,
+} from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
 import type { BookingTypeInput, BookingTypePatch } from './schemas';
@@ -27,7 +34,12 @@ export async function createBookingType(
     await checkCalendar(tx, userId, input.calendarId);
     await checkSlug(tx, userId, input.slug);
     const hours = input.hours ?? (await repo.findSettings(tx, userId))?.planningHours ?? DEFAULT_PLANNING_HOURS;
-    return repo.insertBookingType(tx, { ...input, hours, userId });
+    return repo.insertBookingType(tx, {
+      ...input,
+      hours,
+      userId,
+      ...placeCoords(input.location ?? null, input.locationLat, input.locationLng),
+    });
   });
 }
 
@@ -40,9 +52,18 @@ export async function updateBookingType(
   return db.transaction(async (tx) => {
     if (patch.calendarId) await checkCalendar(tx, userId, patch.calendarId);
     if (patch.slug) await checkSlug(tx, userId, patch.slug, id);
+    const current = await repo.findOwnedBookingType(tx, userId, id);
+    if (!current) throw new NotFoundError();
+    const placed =
+      patch.location !== undefined || patch.locationLat !== undefined || patch.locationLng !== undefined
+        ? applyPlacePatch(
+            { location: current.location, locationLat: current.locationLat, locationLng: current.locationLng },
+            patch,
+          )
+        : {};
     const row = Object.keys(patch).length
-      ? await repo.updateOwnedBookingType(tx, userId, id, patch)
-      : await repo.findOwnedBookingType(tx, userId, id);
+      ? await repo.updateOwnedBookingType(tx, userId, id, { ...patch, ...placed })
+      : current;
     if (!row) throw new NotFoundError();
     return row;
   });

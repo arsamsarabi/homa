@@ -157,6 +157,7 @@ describe.skipIf(!testDatabaseUrl)('instance', () => {
       planSuggestUndated: true,
       username: expect.any(String),
       davTasks: false,
+      palette: 'system',
     });
   });
 

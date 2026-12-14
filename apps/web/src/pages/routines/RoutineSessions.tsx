@@ -2,7 +2,7 @@ import { Badge, Button, Group, Loader, Modal, Stack, Text, Title } from '@mantin
 import { IconTrash } from '@tabler/icons-react';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { QueryErrorAlert } from '@/components';
+import { CompletionNote, QueryErrorAlert } from '@/components';
 import { useRoutineMutations, useRoutineRuns } from '@/hooks/routines';
 import { useHomeZone } from '@/hooks/settings';
 import type { RoutineRun, RunStatus } from '@/schemas';
@@ -18,6 +18,7 @@ function SessionRow({ run, onDelete }: { run: RoutineRun; onDelete: (run: Routin
   const tz = useHomeZone();
   const { setRunStatus } = useRoutineMutations();
   const announce = useAnnouncer((s) => s.announce);
+  const [asking, setAsking] = useState(false);
   const when = formatWhen(new Date(run.start), false, i18n.language, tz);
   // Pressing the status a session already has opens it again.
   const toggle = (status: Exclude<RunStatus, 'open'>): void => {
@@ -25,7 +26,8 @@ function SessionRow({ run, onDelete }: { run: RoutineRun; onDelete: (run: Routin
     setRunStatus.mutate(
       { id: run.id, status: next },
       {
-        onSuccess: (): void =>
+        onSuccess: (): void => {
+          setAsking(next === 'done');
           announce(
             t(
               next === 'done'
@@ -34,7 +36,8 @@ function SessionRow({ run, onDelete }: { run: RoutineRun; onDelete: (run: Routin
                   ? 'routines.sessions.markedSkipped'
                   : 'routines.sessions.markedOpen',
             ),
-          ),
+          );
+        },
         onError: (e: Error): void => announce(t('routines.actionFailed', { message: e.message }), { kind: 'error' }),
       },
     );
@@ -47,52 +50,72 @@ function SessionRow({ run, onDelete }: { run: RoutineRun; onDelete: (run: Routin
         : run.missed
           ? t('routines.sessions.statusMissed')
           : null;
+  const showNote = asking || run.status === 'done' || Boolean(run.completionNote);
   return (
-    <Group component="li" justify="space-between" wrap="wrap" gap="xs" py={4}>
-      <Group gap="xs">
-        <Text size="sm">{when}</Text>
-        {status && (
-          <Badge variant="light" color={run.status === 'done' ? 'green' : 'gray'}>
-            {status}
-          </Badge>
-        )}
-      </Group>
-      <Group gap="xs">
-        <Button
-          size="xs"
-          variant={run.status === 'done' ? 'filled' : 'default'}
-          aria-pressed={run.status === 'done'}
-          aria-label={t('routines.sessions.doneFor', { when })}
-          className={classes.target}
-          onClick={(): void => toggle('done')}
-        >
-          {t('routines.sessions.done')}
-        </Button>
-        <Button
-          size="xs"
-          variant={run.status === 'skipped' ? 'filled' : 'default'}
-          color={run.status === 'skipped' ? 'gray' : undefined}
-          aria-pressed={run.status === 'skipped'}
-          aria-label={t('routines.sessions.skipFor', { when })}
-          className={classes.target}
-          onClick={(): void => toggle('skipped')}
-        >
-          {t('routines.sessions.skip')}
-        </Button>
-        {run.eventId && run.status === 'open' && (
+    <Stack component="li" gap={6} py={4}>
+      <Group justify="space-between" wrap="wrap" gap="xs">
+        <Group gap="xs">
+          <Text size="sm">{when}</Text>
+          {status && (
+            <Badge variant="light" color={run.status === 'done' ? 'green' : 'gray'}>
+              {status}
+            </Badge>
+          )}
+        </Group>
+        <Group gap="xs">
           <Button
             size="xs"
-            variant="subtle"
-            color="red"
-            aria-label={t('routines.sessions.deleteFor', { when })}
+            variant={run.status === 'done' ? 'filled' : 'default'}
+            aria-pressed={run.status === 'done'}
+            aria-label={t('routines.sessions.doneFor', { when })}
             className={classes.target}
-            onClick={(): void => onDelete(run)}
+            onClick={(): void => toggle('done')}
           >
-            <IconTrash size={16} aria-hidden />
+            {t('routines.sessions.done')}
           </Button>
-        )}
+          <Button
+            size="xs"
+            variant={run.status === 'skipped' ? 'filled' : 'default'}
+            color={run.status === 'skipped' ? 'gray' : undefined}
+            aria-pressed={run.status === 'skipped'}
+            aria-label={t('routines.sessions.skipFor', { when })}
+            className={classes.target}
+            onClick={(): void => toggle('skipped')}
+          >
+            {t('routines.sessions.skip')}
+          </Button>
+          {run.eventId && run.status === 'open' && (
+            <Button
+              size="xs"
+              variant="subtle"
+              color="red"
+              aria-label={t('routines.sessions.deleteFor', { when })}
+              className={classes.target}
+              onClick={(): void => onDelete(run)}
+            >
+              <IconTrash size={16} aria-hidden />
+            </Button>
+          )}
+        </Group>
       </Group>
-    </Group>
+      {showNote && (
+        <CompletionNote
+          note={run.completionNote}
+          asking={asking || run.status === 'done'}
+          saving={setRunStatus.isPending}
+          onSave={(note: string | null): void =>
+            setRunStatus.mutate(
+              { id: run.id, completionNote: note },
+              {
+                onSuccess: (): void => announce(t(note ? 'completion.saved' : 'completion.cleared')),
+                onError: (e: Error): void =>
+                  announce(t('completion.failed', { message: e.message }), { kind: 'error' }),
+              },
+            )
+          }
+        />
+      )}
+    </Stack>
   );
 }
 

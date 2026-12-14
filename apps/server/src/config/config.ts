@@ -122,6 +122,16 @@ const Env = z
     HOMA_OIDC_CLIENT_ID: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
     HOMA_OIDC_CLIENT_SECRET: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
     HOMA_OIDC_NAME: z.preprocess((v) => (v === '' ? undefined : v), z.string().default('SSO')),
+    // Photon (or a compatible geocoder). Optional; the public Komoot instance is the default.
+    HOMA_GEOCODER_URL: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.string().url().default('https://photon.komoot.io'),
+    ),
+    // OpenFreeMap origin, or a full style URL. Optional; tiles.openfreemap.org is the default.
+    HOMA_MAP_TILE_URL: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.string().url().default('https://tiles.openfreemap.org'),
+    ),
   })
   .refine((env) => !env.HOMA_GOOGLE_CLIENT_ID === !env.HOMA_GOOGLE_CLIENT_SECRET, {
     message: 'set both HOMA_GOOGLE_CLIENT_ID and HOMA_GOOGLE_CLIENT_SECRET, or neither',

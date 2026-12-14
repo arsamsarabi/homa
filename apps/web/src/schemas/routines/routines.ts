@@ -17,6 +17,7 @@ export const RoutineRunSchema = z.object({
   /** Open, and ended more than 24 hours ago. */
   missed: z.boolean(),
   checkedAt: isoDateTime.nullable(),
+  completionNote: z.string().nullable().default(null),
 });
 export type RoutineRun = z.infer<typeof RoutineRunSchema>;
 export type RunStatus = RoutineRun['status'];

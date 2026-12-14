@@ -10,6 +10,7 @@ import { useFollowMutations, useFollows } from '@/hooks/people';
 import { useCalendarPageModel } from '@/pages/calendar/model';
 import type { Calendar, Connection } from '@/schemas';
 import { splitFollowed } from '@/services/calendar-sharing';
+import { displayDataColor } from '@/services/palettes';
 import { useAnnouncer } from '@/stores';
 import { FeedLinkModal } from './FeedLinkModal';
 import { FollowedPersonRow } from './FollowedPersonRow';
@@ -94,7 +95,7 @@ export function CalendarFilter(): JSX.Element {
           key={c.id}
           label={c.name}
           checked={!c.hidden}
-          color={c.color}
+          color={displayDataColor(c.color)}
           autoContrast
           onChange={(e: ChangeEvent<HTMLInputElement>): void => set(c, e.currentTarget.checked)}
         />

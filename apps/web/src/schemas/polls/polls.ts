@@ -66,6 +66,8 @@ export const PollSchema = z.object({
   title: z.string(),
   description: z.string().nullable(),
   location: z.string().nullable(),
+  locationLat: z.number().nullable().optional(),
+  locationLng: z.number().nullable().optional(),
   durationMinutes: z.number().int(),
   tz: z.string(),
   status: z.enum(POLL_STATUSES),

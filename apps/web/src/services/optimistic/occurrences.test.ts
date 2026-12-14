@@ -21,6 +21,7 @@ const occ = (over: Partial<Occurrence> & Pick<Occurrence, 'eventId' | 'recurrenc
   routineRun: null,
   repeatCalendar: null,
   seriesStart: null,
+  completionNote: null,
   ...over,
 });
 

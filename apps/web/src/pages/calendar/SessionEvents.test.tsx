@@ -1,7 +1,7 @@
 // Routine sessions in the calendar: marks on the blocks, the card's Done/Skip, and the delete question.
 import { describe, expect, test } from 'bun:test';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { ownCalendar } from '@/testing/calendars';
+import { ownCalendar, sharedCalendar } from '@/testing/calendars';
 import { json, renderApp, signedIn } from '@/testing/renderApp';
 
 const today = new Date();
@@ -62,6 +62,67 @@ describe('sessions in the calendar', () => {
     expect(doneBtn.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(doneBtn);
     await waitFor(() => expect(sent[0]).toMatchObject({ method: 'PATCH', body: { status: 'done' } }));
+    expect(within(card).getByLabelText('How did it go?')).toBeTruthy();
+  });
+
+  test('a saved session note shows on the card, and a shared details view can read it', async () => {
+    setup([{ ...session('a', 'done', 9), completionNote: 'Went well' }]);
+    fireEvent.click(await screen.findByRole('button', { name: /Gym/ }));
+    const card = await screen.findByRole('dialog', { name: 'Edit event' });
+    expect(within(card).getByText('Went well')).toBeTruthy();
+  });
+
+  test('a read-access viewer sees the session note on the event card', async () => {
+    renderApp('/?view=agenda', async (url, req) => {
+      const p = url.pathname;
+      if (p === '/api/calendars')
+        return json([
+          sharedCalendar({
+            id: 'c1',
+            name: 'Ada gym',
+            access: 'read',
+            owner: { id: 'u2', name: 'Ada' },
+          }),
+        ]);
+      if (p === '/api/occurrences')
+        return json([{ ...session('a', 'done', 9), completionNote: 'Went well', routineRun: null }]);
+      if (p.startsWith('/api/events/'))
+        return json({ id: 'e-a', calendarId: 'c1', reminders: [], exdates: [], rrule: null });
+      return signedIn(url, req);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /Gym/ }));
+    const card = await screen.findByRole('dialog', { name: 'Edit event' });
+    expect(within(card).getByText('Went well')).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: 'Done' })).toBeNull();
+  });
+
+  test('a free/busy card does not show a session note', async () => {
+    renderApp('/?view=agenda', async (url, req) => {
+      const p = url.pathname;
+      if (p === '/api/calendars')
+        return json([
+          {
+            id: 'c1',
+            name: 'Bob',
+            color: '#336699',
+            connectionId: null,
+            readOnly: false,
+            hidden: false,
+            remoteMissing: false,
+            access: 'freebusy',
+            owner: { id: 'u2', name: 'Bob' },
+            createdAt: '2026-11-01T00:00:00Z',
+            updatedAt: '2026-11-01T00:00:00Z',
+          },
+        ]);
+      if (p === '/api/occurrences')
+        return json([{ ...session('a', 'done', 9), summary: '', completionNote: 'Went well' }]);
+      return signedIn(url, req);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /Busy|Gym/ }));
+    const card = await screen.findByRole('dialog');
+    expect(within(card).queryByText('Went well')).toBeNull();
+    expect(within(card).getByText('Busy')).toBeTruthy();
   });
 
   test('a session has no Repeat', async () => {

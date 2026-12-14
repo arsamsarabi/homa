@@ -59,6 +59,8 @@ const guestApi =
   async (url, req) => {
     if (url.pathname === '/api/instance') return json(setUpInstance);
     if (url.pathname === '/api/auth/get-session') return json(null);
+    if (url.pathname === '/api/places/geocode') return json({ error: 'Not found' }, 404);
+    if (url.pathname === '/api/maps/style') return json({ version: 8, sources: {}, layers: [] });
     const res = await api(url, req);
     if (res) return res;
     unexpected.push(url.pathname);
@@ -340,5 +342,19 @@ describe('join poll page', () => {
     status = 429;
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText('Too many tries. Wait a little and try again.')).toBeTruthy();
+  });
+
+  test('a guest sees a map only when the place has coordinates', async () => {
+    renderApp('/p/tok', guestApi(serving(guestPoll({ location: 'The library' }))));
+    expect(await screen.findByText('The library')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open in maps' })).toBeNull();
+  });
+
+  test('a guest sees Open in maps when coordinates are stored', async () => {
+    renderApp(
+      '/p/tok',
+      guestApi(serving(guestPoll({ location: 'The library', locationLat: 51.5, locationLng: -0.12 }))),
+    );
+    expect(await screen.findByRole('button', { name: 'Open in maps' })).toBeTruthy();
   });
 });

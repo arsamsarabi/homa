@@ -33,6 +33,8 @@ export function withPatched(
       ...(patch.summary !== undefined && { summary: patch.summary }),
       ...(patch.description !== undefined && { description: patch.description }),
       ...(patch.location !== undefined && { location: patch.location }),
+      ...(patch.locationLat !== undefined && { locationLat: patch.locationLat }),
+      ...(patch.locationLng !== undefined && { locationLng: patch.locationLng }),
       // Non-recurring occurrences use start as recurrenceId; keep the React key stable across a move.
       ...(patch.start !== undefined && {
         start: patch.start,
@@ -60,6 +62,8 @@ export function tempOccurrence(body: EventInput, tempId: string): Occurrence {
     summary: body.summary,
     description: body.description ?? null,
     location: body.location ?? null,
+    locationLat: body.locationLat ?? null,
+    locationLng: body.locationLng ?? null,
     allDay: body.allDay,
     tz: body.tz,
     recurring: Boolean(body.rrule),
@@ -72,6 +76,7 @@ export function tempOccurrence(body: EventInput, tempId: string): Occurrence {
     seriesStart: body.start,
     pollId: null,
     routineRun: null,
+    completionNote: null,
   };
 }
 

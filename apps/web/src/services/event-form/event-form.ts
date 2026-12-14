@@ -47,6 +47,8 @@ export type FormInput = {
   summary: string;
   description: string;
   location: string;
+  locationLat?: number | null;
+  locationLng?: number | null;
   /** Date (all-day) or datetime-local strings. */
   start: string;
   end: string;
@@ -131,6 +133,8 @@ export function buildEditorResult(
     summary: input.summary,
     description: input.description || null,
     location: input.location || null,
+    locationLat: input.location ? (input.locationLat ?? null) : null,
+    locationLng: input.location ? (input.locationLng ?? null) : null,
     start: span.start.toISOString(),
     end: span.end.toISOString(),
   };

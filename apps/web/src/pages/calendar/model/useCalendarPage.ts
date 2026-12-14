@@ -8,6 +8,7 @@ import { useSettings } from '@/hooks/settings';
 import { type AccessLevel, type Calendar, DEFAULT_WORK_WEEK_DAYS, type Occurrence, type View } from '@/schemas';
 import { isReadOnlyCalendar, isWritableCalendar } from '@/services/calendar-sharing';
 import { type DayRange, rangeFor, today } from '@/services/dates';
+import { displayDataColor } from '@/services/palettes';
 import type { SecondCalendar } from '@/services/second-calendar';
 import { instantOf } from '@/services/zones';
 import { defaultCalendarId, useLastCalendar } from '@/stores';
@@ -76,8 +77,8 @@ export function useCalendarPage(): CalendarPageModel {
     [calendars],
   );
   const colors = useMemo(
-    (): Record<string, string> => Object.fromEntries(calendars.map((c) => [c.id, c.color])),
-    [calendars],
+    (): Record<string, string> => Object.fromEntries(calendars.map((c) => [c.id, displayDataColor(c.color)])),
+    [calendars, settings?.palette],
   );
   const writableCalendars = useMemo((): Calendar[] => calendars.filter(isWritableCalendar), [calendars]);
   const readOnlyIds = useMemo(

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '@/components';
 import { useCircleMutations, useCircles, usePeople } from '@/hooks/people';
 import type { Circle } from '@/schemas';
+import { displayDataColor } from '@/services/palettes';
 import { circleAvatarSrc } from '@/services/people';
 import { useAnnouncer } from '@/stores';
 import { CircleDrawer, type CircleDrawerTarget } from './CircleDrawer';
@@ -58,11 +59,11 @@ export function CirclesPanel(): JSX.Element {
                 alt=""
                 size={36}
                 radius="md"
-                style={{ border: `2px solid ${c.color}`, flexShrink: 0 }}
+                style={{ border: `2px solid ${displayDataColor(c.color)}`, flexShrink: 0 }}
               />
               <Stack gap={0} style={{ minWidth: 0 }}>
                 <Group gap={6} wrap="nowrap">
-                  <ColorSwatch color={c.color} size={10} aria-hidden />
+                  <ColorSwatch color={displayDataColor(c.color)} size={10} aria-hidden />
                   <Text fw={600} truncate>
                     {c.name}
                   </Text>

@@ -268,6 +268,51 @@ describe.skipIf(!testDatabaseUrl)('routines (8a)', () => {
     expect(theirs?.routineRun).toBeNull();
   });
 
+  test('a session can be marked done without a note, then take a note later', async () => {
+    const r = await gym({ perWeek: 1 });
+    const [run] = await runsOf(r.id);
+    const done = await call('PATCH', `/routine-runs/${run?.id}`, ada, { status: 'done' });
+    expect(done.status).toBe(200);
+    expect(done.body).toMatchObject({ status: 'done', completionNote: null });
+
+    const noted = await call('PATCH', `/routine-runs/${run?.id}`, ada, { completionNote: 'Felt strong' });
+    expect(noted.status).toBe(200);
+    expect(noted.body).toMatchObject({ status: 'done', completionNote: 'Felt strong' });
+
+    const edited = await call('PATCH', `/routine-runs/${run?.id}`, ada, { completionNote: 'A bit sore' });
+    expect(edited.body.completionNote).toBe('A bit sore');
+
+    const cleared = await call('PATCH', `/routine-runs/${run?.id}`, ada, { completionNote: null });
+    expect(cleared.body.completionNote).toBeNull();
+
+    expect((await call('PATCH', `/routine-runs/${run?.id}`, ada, { completionNote: 'x'.repeat(501) })).status).toBe(
+      400,
+    );
+    expect((await call('PATCH', `/routine-runs/${run?.id}`, bob, { completionNote: 'nope' })).status).toBe(404);
+  });
+
+  test('a session completion note is visible at details access and hidden at free/busy', async () => {
+    const r = await gym({ perWeek: 1 });
+    const [run] = await runsOf(r.id);
+    await call('PATCH', `/routine-runs/${run?.id}`, ada, { status: 'done', completionNote: 'Went well' });
+    const q = `/occurrences?from=${NOW.toISOString()}&to=${new Date(NOW.getTime() + 14 * 24 * HOUR).toISOString()}`;
+
+    await call('PUT', `/calendars/${adaCalendar}/grants`, ada, {
+      defaultAccess: null,
+      grants: [{ userId: bobId, level: 'read' }],
+    });
+    const read = (await call('GET', q, bob)).body.find((o) => o.eventId === run?.eventId);
+    expect(read).toMatchObject({ summary: 'Gym', completionNote: 'Went well' });
+    expect(read?.routineRun).toBeNull();
+
+    await call('PUT', `/calendars/${adaCalendar}/grants`, ada, {
+      defaultAccess: null,
+      grants: [{ userId: bobId, level: 'freebusy' }],
+    });
+    const busy = (await call('GET', q, bob)).body.find((o) => o.eventId === run?.eventId);
+    expect(busy).toMatchObject({ summary: '', description: null, completionNote: null, routineRun: null });
+  });
+
   test('a routine keeps its own zone: from the request, else the home zone, else a 400', async () => {
     const base = { title: 'Gym', durationMinutes: 60, perWeek: 1, calendarId: adaCalendar };
     expect((await call('POST', '/routines', ada, { ...base, tz: 'Mars/Olympus' })).status).toBe(400);

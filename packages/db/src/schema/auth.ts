@@ -55,9 +55,20 @@ export const users = pgTable(
     username: text('username').unique(),
     /** CalDAV also serves a Tasks collection of VTODOs (9d, Settings → Developer). */
     davTasks: boolean('dav_tasks').notNull().default(false),
+    /**
+     * Appearance: `system` follows the device with Homa light or dark; a named palette locks
+     * that family's colours and its light or dark scheme.
+     */
+    palette: text('palette').notNull().default('system'),
     ...timestamps,
   },
-  (t) => [check('users_username', sql`${t.username} ~ '^[a-z0-9-]{3,30}$'`)],
+  (t) => [
+    check('users_username', sql`${t.username} ~ '^[a-z0-9-]{3,30}$'`),
+    check(
+      'users_palette',
+      sql`${t.palette} in ('system', 'homa-light', 'homa-dark', 'citron-light', 'citron-dark', 'ember-light', 'ember-dark', 'catppuccin-light', 'catppuccin-dark', 'frappe-light', 'frappe-dark', 'gruvbox-light', 'gruvbox-dark')`,
+    ),
+  ],
 );
 
 export const sessions = pgTable(

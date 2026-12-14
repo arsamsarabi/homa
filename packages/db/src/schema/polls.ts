@@ -5,6 +5,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   index,
   integer,
   pgTable,
@@ -33,6 +34,8 @@ export const polls = pgTable(
     title: text('title').notNull(),
     description: text('description'),
     location: text('location'),
+    locationLat: doublePrecision('location_lat'),
+    locationLng: doublePrecision('location_lng'),
     durationMinutes: integer('duration_minutes').notNull(),
     /** The organizer's zone when the poll was made, for emails. */
     tz: text('tz').notNull(),
@@ -79,6 +82,10 @@ export const polls = pgTable(
     index('polls_open_deadline_idx').on(t.deadline).where(sql`${t.status} = 'open'`),
     check('polls_duration', sql`${t.durationMinutes} between 5 and 1440`),
     check('polls_quorum', sql`${t.quorum} is null or ${t.quorum} >= 1`),
+    check(
+      'polls_location_coords',
+      sql`(${t.locationLat} is null and ${t.locationLng} is null) or (${t.locationLat} is not null and ${t.locationLng} is not null and ${t.locationLat} between -90 and 90 and ${t.locationLng} between -180 and 180)`,
+    ),
     // coalesce: a null comparison would pass a check, so a missing field fails it instead.
     check(
       'polls_mode_fields',

@@ -39,3 +39,11 @@ export {
   opsForDelete,
   type SyncedEvent,
 } from './outbox';
+export {
+  applyPlacePatch,
+  hasPlacePin,
+  type PlaceCoords,
+  type PlacePatch,
+  placeCoords,
+  type StoredPlace,
+} from './place';

@@ -50,6 +50,7 @@ const run = (id: string, startHours: number, extra: Partial<RoutineRun> = {}): R
   status: 'open',
   missed: false,
   checkedAt: null,
+  completionNote: null,
   ...extra,
 });
 
@@ -173,8 +174,11 @@ describe('routines page', () => {
     await waitFor(() =>
       expect(sent[0]).toEqual({ method: 'PATCH', path: '/api/routine-runs/soon', query: '', body: { status: 'done' } }),
     );
+    const upcomingAfter = await screen.findByRole('region', { name: 'Upcoming sessions' });
+    expect(within(upcomingAfter).getByLabelText('How did it go?')).toBeTruthy();
     // Pressing Done again on a done session opens it again.
     const doneRow = within(past).getByText('✓ Done').closest('li') as HTMLElement;
+    expect(within(doneRow).getByLabelText('How did it go?')).toBeTruthy();
     expect(
       within(doneRow)
         .getByRole('button', { name: /^Done, / })

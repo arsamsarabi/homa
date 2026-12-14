@@ -61,6 +61,8 @@ export const OccurrenceSchema = z.object({
   summary: z.string(),
   description: z.string().nullable(),
   location: z.string().nullable(),
+  locationLat: z.number().nullable().optional(),
+  locationLng: z.number().nullable().optional(),
   allDay: z.boolean(),
   tz: z.string(),
   recurring: z.boolean(),
@@ -83,6 +85,8 @@ export const OccurrenceSchema = z.object({
     .object({ id: z.string(), routineId: z.string(), status: z.enum(['open', 'done', 'skipped']) })
     .nullable()
     .default(null),
+  /** How the session went; null at free/busy. */
+  completionNote: z.string().nullable().default(null),
 });
 export type Occurrence = z.infer<typeof OccurrenceSchema>;
 export const OccurrenceListSchema = z.array(OccurrenceSchema);
@@ -94,6 +98,8 @@ export const EventSchema = z.object({
   summary: z.string(),
   description: z.string().nullable(),
   location: z.string().nullable(),
+  locationLat: z.number().nullable().optional(),
+  locationLng: z.number().nullable().optional(),
   start: isoDateTime,
   end: isoDateTime,
   allDay: z.boolean(),
