@@ -1,4 +1,5 @@
 import { Stack } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import type { JSX } from 'react';
 import { CalendarContent } from '@/pages/calendar/content';
 import { EventEditor } from '@/pages/calendar/event-editor';
@@ -22,11 +23,12 @@ export function CalendarPage(): JSX.Element {
 
 function CalendarPageBody(): JSX.Element {
   const { view } = useCalendarPageModel();
+  const phone = useMediaQuery('(max-width: 48em)', false);
   const fill = view === 'day' || view === 'week' || view === 'workWeek' || view === 'month';
   return (
-    <Stack gap="md" className={fill ? classes.fill : undefined}>
+    <Stack gap={phone ? 'xs' : 'md'} className={fill ? classes.fill : undefined}>
       <CalendarToolbar />
-      <QuickAdd />
+      {!phone && <QuickAdd />}
       <div className={fill ? classes.content : undefined}>
         <CalendarContent />
       </div>

@@ -35,6 +35,20 @@
   white-space: nowrap;
 }
 
+@media (max-width: 48em) {
+  .titleBtn,
+  .titles {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .title,
+  .secondary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 /* Chevrons point the way time moves: flipped in right-to-left layouts. */
 :global([dir="rtl"]) .chevron {
   transform: scaleX(-1);

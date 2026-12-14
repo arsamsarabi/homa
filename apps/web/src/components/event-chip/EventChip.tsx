@@ -18,6 +18,8 @@ export type EventChipProps = {
   freeBusy?: boolean;
   onClick?: MouseEventHandler<HTMLButtonElement>;
   onPointerDown?: PointerEventHandler<HTMLButtonElement>;
+  /** Phone month cells: keep the color mark and read the title out, without painting the words. */
+  compact?: boolean;
 };
 
 /** One event as a small button in a list or cell. */
@@ -31,17 +33,20 @@ export function EventChip({
   freeBusy,
   onClick,
   onPointerDown,
+  compact,
 }: EventChipProps): JSX.Element {
+  const words = session ? <SessionTitle title={title} status={session} /> : done ? <s>{title}</s> : title;
   return (
     <UnstyledButton
       className={variant === 'chip' ? classes.chip : classes.line}
       style={{ '--c': color } as CSSProperties}
       data-freebusy={freeBusy || undefined}
+      data-compact={compact || undefined}
       onClick={onClick}
       onPointerDown={onPointerDown}
     >
-      {time && <span className={classes.time}>{time}</span>}
-      {session ? <SessionTitle title={title} status={session} /> : done ? <s>{title}</s> : title}
+      {!compact && time && <span className={classes.time}>{time}</span>}
+      {compact ? <VisuallyHidden>{title}</VisuallyHidden> : words}
       {done && !session && <VisuallyHidden>{done}</VisuallyHidden>}
     </UnstyledButton>
   );
