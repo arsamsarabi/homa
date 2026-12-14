@@ -7,7 +7,7 @@ services:
       APP_PORT: 3000
 
   web:
-    image: ghcr.io/arsamsarabi/homa:1.5.0@sha256:0e58438eba5c29a519f08f2c9ef9378eb7b7bbff908ea51bc7f503d036bc80ad
+    image: ghcr.io/arsamsarabi/homa:1.6.0@sha256:2874bdb2e61adfcad7b702caaedb28b9fe18438a1b5cbf5335a239fac2617db4
     restart: on-failure
     depends_on:
       postgres:
