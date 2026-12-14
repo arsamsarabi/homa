@@ -1,6 +1,13 @@
 // Request and response schemas for calendars, events and occurrences. They drive validation and
 // the OpenAPI document (and so the generated web client).
-import { isTimeZone, MAX_TRAVEL_MINUTES, parseRrule, REMINDER_LIMITS, REPEAT_CALENDARS } from '@homa/core';
+import {
+  isTimeZone,
+  MAX_TRAVEL_MINUTES,
+  parseRrule,
+  REMINDER_LIMITS,
+  REPEAT_CALENDARS,
+  stripControls,
+} from '@homa/core';
 import { z } from '@hono/zod-openapi';
 
 const Color = z.string().regex(/^#[0-9a-f]{6}$/i, 'a hex color like #7d7fa3');
@@ -114,9 +121,9 @@ export const Event = z
 
 const EventFields = z.object({
   calendarId: z.uuid(),
-  summary: z.string().max(500),
-  description: z.string().max(10_000).nullable(),
-  location: z.string().max(500).nullable(),
+  summary: z.string().max(500).overwrite(stripControls),
+  description: z.string().max(10_000).overwrite(stripControls).nullable(),
+  location: z.string().max(500).overwrite(stripControls).nullable(),
   locationLat: z.number().min(-90).max(90).nullable(),
   locationLng: z.number().min(-180).max(180).nullable(),
   start: When,
