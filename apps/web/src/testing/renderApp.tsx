@@ -72,7 +72,11 @@ export const signedInWith =
               ? json({ items: [], email: false })
               : ['/api/people', '/api/circles', '/api/invites', '/api/holds', '/api/follows'].includes(url.pathname)
                 ? json([])
-                : json({ error: `unexpected ${url.pathname}` }, 404);
+                : url.pathname === '/api/places/geocode' || url.pathname === '/api/places/search'
+                  ? json({ error: 'Not found' }, 404)
+                  : url.pathname === '/api/maps/style'
+                    ? json({ version: 8, sources: {}, layers: [] })
+                    : json({ error: `unexpected ${url.pathname}` }, 404);
 
 export const signedIn: FakeApi = signedInWith({ homeTz: null, secondaryCalendar: 'none' });
 

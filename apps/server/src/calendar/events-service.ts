@@ -1,6 +1,7 @@
 // Events for one user, or for a calendar shared at edit. Each write runs in one transaction: load,
 // plan with @homa/core, write the rows, re-expand the cache. Events always stay the calendar owner's.
 import {
+  applyPlacePatch,
   assertWritable,
   type EventFields,
   type EventPatch,
@@ -12,6 +13,7 @@ import {
   opsForCreate,
   opsForDelete,
   overrideValues,
+  placeCoords,
   planChange,
   planDelete,
   type Scope,
@@ -57,6 +59,8 @@ const patchColumns = (p: EventPatch): repo.EventColumns => ({
   ...(p.summary !== undefined && { summary: p.summary }),
   ...(p.description !== undefined && { description: p.description }),
   ...(p.location !== undefined && { location: p.location }),
+  ...(p.locationLat !== undefined && { locationLat: p.locationLat }),
+  ...(p.locationLng !== undefined && { locationLng: p.locationLng }),
   ...(p.allDay !== undefined && { allDay: p.allDay }),
   ...(p.tz !== undefined && { tz: p.tz }),
   ...(p.rrule !== undefined && { rrule: p.rrule }),
@@ -95,6 +99,7 @@ export function createEvent(
       summary: input.summary,
       description: input.description,
       location: input.location,
+      ...placeCoords(input.location, input.locationLat, input.locationLng),
       startAt: input.start,
       endAt: input.end,
       allDay: input.allDay,
@@ -138,7 +143,9 @@ export async function updateEvent(
     }
     if (patch.travelMinutes && (patch.allDay ?? e.allDay))
       throw new ValidationError("All-day events can't have travel time");
-    const plan = planChange(e, patch, scope, recurrenceId);
+    const placed = applyPlacePatch(e, patch);
+    const placedPatch: EventPatch = { ...patch, ...placed };
+    const plan = planChange(e, placedPatch, scope, recurrenceId);
     const calendarId = patch.calendarId ?? e.calendarId;
     const ownerId = e.ownerUserId;
     const isOwner = ownerId === userId;
@@ -147,7 +154,7 @@ export async function updateEvent(
       case 'series': {
         const moved = calendarId !== e.calendarId;
         await repo.updateEventColumns(tx, id, {
-          ...patchColumns(patch),
+          ...patchColumns(placedPatch),
           startAt: plan.start,
           endAt: plan.end,
           exdates: plan.exdates,
@@ -167,7 +174,25 @@ export async function updateEvent(
       }
       case 'occurrence': {
         const existing = await repo.findOverride(tx, id, plan.recurrenceId);
-        await repo.upsertOverride(tx, id, plan.recurrenceId, overrideValues(e, existing, patch, plan.recurrenceId));
+        const current = existing ?? {
+          location: e.location,
+          locationLat: e.locationLat,
+          locationLng: e.locationLng,
+        };
+        const placedOverride = applyPlacePatch(
+          {
+            location: current.location,
+            locationLat: current.locationLat ?? null,
+            locationLng: current.locationLng ?? null,
+          },
+          patch,
+        );
+        await repo.upsertOverride(
+          tx,
+          id,
+          plan.recurrenceId,
+          overrideValues(e, existing, { ...patch, ...placedOverride }, plan.recurrenceId),
+        );
         await reexpand(tx, id);
         await enqueueOps(tx, ownerId, opsForChange(e, plan, { calendarId }));
         if (isOwner) return withReminders(tx, e);
@@ -177,7 +202,7 @@ export async function updateEvent(
         const { id: _id, uid: _uid, createdAt: _c, updatedAt: _u, remoteHref: _h, remoteEtag: _t, ...rest } = e;
         const created = await repo.insertEvent(tx, {
           ...rest,
-          ...patchColumns(patch),
+          ...patchColumns(placedPatch),
           uid: newUid(),
           // Never a routine session: those can't repeat, so can't split.
           routineId: null,

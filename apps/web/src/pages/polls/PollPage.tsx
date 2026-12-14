@@ -2,7 +2,7 @@ import { Alert, Badge, Button, Container, Group, Loader, Stack, Text, Title } fr
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PageBreadcrumbs, QueryErrorAlert } from '@/components';
+import { LocationPreview, PageBreadcrumbs, QueryErrorAlert } from '@/components';
 import { type FinalizePick, usePoll, usePollMutations } from '@/hooks/polls';
 import { useHomeZone } from '@/hooks/settings';
 import type { Poll } from '@/schemas';
@@ -87,6 +87,7 @@ function PollDetails({ poll }: { poll: Poll }): JSX.Element {
         </Group>
       </Group>
       {poll.description && <Text style={{ whiteSpace: 'pre-wrap' }}>{poll.description}</Text>}
+      <LocationPreview location={poll.location} lat={poll.locationLat} lng={poll.locationLng} />
 
       {organizer && (
         <Group gap="xs">

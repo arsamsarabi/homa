@@ -4,7 +4,7 @@ import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { type ChangeEvent, type FormEvent, type JSX, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api';
-import { QueryErrorAlert } from '@/components';
+import { LocationPreview, QueryErrorAlert } from '@/components';
 import type { PaintMark } from '@/hooks/polls';
 import { useGuestMutations, useGuestPoll } from '@/hooks/polls';
 import { type BallotAnswer, BallotForm, PaintBallot, PollViews } from '@/pages/polls';
@@ -108,6 +108,7 @@ function GuestPollDetails({
         </Title>
         <Text c="dimmed">{t('guestPoll.from', { organizer: poll.organizer.name })}</Text>
         {poll.location && <Text size="sm">{poll.location}</Text>}
+        <LocationPreview location={poll.location} lat={poll.locationLat} lng={poll.locationLng} />
         {poll.description && <Text size="sm">{poll.description}</Text>}
       </Stack>
       {poll.status === 'open' &&

@@ -6,7 +6,16 @@ import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
 import { extendHorizon } from './instance-cache';
 
 type Json = Record<string, unknown>;
-type Occ = { eventId: string; recurrenceId: string; start: string; summary: string; overridden: boolean };
+type Occ = {
+  eventId: string;
+  recurrenceId: string;
+  start: string;
+  summary: string;
+  overridden: boolean;
+  location?: string | null;
+  locationLat?: number | null;
+  locationLng?: number | null;
+};
 
 describe.skipIf(!testDatabaseUrl)('calendars and events', () => {
   let t: Awaited<ReturnType<typeof freshDb>>;
@@ -258,5 +267,36 @@ describe.skipIf(!testDatabaseUrl)('calendars and events', () => {
 
   test('range queries are bounded', async () => {
     expect((await call('GET', '/occurrences?from=2026-01-01T00:00:00Z&to=2028-01-01T00:00:00Z')).status).toBe(400);
+  });
+
+  test('free text stores a location without coordinates; a pick stores the pin', async () => {
+    const free = await call('POST', '/events', {
+      calendarId,
+      summary: 'Room',
+      location: 'Room 4',
+      start: '2026-03-16T09:00:00Z',
+      end: '2026-03-16T10:00:00Z',
+      tz: 'UTC',
+    });
+    expect(free.status).toBe(201);
+    expect(free.body).toMatchObject({ location: 'Room 4', locationLat: null, locationLng: null });
+    const picked = await call('POST', '/events', {
+      calendarId,
+      summary: 'Library',
+      location: 'The library',
+      locationLat: 51.5,
+      locationLng: -0.12,
+      start: '2026-03-16T11:00:00Z',
+      end: '2026-03-16T12:00:00Z',
+      tz: 'UTC',
+    });
+    expect(picked.status).toBe(201);
+    expect(picked.body).toMatchObject({ location: 'The library', locationLat: 51.5, locationLng: -0.12 });
+    const occ = await occurrences('2026-03-16T00:00:00Z', '2026-03-17T00:00:00Z');
+    expect(occ.find((o) => o.summary === 'Library')).toMatchObject({
+      location: 'The library',
+      locationLat: 51.5,
+      locationLng: -0.12,
+    });
   });
 });

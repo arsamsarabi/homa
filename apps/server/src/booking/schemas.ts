@@ -15,6 +15,9 @@ const TypeFields = z.object({
   title: z.string().trim().min(1).max(200),
   slug: Slug,
   description: z.string().max(2000).nullable(),
+  location: z.string().max(500).nullable(),
+  locationLat: z.number().min(-90).max(90).nullable(),
+  locationLng: z.number().min(-180).max(180).nullable(),
   durationMinutes: z.int().min(15).max(240),
   hours: PlanningHours,
   bufferBefore: z.int().min(0).max(240),
@@ -29,6 +32,9 @@ const TypeFields = z.object({
 
 export const BookingTypeInput = TypeFields.extend({
   description: TypeFields.shape.description.default(null),
+  location: TypeFields.shape.location.default(null),
+  locationLat: TypeFields.shape.locationLat.default(null),
+  locationLng: TypeFields.shape.locationLng.default(null),
   hours: PlanningHours.optional().openapi({ description: 'Defaults to your planning hours' }),
   bufferBefore: TypeFields.shape.bufferBefore.default(0),
   bufferAfter: TypeFields.shape.bufferAfter.default(0),
@@ -71,6 +77,9 @@ export const PublicBookingType = z
   .object({
     title: z.string(),
     description: z.string().nullable(),
+    location: z.string().nullable(),
+    locationLat: z.number().nullable(),
+    locationLng: z.number().nullable(),
     durationMinutes: z.int(),
     ownerName: z.string(),
     requiresApproval: z.boolean(),

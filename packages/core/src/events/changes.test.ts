@@ -82,6 +82,8 @@ describe('overrideValues', () => {
       summary: 'Moved',
       description: null,
       location: null,
+      locationLat: null,
+      locationLng: null,
       startAt: at,
       endAt: d('2026-03-30T08:15:00Z'),
     });
@@ -100,6 +102,8 @@ describe('overrideValues', () => {
       summary: 'Kept',
       description: 'notes',
       location: null,
+      locationLat: null,
+      locationLng: null,
       startAt: d('2026-03-30T10:00:00Z'),
       endAt: d('2026-03-30T11:00:00Z'),
     });

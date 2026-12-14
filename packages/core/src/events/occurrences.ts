@@ -95,6 +95,8 @@ export type StoredOverride = OverrideTimes & {
   summary: string | null;
   description: string | null;
   location: string | null;
+  locationLat?: number | null;
+  locationLng?: number | null;
 };
 
 /** An event as the occurrence list needs it. */
@@ -103,6 +105,8 @@ export type StoredEvent = StoredSeries & {
   summary: string;
   description: string | null;
   location: string | null;
+  locationLat?: number | null;
+  locationLng?: number | null;
   expandedUntil: Date | null;
   /** Where the cache starts, for rules too dense to cache from their start; null means from the start. */
   expandedFrom?: Date | null;
@@ -116,6 +120,8 @@ export type ResolvedOccurrence<E extends StoredEvent> = {
   summary: string;
   description: string | null;
   location: string | null;
+  locationLat: number | null;
+  locationLng: number | null;
   overridden: boolean;
 };
 
@@ -163,6 +169,9 @@ export function resolveOccurrences<E extends StoredEvent>(args: {
       summary: o?.summary ?? event.summary,
       description: o?.description ?? event.description,
       location: o?.location ?? event.location,
+      // A null override location inherits the series pin; a set location uses the override's pin.
+      locationLat: o?.location != null ? (o.locationLat ?? null) : (event.locationLat ?? null),
+      locationLng: o?.location != null ? (o.locationLng ?? null) : (event.locationLng ?? null),
       overridden: Boolean(o),
     });
   }

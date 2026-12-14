@@ -217,6 +217,20 @@ describe.skipIf(!testDatabaseUrl)('booking (9c)', () => {
       expect([patched.body.title, patched.body.bufferAfter, patched.body.minNoticeMinutes]).toEqual(['Chat', 10, 0]);
     });
 
+    test('a booking type stores an optional location', async () => {
+      const free = await makeType({ location: 'Room 4' });
+      expect(free).toMatchObject({ location: 'Room 4', locationLat: null, locationLng: null });
+      const picked = await makeType({
+        slug: `pin-${crypto.randomUUID().slice(0, 8)}`,
+        location: 'The library',
+        locationLat: 51.5,
+        locationLng: -0.12,
+      });
+      expect(picked).toMatchObject({ location: 'The library', locationLat: 51.5, locationLng: -0.12 });
+      const page = await guest('GET', `/${ada.username}/${picked.slug}`);
+      expect(page.body).toMatchObject({ location: 'The library', locationLat: 51.5, locationLng: -0.12 });
+    });
+
     test('a type with upcoming bookings is not deleted (409) until they are cancelled', async () => {
       const type = await makeType();
       await guest('POST', `/${ada.username}/${type.slug}/book`, bookBody());
@@ -238,6 +252,9 @@ describe.skipIf(!testDatabaseUrl)('booking (9c)', () => {
         body: {
           title: 'Intro call',
           description: 'A first chat',
+          location: null,
+          locationLat: null,
+          locationLng: null,
           durationMinutes: 30,
           ownerName: 'Ada Lovelace',
           requiresApproval: false,

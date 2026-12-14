@@ -18,7 +18,9 @@ export async function assertPollPatch(
     (patch.allDay !== undefined && patch.allDay !== e.allDay) ||
     (patch.tz !== undefined && patch.tz !== e.tz) ||
     (patch.rrule !== undefined && patch.rrule !== e.rrule) ||
-    (patch.location !== undefined && (patch.location || null) !== (e.location || null));
+    (patch.location !== undefined && (patch.location || null) !== (e.location || null)) ||
+    (patch.locationLat !== undefined && patch.locationLat !== e.locationLat) ||
+    (patch.locationLng !== undefined && patch.locationLng !== e.locationLng);
   if (moved) throw new ValidationError('Set by the poll: its time and place can’t change');
   return link;
 }

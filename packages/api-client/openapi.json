@@ -337,6 +337,18 @@
               "null"
             ]
           },
+          "locationLat": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "locationLng": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "start": {
             "type": "string",
             "format": "date-time"
@@ -408,6 +420,8 @@
           "summary",
           "description",
           "location",
+          "locationLat",
+          "locationLng",
           "start",
           "end",
           "allDay",
@@ -445,6 +459,22 @@
               "null"
             ],
             "maxLength": 500
+          },
+          "locationLat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -90,
+            "maximum": 90
+          },
+          "locationLng": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -180,
+            "maximum": 180
           },
           "start": {
             "type": "string",
@@ -526,6 +556,22 @@
               "null"
             ],
             "maxLength": 500
+          },
+          "locationLat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -90,
+            "maximum": 90
+          },
+          "locationLng": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -180,
+            "maximum": 180
           },
           "start": {
             "type": "string",
@@ -618,6 +664,18 @@
           "location": {
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "locationLat": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "locationLng": {
+            "type": [
+              "number",
               "null"
             ]
           },
@@ -714,6 +772,8 @@
           "summary",
           "description",
           "location",
+          "locationLat",
+          "locationLng",
           "allDay",
           "tz",
           "recurring",
@@ -3542,6 +3602,18 @@
               "null"
             ]
           },
+          "locationLat": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "locationLng": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "durationMinutes": {
             "type": "integer"
           },
@@ -3728,6 +3800,8 @@
           "title",
           "description",
           "location",
+          "locationLat",
+          "locationLng",
           "durationMinutes",
           "tz",
           "status",
@@ -4111,6 +4185,24 @@
             "maxLength": 500,
             "default": null
           },
+          "locationLat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -90,
+            "maximum": 90,
+            "default": null
+          },
+          "locationLng": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -180,
+            "maximum": 180,
+            "default": null
+          },
           "durationMinutes": {
             "type": "integer",
             "minimum": 5,
@@ -4367,6 +4459,22 @@
               "null"
             ],
             "maxLength": 500
+          },
+          "locationLat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -90,
+            "maximum": 90
+          },
+          "locationLng": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -180,
+            "maximum": 180
           },
           "durationMinutes": {
             "type": "integer",
@@ -6082,6 +6190,29 @@
             ],
             "maxLength": 2000
           },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "locationLat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -90,
+            "maximum": 90
+          },
+          "locationLng": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -180,
+            "maximum": 180
+          },
           "durationMinutes": {
             "type": "integer",
             "minimum": 15,
@@ -6151,6 +6282,9 @@
           "title",
           "slug",
           "description",
+          "location",
+          "locationLat",
+          "locationLng",
           "durationMinutes",
           "hours",
           "bufferBefore",
@@ -6186,6 +6320,32 @@
               "null"
             ],
             "maxLength": 2000,
+            "default": null
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "default": null
+          },
+          "locationLat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -90,
+            "maximum": 90,
+            "default": null
+          },
+          "locationLng": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -180,
+            "maximum": 180,
             "default": null
           },
           "durationMinutes": {
@@ -6275,6 +6435,29 @@
               "null"
             ],
             "maxLength": 2000
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "locationLat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -90,
+            "maximum": 90
+          },
+          "locationLng": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -180,
+            "maximum": 180
           },
           "durationMinutes": {
             "type": "integer",
@@ -6417,6 +6600,24 @@
               "null"
             ]
           },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationLat": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "locationLng": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "durationMinutes": {
             "type": "integer"
           },
@@ -6430,6 +6631,9 @@
         "required": [
           "title",
           "description",
+          "location",
+          "locationLat",
+          "locationLng",
           "durationMinutes",
           "ownerName",
           "requiresApproval"
@@ -6529,6 +6733,47 @@
           "name",
           "email",
           "tz"
+        ]
+      },
+      "PlaceSearch": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceHit"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "PlaceHit": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "label",
+          "lat",
+          "lng"
         ]
       }
     },
@@ -6761,6 +7006,16 @@
           },
           "429": {
             "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -7183,6 +7438,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -7284,6 +7549,16 @@
           },
           "429": {
             "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -7852,6 +8127,16 @@
           },
           "429": {
             "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -14739,6 +15024,251 @@
           },
           "429": {
             "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/places/search": {
+      "get": {
+        "operationId": "searchPlaces",
+        "tags": [
+          "Maps"
+        ],
+        "summary": "Find places for a location field",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fa"
+              ]
+            },
+            "required": false,
+            "name": "lang",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Best matches first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceSearch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/places/geocode": {
+      "get": {
+        "operationId": "geocodePlace",
+        "tags": [
+          "Maps"
+        ],
+        "summary": "The best match for a saved location name, so a map can be shown",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fa"
+              ]
+            },
+            "required": false,
+            "name": "lang",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceHit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maps/style": {
+      "get": {
+        "operationId": "getMapStyle",
+        "tags": [
+          "Maps"
+        ],
+        "summary": "MapLibre style JSON, with tile URLs pointing at this server",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The style"
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maps/asset": {
+      "get": {
+        "operationId": "getMapAsset",
+        "tags": [
+          "Maps"
+        ],
+        "summary": "A tile, glyph or sprite from the configured tile host",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "A path on the configured tile host, starting with /"
+            },
+            "required": true,
+            "description": "A path on the configured tile host, starting with /",
+            "name": "path",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The asset"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {

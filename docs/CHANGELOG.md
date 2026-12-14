@@ -4,6 +4,10 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+Events, polls and booking types can look up a place, show a map, and use **Open in maps** to open it in Apple Maps, Google Maps or OpenStreetMap. Typing a location without picking a suggestion still saves the name.
+
+Operators can point place search and map tiles at another Photon or tile server with `HOMA_GEOCODER_URL` and `HOMA_MAP_TILE_URL`. Both are optional and default to Photon and OpenFreeMap.
+
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.5.0 (Unraid already follows `latest`).
 
 ## [1.5.0] - 2026-12-06
