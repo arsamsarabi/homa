@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
 A yearly event can repeat on the Jalali, Hebrew, Korean or Indian calendar. The event keeps that calendar if you later change or turn off your second calendar, and connected calendars get the coming dates rather than a Gregorian yearly rule.
 
 Settings → General has **Appearance**: you pick Homa, Citron, Ember, Catppuccin, Frappé, or Gruvbox in light or dark from a searchable list, and that palette stays on your account. A saved **System** preference becomes Homa light or dark from this device once. The account menu no longer has a light/dark switch.
