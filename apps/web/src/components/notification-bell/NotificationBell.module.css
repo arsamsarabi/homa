@@ -14,9 +14,10 @@
 
 .item {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--mantine-spacing-xs);
+  column-gap: var(--mantine-spacing-xs);
   padding-inline: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   transition: background-color 150ms ease;
 }
@@ -40,8 +41,8 @@
 }
 
 .open {
-  flex: 1;
   min-width: 0;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-sm);
@@ -51,6 +52,12 @@
   border-radius: var(--mantine-radius-default);
 }
 
+.when {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .open:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
   outline-offset: -2px;
@@ -58,6 +65,11 @@
 
 .actions {
   flex-shrink: 0;
+}
+
+.actions :global(.mantine-ActionIcon-root) {
+  flex-shrink: 0;
+  overflow: visible;
 }
 
 .heading:focus {
