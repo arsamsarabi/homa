@@ -187,7 +187,17 @@
     "every": "Every",
     "on": "On",
     "set": "Set",
-    "tooMany": "Up to every {{max}}."
+    "tooMany": "Up to every {{max}}.",
+    "calendarLabel": "Calendar",
+    "onCalendar": "{{rule}} · {{calendar}}",
+    "calendar": {
+      "gregorian": "Gregorian",
+      "jalali": "Jalali",
+      "hebrew": "Hebrew",
+      "dangi": "Korean",
+      "indian": "Indian"
+    },
+    "shownInstead": "{{original}} (shown {{shown}})"
   },
   "scope": {
     "changeTitle": "Change a repeating event",

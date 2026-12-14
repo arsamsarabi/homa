@@ -31,6 +31,8 @@ const occurrence: Occurrence = {
   travelMinutes: null,
   pollId: null,
   routineRun: null,
+  repeatCalendar: null,
+  seriesStart: null,
 };
 const edit: Draft = { kind: 'edit', occurrence };
 // 09:00–10:00 in Tehran (UTC+3:30).

@@ -22,6 +22,8 @@ const occ = (summary: string, start: string, end: string, allDay = false): Occur
   travelMinutes: null,
   pollId: null,
   routineRun: null,
+  repeatCalendar: null,
+  seriesStart: null,
 });
 // Shown in Tehran (UTC+3:30), so a UTC-only bug would put things on the wrong day.
 const TZ = 'Asia/Tehran';

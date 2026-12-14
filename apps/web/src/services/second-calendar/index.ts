@@ -1,3 +1,4 @@
+export { yearlyDateLabel } from './repeat-date';
 export {
   dangi,
   HEBREW_OCCASIONS,

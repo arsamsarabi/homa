@@ -2,7 +2,7 @@
 // create body or patch. All-day end dates are inclusive in the form and exclusive in the API.
 // Timed values in the form are wall times in the event's zone (the form's zone field).
 import type { EventInput, EventPatch } from '@/api';
-import type { Occurrence } from '@/schemas';
+import type { Occurrence, RepeatCalendar } from '@/schemas';
 import { addDays, isoDate, isoLocal, parseIsoDate, parseIsoLocal, type Span, wallSpan } from '@/services/dates';
 import { sameRepeat } from '@/services/repeat';
 import { instantOf, wallOf } from '@/services/zones';
@@ -56,6 +56,8 @@ export type FormInput = {
   calendarId: string;
   /** The RRULE picked in the form (null for none), or undefined if untouched. */
   repeat: string | null | undefined;
+  /** Yearly second calendar, or null for Gregorian; undefined if untouched. */
+  repeatCalendar?: RepeatCalendar | null;
   /** Reminders (minutes before): what a new event gets, or an edit's change; undefined if untouched. */
   reminders?: number[];
   /** Minutes of travel before the event, or null for none. Ignored for all-day events. */
@@ -121,7 +123,7 @@ export function parseFormTimes(allDay: boolean, start: string, end: string, tz: 
 export function buildEditorResult(
   draft: Draft,
   input: FormInput,
-  ctx: { seriesRrule: string | null | undefined },
+  ctx: { seriesRrule: string | null | undefined; seriesCalendar?: RepeatCalendar | null },
 ): EditorResult | 'endBeforeStart' {
   const span = parseFormTimes(input.allDay, input.start, input.end, input.tz);
   if (!span) return 'endBeforeStart';
@@ -143,6 +145,7 @@ export function buildEditorResult(
       tz,
       rrule,
       ...(travel && { travelMinutes: travel }),
+      ...(input.repeatCalendar && { repeatCalendar: input.repeatCalendar }),
     };
     return { kind: 'create', body: input.reminders ? { ...body, reminders: input.reminders } : body };
   }
@@ -165,6 +168,11 @@ export function buildEditorResult(
   }
   if (input.repeat !== undefined && !sameRepeat(input.repeat, ctx.seriesRrule)) {
     patch.rrule = input.repeat;
+    seriesChanged = true;
+  }
+  const seriesCalendar = ctx.seriesCalendar ?? o.repeatCalendar ?? null;
+  if (input.repeatCalendar !== undefined && input.repeatCalendar !== seriesCalendar) {
+    patch.repeatCalendar = input.repeatCalendar;
     seriesChanged = true;
   }
   return { kind: 'edit', occurrence: o, patch, seriesChanged, ...(input.reminders && { reminders: input.reminders }) };

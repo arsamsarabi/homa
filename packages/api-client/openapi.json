@@ -357,6 +357,20 @@
               "null"
             ]
           },
+          "repeatCalendar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              null
+            ],
+            "description": "Yearly date in this second calendar; null for Gregorian. Kept if you change your second calendar."
+          },
           "travelMinutes": {
             "type": [
               "integer",
@@ -413,6 +427,7 @@
           "allDay",
           "tz",
           "rrule",
+          "repeatCalendar",
           "travelMinutes",
           "exdates",
           "rdates",
@@ -469,6 +484,20 @@
             ],
             "maxLength": 1000,
             "example": "FREQ=WEEKLY;BYDAY=MO"
+          },
+          "repeatCalendar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              null
+            ],
+            "description": "Yearly date in Jalali, Hebrew, Korean or Indian; null for Gregorian"
           },
           "travelMinutes": {
             "type": [
@@ -549,6 +578,20 @@
             ],
             "maxLength": 1000,
             "example": "FREQ=WEEKLY;BYDAY=MO"
+          },
+          "repeatCalendar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              null
+            ],
+            "description": "Yearly date in Jalali, Hebrew, Korean or Indian; null for Gregorian"
           },
           "travelMinutes": {
             "type": [
@@ -632,6 +675,28 @@
           },
           "overridden": {
             "type": "boolean"
+          },
+          "repeatCalendar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "jalali",
+              "hebrew",
+              "dangi",
+              "indian",
+              null
+            ],
+            "description": "The series' yearly second calendar; null for Gregorian or a single event"
+          },
+          "seriesStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The series start, for a missing-day note on a yearly second-calendar occurrence"
           },
           "taskId": {
             "type": [
@@ -718,6 +783,8 @@
           "tz",
           "recurring",
           "overridden",
+          "repeatCalendar",
+          "seriesStart",
           "taskId",
           "taskDone",
           "travelMinutes",

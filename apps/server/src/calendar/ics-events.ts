@@ -24,6 +24,13 @@ export async function writeIcsEvents(
   const calendar = await repo.findOwnedCalendar(tx, ownerUserId, calendarId);
   const takeReminders = calendar ? !calendar.readOnly : false;
   for (const e of events) {
+    const kept = existing.get(e.uid);
+    const prev = kept ? await repo.findEvent(tx, kept) : undefined;
+    const incomingCal = e.repeatCalendar ?? null;
+    // A pull that dropped Homa's X- properties keeps the series' calendar and yearly rule.
+    const repeatCalendar = incomingCal ?? prev?.repeatCalendar ?? null;
+    const rrule = e.rrule ?? (repeatCalendar ? (prev?.rrule ?? 'FREQ=YEARLY') : null);
+    const rdates = repeatCalendar && !incomingCal && prev ? prev.rdates : e.rdates;
     const columns = {
       summary: e.summary,
       description: e.description,
@@ -32,9 +39,10 @@ export async function writeIcsEvents(
       endAt: e.end,
       allDay: e.allDay,
       tz: e.tz,
-      rrule: e.rrule,
+      rrule,
+      repeatCalendar,
       exdates: e.exdates,
-      rdates: e.rdates,
+      rdates,
       // Travel time comes from providers that carry it (their adaptor sets it, null included);
       // elsewhere it's Homa-only, so an update keeps it, unless the event became all-day.
       ...(e.allDay ? { travelMinutes: null } : e.travelMinutes !== undefined && { travelMinutes: e.travelMinutes }),

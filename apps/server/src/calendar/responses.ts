@@ -1,10 +1,13 @@
 // Database rows to API responses (dates as ISO strings, internal columns left out).
+import { isRepeatCalendar, type RepeatCalendar } from '@homa/core';
 import type { repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
 import type { AccessibleCalendar } from './access';
 import type { AvailabilityOut } from './availability-service';
 import type { OccurrenceView } from './occurrences-service';
 import type { Availability, Calendar, CalendarGrants, Event, Occurrence } from './schemas';
+
+const isRepeatOut = (v: string | null): RepeatCalendar | null => (isRepeatCalendar(v) ? v : null);
 
 /** `followed` is set only where it's looked up (the calendar list); elsewhere the owner reads as not followed. */
 export const calendarOut = (c: AccessibleCalendar & { followed?: boolean }): z.infer<typeof Calendar> => ({
@@ -36,6 +39,7 @@ export const eventOut = (e: EventWithReminders): z.infer<typeof Event> => ({
   allDay: e.allDay,
   tz: e.tz,
   rrule: e.rrule,
+  repeatCalendar: isRepeatOut(e.repeatCalendar),
   travelMinutes: e.travelMinutes,
   exdates: e.exdates.map((d) => d.toISOString()),
   rdates: e.rdates.map((d) => d.toISOString()),
@@ -57,6 +61,8 @@ export const occurrenceOut = (o: OccurrenceView): z.infer<typeof Occurrence> => 
   tz: o.event.tz,
   recurring: o.event.rrule !== null,
   overridden: o.overridden,
+  repeatCalendar: isRepeatOut(o.event.repeatCalendar),
+  seriesStart: o.event.startAt.toISOString(),
   taskId: o.task?.id ?? null,
   taskDone: o.task?.done ?? false,
   createdBy: o.createdBy ?? null,
@@ -73,6 +79,8 @@ export const freebusyOccurrenceOut = (o: OccurrenceView): z.infer<typeof Occurre
   location: null,
   recurring: false,
   overridden: false,
+  repeatCalendar: null,
+  seriesStart: null,
   taskId: null,
   taskDone: false,
   createdBy: null,

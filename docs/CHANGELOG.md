@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+A yearly event can repeat on the Jalali, Hebrew, Korean or Indian calendar. The event keeps that calendar if you later change or turn off your second calendar, and connected calendars get the coming dates rather than a Gregorian yearly rule.
+
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.5.0 (Unraid already follows `latest`).
 
 ## [1.5.0] - 2026-12-06

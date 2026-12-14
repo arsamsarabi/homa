@@ -187,7 +187,17 @@
     "every": "هر",
     "on": "روزها",
     "set": "تنظیم",
-    "tooMany": "حداکثر هر {{max}}."
+    "tooMany": "حداکثر هر {{max}}.",
+    "calendarLabel": "تقویم",
+    "onCalendar": "{{rule}} · {{calendar}}",
+    "calendar": {
+      "gregorian": "میلادی",
+      "jalali": "جلالی",
+      "hebrew": "عبری",
+      "dangi": "کره‌ای",
+      "indian": "هندی"
+    },
+    "shownInstead": "{{original}} (نمایش {{shown}})"
   },
   "scope": {
     "changeTitle": "تغییر رویداد تکراری",

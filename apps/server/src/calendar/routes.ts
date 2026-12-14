@@ -223,6 +223,7 @@ export function calendarApi(deps?: { db: Db; auth: Auth }): OpenAPIHono<UserVars
           description: input.description ?? null,
           location: input.location ?? null,
           rrule: input.rrule ?? null,
+          repeatCalendar: input.repeatCalendar ?? null,
         },
         reminders,
       );

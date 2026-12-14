@@ -2,7 +2,8 @@
 // Recurring events take a scope: one occurrence (an override), this and following (the series is
 // split in two), or the whole series. The caller applies the plan inside one transaction.
 import { ValidationError } from '../errors';
-import { continueFrom, endBefore } from '../recurrence';
+import { continueFrom, endBefore, isYearlyCalendarRule } from '../recurrence';
+import { isRepeatCalendar, type RepeatCalendar } from '../time';
 import { assertOccurrence, type OverrideTimes, type StoredSeries, seriesOf, shift } from './occurrences';
 
 export type Scope = 'this' | 'following' | 'all';
@@ -20,7 +21,16 @@ export type EventFields = {
   rrule: string | null;
   /** Minutes of travel before a timed event; null for none. */
   travelMinutes?: number | null;
+  /** Yearly date in this second calendar; null for Gregorian. */
+  repeatCalendar?: RepeatCalendar | null;
 };
+
+/** Throws unless `calendar` is empty or a yearly second-calendar rule. */
+export function assertRepeatCalendar(rrule: string | null, calendar: RepeatCalendar | null | undefined): void {
+  if (calendar == null) return;
+  if (!isRepeatCalendar(calendar)) throw new ValidationError('repeatCalendar must be jalali, hebrew, dangi or indian');
+  if (!isYearlyCalendarRule(rrule)) throw new ValidationError('A second-calendar repeat needs a yearly rule');
+}
 
 /** The longest travel time an event can have: a day. */
 export const MAX_TRAVEL_MINUTES = 1440;
@@ -87,7 +97,8 @@ export function planChange(e: StoredSeries, patch: EventPatch, scope: Scope, rec
       patch.rrule !== undefined ||
       patch.allDay !== undefined ||
       patch.tz ||
-      patch.travelMinutes !== undefined
+      patch.travelMinutes !== undefined ||
+      patch.repeatCalendar !== undefined
     )
       throw new ValidationError('Only the title, details and times of one occurrence can change');
     return { kind: 'occurrence', recurrenceId: at };

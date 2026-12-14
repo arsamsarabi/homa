@@ -1,4 +1,5 @@
 export {
+  assertRepeatCalendar,
   type ChangePlan,
   type DeletePlan,
   type EventFields,

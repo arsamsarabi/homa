@@ -88,6 +88,11 @@ export const events = pgTable(
     travelMinutes: integer('travel_minutes'),
     /** RRULE value without the "RRULE:" prefix; null for a single event. */
     rrule: text('rrule'),
+    /**
+     * Yearly date in this second calendar: jalali, hebrew, dangi or indian. Null is Gregorian.
+     * Kept when the person later changes their own second calendar.
+     */
+    repeatCalendar: text('repeat_calendar', { enum: ['jalali', 'hebrew', 'dangi', 'indian'] }),
     exdates: timestamp('exdates', { withTimezone: true }).array().notNull().default(sql`'{}'`),
     /** Extra occurrence starts (RDATE) beside the RRULE's. */
     rdates: timestamp('rdates', { withTimezone: true }).array().notNull().default(sql`'{}'`),
@@ -115,6 +120,10 @@ export const events = pgTable(
     check(
       'events_travel_minutes',
       sql`${t.travelMinutes} is null or (${t.travelMinutes} between 1 and 1440 and not ${t.allDay})`,
+    ),
+    check(
+      'events_repeat_calendar',
+      sql`${t.repeatCalendar} is null or ${t.repeatCalendar} in ('jalali', 'hebrew', 'dangi', 'indian')`,
     ),
   ],
 );
