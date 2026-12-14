@@ -12,6 +12,7 @@ type Occ = {
   start: string;
   summary: string;
   overridden: boolean;
+  repeatCalendar: string | null;
   location?: string | null;
   locationLat?: number | null;
   locationLng?: number | null;
@@ -267,6 +268,49 @@ describe.skipIf(!testDatabaseUrl)('calendars and events', () => {
 
   test('range queries are bounded', async () => {
     expect((await call('GET', '/occurrences?from=2026-01-01T00:00:00Z&to=2028-01-01T00:00:00Z')).status).toBe(400);
+  });
+
+  test('15 Azar yearly lands on the Jalali day across two years, and a later calendar change does not move it', async () => {
+    const made = await call('POST', '/events', {
+      calendarId,
+      summary: 'Birthday',
+      start: '2026-12-06T00:00:00Z',
+      end: '2026-12-07T00:00:00Z',
+      allDay: true,
+      tz: 'UTC',
+      rrule: 'FREQ=YEARLY',
+      repeatCalendar: 'jalali',
+    });
+    expect(made.status).toBe(201);
+    expect(made.body.repeatCalendar).toBe('jalali');
+    const first = await occurrences('2026-12-01T00:00:00Z', '2027-01-01T00:00:00Z');
+    const second = await occurrences('2027-12-01T00:00:00Z', '2028-01-01T00:00:00Z');
+    const third = await occurrences('2028-12-01T00:00:00Z', '2029-01-01T00:00:00Z');
+    expect(first.map((o) => o.start)).toEqual(['2026-12-06T00:00:00.000Z']);
+    expect(second.map((o) => o.start)).toEqual(['2027-12-06T00:00:00.000Z']);
+    expect(third.map((o) => o.start)).toEqual(['2028-12-05T00:00:00.000Z']);
+    expect((await call('PATCH', '/settings', { secondaryCalendar: 'hebrew' })).status).toBe(200);
+    const still = await occurrences('2028-12-01T00:00:00Z', '2029-01-01T00:00:00Z');
+    expect(still.map((o) => o.start)).toEqual(['2028-12-05T00:00:00.000Z']);
+    expect(still[0]?.repeatCalendar).toBe('jalali');
+    await call('PATCH', '/settings', { secondaryCalendar: 'none' });
+    await call('DELETE', `/events/${made.body.id}`);
+  });
+
+  test('Jalali 30 Esfand yearly lands on the last valid day of a common year', async () => {
+    const made = await call('POST', '/events', {
+      calendarId,
+      summary: 'Leap day',
+      start: '2025-03-20T00:00:00Z',
+      end: '2025-03-21T00:00:00Z',
+      allDay: true,
+      tz: 'UTC',
+      rrule: 'FREQ=YEARLY',
+      repeatCalendar: 'jalali',
+    });
+    const occ = await occurrences('2026-03-01T00:00:00Z', '2026-04-01T00:00:00Z');
+    expect(occ.map((o) => o.start)).toEqual(['2026-03-20T00:00:00.000Z']);
+    await call('DELETE', `/events/${made.body.id}`);
   });
 
   test('free text stores a location without coordinates; a pick stores the pin', async () => {

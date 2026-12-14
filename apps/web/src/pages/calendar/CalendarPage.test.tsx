@@ -383,6 +383,40 @@ describe('calendar page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  test('the editor can choose Jalali for a yearly repeat', async () => {
+    const posted: Record<string, unknown>[] = [];
+    const jalali = signedInWith({ homeTz: 'UTC', secondaryCalendar: 'jalali' });
+    renderApp('/?view=agenda', async (url, req) => {
+      if (url.pathname === '/api/events' && req.method === 'POST') {
+        const body = (await req.json()) as Record<string, unknown>;
+        posted.push(body);
+        return json(
+          {
+            ...body,
+            id: 'e9',
+            uid: 'u9',
+            exdates: [],
+            rdates: [],
+            reminders: [],
+            createdAt: '2026-12-06T00:00:00Z',
+            updatedAt: '2026-12-06T00:00:00Z',
+          },
+          201,
+        );
+      }
+      return api(() => json([]), jalali)(url, req);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /New event/ }));
+    const form = await screen.findByRole('dialog', { name: 'New event' });
+    fireEvent.click(within(form).getByRole('button', { name: 'Repeat' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Every year' }));
+    expect(await within(form).findByRole('radio', { name: 'Jalali' })).toBeTruthy();
+    fireEvent.click(within(form).getByRole('radio', { name: 'Jalali' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ rrule: 'FREQ=YEARLY', repeatCalendar: 'jalali' });
+  });
+
   test('letter keys switch the view', async () => {
     renderApp(
       '/?view=week',

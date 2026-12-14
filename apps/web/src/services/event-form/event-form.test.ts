@@ -31,6 +31,8 @@ const occurrence: Occurrence = {
   travelMinutes: null,
   pollId: null,
   routineRun: null,
+  repeatCalendar: null,
+  seriesStart: null,
   completionNote: null,
 };
 const edit: Draft = { kind: 'edit', occurrence };

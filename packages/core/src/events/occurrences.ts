@@ -2,6 +2,7 @@
 // instances with ones expanded on the fly past it. Pure: the caller loads the rows.
 import { ValidationError } from '../errors';
 import { expand, type Occurrence, type Series } from '../recurrence';
+import type { RepeatCalendar } from '../time';
 
 const DAY_MS = 86_400_000;
 
@@ -16,6 +17,8 @@ export type StoredSeries = {
   rrule: string | null;
   exdates: Date[];
   rdates?: Date[];
+  /** Yearly date in this second calendar; null or omitted for Gregorian. */
+  repeatCalendar?: RepeatCalendar | null;
 };
 
 /** The fields of a stored override that move an occurrence. */
@@ -55,6 +58,7 @@ export const seriesOf = (e: StoredSeries): Series => ({
   rrule: e.rrule,
   exdates: e.exdates,
   rdates: e.rdates ?? [],
+  repeatCalendar: e.repeatCalendar ?? null,
 });
 
 /**

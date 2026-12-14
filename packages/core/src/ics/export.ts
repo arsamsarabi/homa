@@ -3,6 +3,9 @@
 // TZID (UTC events as Z times, all-day events as dates), the same way parseIcs reads them back.
 // A timed event in a zone also gets that zone's VTIMEZONE (vtimezone.ts), as RFC 5545 asks.
 import ICAL from 'ical.js';
+import { HORIZON_DAYS } from '../events/occurrences';
+import { expand } from '../recurrence';
+import { isRepeatCalendar, type RepeatCalendar } from '../time';
 import type { IcsExtension, IcsExtras } from './extension';
 import { vtimezone } from './vtimezone';
 
@@ -18,6 +21,8 @@ export type SerializableEvent = IcsExtras & {
   rrule: string | null;
   exdates: readonly Date[];
   rdates: readonly Date[];
+  /** Yearly date in this second calendar; omitted or null for Gregorian. */
+  repeatCalendar?: RepeatCalendar | null;
 };
 
 /** A reminder as a VALARM: `minutes` before the start. */
@@ -77,6 +82,30 @@ function addAlarms(c: ICAL.Component, reminders: readonly SerializableReminder[]
   }
 }
 
+/** Coming occurrences of a second-calendar yearly series, for connected calendars (not DTSTART). */
+function horizonDates(e: SerializableEvent, cal: RepeatCalendar, now: Date): Date[] {
+  const until = new Date(now.getTime() + HORIZON_DAYS * 86_400_000);
+  const seen = new Set<number>([e.startAt.getTime(), ...e.rdates.map((d) => d.getTime())]);
+  const extra = expand(
+    {
+      start: e.startAt,
+      end: e.endAt,
+      tz: e.tz,
+      rrule: e.rrule,
+      exdates: [...e.exdates],
+      rdates: [...e.rdates],
+      repeatCalendar: cal,
+    },
+    now,
+    until,
+  )
+    .map((o) => o.start)
+    .filter((d) => d.getTime() !== e.startAt.getTime() && d >= now);
+  const out = [...e.rdates];
+  for (const d of extra) if (!seen.has(d.getTime())) out.push(d);
+  return out;
+}
+
 function vevent(e: SerializableEvent, stamp: ICAL.Time): ICAL.Component {
   const c = new ICAL.Component('vevent');
   c.addPropertyWithValue('uid', e.uid);
@@ -118,9 +147,14 @@ export function serializeEvent(
   master.addPropertyWithValue('summary', e.summary);
   addText(master, 'description', e.description);
   addText(master, 'location', e.location);
-  if (e.rrule) master.addPropertyWithValue('rrule', ICAL.Recur.fromString(e.rrule));
+  const yearlyCal = isRepeatCalendar(e.repeatCalendar) ? e.repeatCalendar : null;
+  const syncDates = yearlyCal && e.rrule ? horizonDates(e, yearlyCal, now) : e.rdates;
+  if (yearlyCal && e.rrule) {
+    master.addPropertyWithValue('x-homa-repeat-calendar', yearlyCal);
+    master.addPropertyWithValue('x-homa-rrule', e.rrule);
+  } else if (e.rrule) master.addPropertyWithValue('rrule', ICAL.Recur.fromString(e.rrule));
   for (const d of e.exdates) addTime(master, 'exdate', d, e);
-  for (const d of e.rdates) addTime(master, 'rdate', d, e);
+  for (const d of syncDates) addTime(master, 'rdate', d, e);
   addAlarms(master, reminders, e.summary);
   extension?.write(master, { travelMinutes: e.travelMinutes ?? null });
   cal.addSubcomponent(master);

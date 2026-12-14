@@ -438,7 +438,10 @@ export type GraphEventBody = {
  * PATCH. Outlook holds one reminder, so only the one closest to the start goes.
  */
 export function graphBody(e: IcsEvent): GraphEventBody {
-  if (e.rdates.length) throw new UnsupportedRecurrence("Outlook can't add single extra dates (RDATE) to a series");
+  // Extra dates on a series: Outlook can't hold RDATE. A second-calendar yearly series is sent
+  // without an RRULE and with coming dates as RDATEs; Outlook keeps the first date as a single event.
+  if (e.rdates.length && e.rrule)
+    throw new UnsupportedRecurrence("Outlook can't add single extra dates (RDATE) to a series");
   return {
     subject: e.summary,
     body: { contentType: 'text', content: e.description ?? '' },

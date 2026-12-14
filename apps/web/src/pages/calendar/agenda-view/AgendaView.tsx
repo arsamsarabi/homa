@@ -3,16 +3,19 @@ import { Stack, Text, Title, UnstyledButton, VisuallyHidden } from '@mantine/cor
 import type { CSSProperties, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SessionTitle } from '@/components';
+import { useSettings } from '@/hooks/settings';
 import { HoldChip, holdKey } from '@/pages/calendar/hold-chip';
 import { useCalendarPageModel, useTravelLabel } from '@/pages/calendar/model';
 import { occurrenceTitle } from '@/services/calendar-sharing';
 import { sameDay } from '@/services/dates';
+import { yearlyDateLabel } from '@/services/second-calendar';
 import classes from './AgendaView.module.css';
 import { useAgendaView } from './useAgendaView';
 
 export function AgendaView(): JSX.Element {
-  const { t } = useTranslation();
-  const { formats, colors, second, today, accessOf } = useCalendarPageModel();
+  const { t, i18n } = useTranslation();
+  const { formats, colors, second, today, accessOf, tz } = useCalendarPageModel();
+  const script = useSettings().data?.secondaryCalendarScript ?? 'interface';
   const { groups, open, span, occasions } = useAgendaView();
   const travelOf = useTravelLabel();
   const labels = { busy: t('calendar.busy'), untitled: t('calendar.untitled') };
@@ -39,6 +42,19 @@ export function AgendaView(): JSX.Element {
             {items.map((o) => {
               const access = accessOf(o.calendarId);
               const travel = travelOf(o);
+              const ownDate =
+                o.repeatCalendar && o.seriesStart
+                  ? yearlyDateLabel(
+                      o.repeatCalendar,
+                      script,
+                      i18n.language,
+                      t,
+                      new Date(o.start),
+                      new Date(o.seriesStart),
+                      o.allDay ? 'UTC' : tz,
+                      o.allDay,
+                    )
+                  : undefined;
               return (
                 <UnstyledButton
                   key={`${o.eventId}${o.recurrenceId}`}
@@ -52,6 +68,7 @@ export function AgendaView(): JSX.Element {
                       ? t('calendar.allDay')
                       : `${formats.time.format(span(o).start)} – ${formats.time.format(span(o).end)}`}
                     {travel && <span className={classes.travel}>{travel}</span>}
+                    {ownDate && <span className={classes.travel}>{ownDate}</span>}
                   </span>
                   <span className={classes.title}>
                     {o.routineRun ? (

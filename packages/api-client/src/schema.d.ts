@@ -2018,6 +2018,11 @@ export interface components {
             allDay: boolean;
             tz: string;
             rrule: string | null;
+            /**
+             * @description Yearly date in this second calendar; null for Gregorian. Kept if you change your second calendar.
+             * @enum {string|null}
+             */
+            repeatCalendar: "jalali" | "hebrew" | "dangi" | "indian" | null;
             /** @description Minutes of travel before the event; Homa only, not synced */
             travelMinutes: number | null;
             exdates: string[];
@@ -2053,6 +2058,11 @@ export interface components {
             tz: string;
             /** @example FREQ=WEEKLY;BYDAY=MO */
             rrule?: string | null;
+            /**
+             * @description Yearly date in Jalali, Hebrew, Korean or Indian; null for Gregorian
+             * @enum {string|null}
+             */
+            repeatCalendar?: "jalali" | "hebrew" | "dangi" | "indian" | null;
             /** @description Minutes of travel before a timed event, or null for none; kept in Homa only */
             travelMinutes?: number | null;
             /**
@@ -2081,6 +2091,11 @@ export interface components {
             tz?: string;
             /** @example FREQ=WEEKLY;BYDAY=MO */
             rrule?: string | null;
+            /**
+             * @description Yearly date in Jalali, Hebrew, Korean or Indian; null for Gregorian
+             * @enum {string|null}
+             */
+            repeatCalendar?: "jalali" | "hebrew" | "dangi" | "indian" | null;
             /** @description Minutes of travel before a timed event, or null for none; kept in Homa only */
             travelMinutes?: number | null;
         };
@@ -2114,6 +2129,16 @@ export interface components {
             tz: string;
             recurring: boolean;
             overridden: boolean;
+            /**
+             * @description The series' yearly second calendar; null for Gregorian or a single event
+             * @enum {string|null}
+             */
+            repeatCalendar: "jalali" | "hebrew" | "dangi" | "indian" | null;
+            /**
+             * Format: date-time
+             * @description The series start, for a missing-day note on a yearly second-calendar occurrence
+             */
+            seriesStart: string | null;
             /**
              * Format: uuid
              * @description The task this event is a time block for

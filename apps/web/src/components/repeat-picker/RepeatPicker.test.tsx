@@ -70,6 +70,29 @@ describe('RepeatPicker', () => {
     expect((custom as HTMLButtonElement).disabled).toBe(true);
   });
 
+  test('a yearly rule can follow Jalali instead of Gregorian', async () => {
+    const onChange = mock((_: string | null) => {});
+    const onCal = mock((_: 'jalali' | 'hebrew' | 'dangi' | 'indian' | null) => {});
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    render(
+      <MantineProvider>
+        <QueryClientProvider client={client}>
+          <RepeatPicker
+            value="FREQ=YEARLY"
+            onChange={onChange}
+            calendars
+            repeatCalendar={null}
+            onRepeatCalendar={onCal}
+            preferredCalendar="jalali"
+          />
+        </QueryClientProvider>
+      </MantineProvider>,
+    );
+    fireEvent.click(field());
+    fireEvent.click(await screen.findByRole('button', { name: 'Every year' }));
+    expect(onCal).toHaveBeenCalledWith('jalali');
+  });
+
   test('Esc closes and gives focus back to the field', async () => {
     show(null);
     fireEvent.click(field());
