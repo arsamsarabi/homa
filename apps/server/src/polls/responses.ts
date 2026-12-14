@@ -20,6 +20,8 @@ export const pollOut = (v: PollView): z.infer<typeof Poll> => ({
   title: v.poll.title,
   description: v.poll.description,
   location: v.poll.location,
+  locationLat: v.poll.locationLat,
+  locationLng: v.poll.locationLng,
   durationMinutes: v.poll.durationMinutes,
   tz: v.poll.tz,
   status: v.poll.status,

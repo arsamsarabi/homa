@@ -175,6 +175,21 @@
     "repeatLocal": "Outlook can't repeat by the minute or hour, so this repeat stays in Homa",
     "pollLocked": "Set by the poll: its time and place can’t change here"
   },
+  "place": {
+    "openInMaps": "Open in maps",
+    "apps": {
+      "apple": "Apple Maps",
+      "google": "Google Maps",
+      "osm": "OpenStreetMap"
+    },
+    "map": "Map",
+    "mapOf": "Map of {{name}}",
+    "loadingMap": "Loading the map",
+    "mapFailed": "Couldn't load the map.",
+    "lookingUp": "Looking up this place",
+    "lookupFailed": "Couldn't look up this place.",
+    "searchFailed": "Couldn't search for places."
+  },
   "repeat": {
     "none": "Does not repeat",
     "daily": "Every day",

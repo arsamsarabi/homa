@@ -12,6 +12,7 @@ export * from './follow-button';
 export * from './form-drawer';
 export * from './instance-fields';
 export * from './live-region';
+export * from './location-map';
 export * from './notification-bell';
 export * from './page-breadcrumbs';
 export * from './page-tabs';

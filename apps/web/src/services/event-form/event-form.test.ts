@@ -114,6 +114,8 @@ describe('buildEditorResult', () => {
         summary: 'Trip',
         description: null,
         location: null,
+        locationLat: null,
+        locationLng: null,
         start: '2026-11-19T00:00:00.000Z',
         end: '2026-11-21T00:00:00.000Z',
       },
@@ -162,6 +164,40 @@ test('reminders: a new event sends them, an edit only when they changed', () => 
   expect(created).toMatchObject({ kind: 'create', body: { reminders: [10] } });
   expect(buildEditorResult(edit, input({}), ctx)).not.toHaveProperty('reminders');
   expect(buildEditorResult(edit, input({ reminders: [0, 1440] }), ctx)).toMatchObject({ reminders: [0, 1440] });
+});
+
+test('free text saves a location without coordinates', () => {
+  expect(
+    buildEditorResult(
+      create,
+      input({
+        allDay: false,
+        start: '2026-11-19T09:00',
+        end: '2026-11-19T10:00',
+        tz: 'Asia/Tehran',
+        location: 'Room 4',
+      }),
+      ctx,
+    ),
+  ).toMatchObject({ body: { location: 'Room 4', locationLat: null, locationLng: null } });
+});
+
+test('a picked place stores the name and coordinates', () => {
+  expect(
+    buildEditorResult(
+      create,
+      input({
+        allDay: false,
+        start: '2026-11-19T09:00',
+        end: '2026-11-19T10:00',
+        tz: 'Asia/Tehran',
+        location: 'The library',
+        locationLat: 51.5,
+        locationLng: -0.12,
+      }),
+      ctx,
+    ),
+  ).toMatchObject({ body: { location: 'The library', locationLat: 51.5, locationLng: -0.12 } });
 });
 
 test('draftLabel uses the live summary, or untitled when empty', () => {

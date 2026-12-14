@@ -72,6 +72,26 @@ const poll: Poll = {
 };
 
 describe('poll page', () => {
+  test('shows a map only when the place has coordinates', async () => {
+    renderApp('/polls/p1', (url, req) => {
+      if (url.pathname === '/api/polls/p1/prefill') return json({ cannot: [] });
+      if (url.pathname === '/api/polls/p1') return json({ ...poll, location: 'The library' });
+      return user(url, req);
+    });
+    expect(await screen.findByText(/The library/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open in maps' })).toBeNull();
+  });
+
+  test('shows Open in maps when coordinates are stored', async () => {
+    renderApp('/polls/p1', (url, req) => {
+      if (url.pathname === '/api/polls/p1/prefill') return json({ cannot: [] });
+      if (url.pathname === '/api/polls/p1')
+        return json({ ...poll, location: 'The library', locationLat: 51.5, locationLng: -0.12 });
+      return user(url, req);
+    });
+    expect(await screen.findByRole('button', { name: 'Open in maps' })).toBeTruthy();
+  });
+
   test('a deleted account’s place is named "Deleted account"', async () => {
     const gone = { ...poll.participants[1], id: 'pc', userId: null, guest: true, name: '', deleted: true };
     const withGone = { ...poll, participants: [...poll.participants, gone] } as Poll;

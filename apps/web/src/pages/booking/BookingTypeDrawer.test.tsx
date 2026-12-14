@@ -50,6 +50,30 @@ describe('booking type drawer', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New booking type' })).toBeNull());
   });
 
+  test('a booking type can save a location', async () => {
+    const posted: unknown[] = [];
+    renderApp('/booking', async (url, req) => {
+      if (url.pathname === '/api/settings')
+        return json({ homeTz: 'Europe/London', secondaryCalendar: 'none', username: 'ada' });
+      if (url.pathname === '/api/booking-types' && req.method === 'POST') {
+        posted.push(await req.json());
+        return json(bookingType({ location: 'Room 4' }), 201);
+      }
+      if (url.pathname === '/api/booking-types') return json([]);
+      if (url.pathname === '/api/bookings') return json([]);
+      if (url.pathname === '/api/calendars') return json([ownCalendar({ id: 'c1', name: 'Personal' })]);
+      return signedIn(url, req);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'New booking type' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New booking type' });
+    const ui = within(dialog);
+    fireEvent.change(ui.getByRole('textbox', { name: 'Title' }), { target: { value: 'Chat' } });
+    fireEvent.change(ui.getByRole('combobox', { name: 'Location' }), { target: { value: 'Room 4' } });
+    fireEvent.click(ui.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ location: 'Room 4', locationLat: null, locationLng: null });
+  });
+
   test('a bad link name is flagged and Save stays off', async () => {
     renderApp('/booking', (url, req) => {
       if (url.pathname === '/api/booking-types') return json([]);

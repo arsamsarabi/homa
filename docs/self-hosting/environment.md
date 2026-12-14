@@ -16,6 +16,8 @@ Homa is configured with environment variables only. With Docker Compose, put the
 | `HOMA_DEMO` | `false` | `true` runs a public demo: a seeded shared account, a nightly reset command, and nothing sent out. Not for normal use. See [Demo mode](./demo.md) |
 | `HOMA_UPDATE_CHECK` | `true` | The server asks GitHub for newer Homa releases, at most every 6 hours, and admins see an update badge in the Admin page's footer. Only the server contacts GitHub, never people's browsers. `false` turns the check off; the demo never checks |
 | `HOMA_WEB_DIR` | Set in the image | The built web app to serve, relative to the working directory. Unset in development, where Vite serves it |
+| `HOMA_GEOCODER_URL` | `https://photon.komoot.io` | Photon (or a compatible geocoder) used for place search and looking up a saved location. Optional |
+| `HOMA_MAP_TILE_URL` | `https://tiles.openfreemap.org` | OpenFreeMap origin, or a full MapLibre style URL. Optional. Tiles are fetched by the server, so browsers never need a map API key |
 
 ## Auth
 

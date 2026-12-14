@@ -25,6 +25,7 @@
     "@tanstack/react-router": "1.170.46",
     "better-auth": "1.7.22",
     "i18next": "27.2.10",
+    "maplibre-gl": "6.21.0",
     "nanostores": "1.5.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",

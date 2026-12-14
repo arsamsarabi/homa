@@ -6,6 +6,12 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 After you mark a routine session or a task done, Homa asks **How did it go?** You can skip the note; the item stays done. You can add, edit or clear it later. Session notes show to anyone who can see the event details, and stay off free/busy. Task notes stay with you.
 
+The current-time line on day, week and work week now runs across every visible day, and is a little thicker on today.
+
+Events, polls and booking types can look up a place, show a map, and use **Open in maps** to open it in Apple Maps, Google Maps or OpenStreetMap. Typing a location without picking a suggestion still saves the name.
+
+Operators can point place search and map tiles at another Photon or tile server with `HOMA_GEOCODER_URL` and `HOMA_MAP_TILE_URL`. Both are optional and default to Photon and OpenFreeMap.
+
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.5.0 (Unraid already follows `latest`).
 
 

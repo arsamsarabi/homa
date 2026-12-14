@@ -1,6 +1,6 @@
 {
   "id": "daded757-4b65-4d0f-9a34-87d34df574fb",
-  "prevId": "94aacab2-9094-400e-b6fe-96c0ccef8c94",
+  "prevId": "1647062b-8c10-41fa-979b-5a63a199c308",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -838,6 +838,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "location": {
+          "name": "location",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_lat": {
+          "name": "location_lat",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_lng": {
+          "name": "location_lng",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
         "duration_minutes": {
           "name": "duration_minutes",
           "type": "integer",
@@ -985,6 +1003,10 @@
         "booking_types_days_ahead": {
           "name": "booking_types_days_ahead",
           "value": "\"booking_types\".\"max_days_ahead\" between 1 and 365"
+        },
+        "booking_types_location_coords": {
+          "name": "booking_types_location_coords",
+          "value": "(\"booking_types\".\"location_lat\" is null and \"booking_types\".\"location_lng\" is null) or (\"booking_types\".\"location_lat\" is not null and \"booking_types\".\"location_lng\" is not null and \"booking_types\".\"location_lat\" between -90 and 90 and \"booking_types\".\"location_lng\" between -180 and 180)"
         }
       },
       "isRLSEnabled": false
@@ -1457,6 +1479,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "location_lat": {
+          "name": "location_lat",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_lng": {
+          "name": "location_lng",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
         "start_at": {
           "name": "start_at",
           "type": "timestamp with time zone",
@@ -1505,7 +1539,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "event_overrides_location_coords": {
+          "name": "event_overrides_location_coords",
+          "value": "(\"event_overrides\".\"location_lat\" is null and \"event_overrides\".\"location_lng\" is null) or (\"event_overrides\".\"location_lat\" is not null and \"event_overrides\".\"location_lng\" is not null and \"event_overrides\".\"location_lat\" between -90 and 90 and \"event_overrides\".\"location_lng\" between -180 and 180)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.events": {
@@ -1553,6 +1592,18 @@
         "location": {
           "name": "location",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_lat": {
+          "name": "location_lat",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_lng": {
+          "name": "location_lng",
+          "type": "double precision",
           "primaryKey": false,
           "notNull": false
         },
@@ -1786,6 +1837,10 @@
         "events_travel_minutes": {
           "name": "events_travel_minutes",
           "value": "\"events\".\"travel_minutes\" is null or (\"events\".\"travel_minutes\" between 1 and 1440 and not \"events\".\"all_day\")"
+        },
+        "events_location_coords": {
+          "name": "events_location_coords",
+          "value": "(\"events\".\"location_lat\" is null and \"events\".\"location_lng\" is null) or (\"events\".\"location_lat\" is not null and \"events\".\"location_lng\" is not null and \"events\".\"location_lat\" between -90 and 90 and \"events\".\"location_lng\" between -180 and 180)"
         }
       },
       "isRLSEnabled": false
@@ -3529,6 +3584,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "location_lat": {
+          "name": "location_lat",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_lng": {
+          "name": "location_lng",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
         "duration_minutes": {
           "name": "duration_minutes",
           "type": "integer",
@@ -3756,6 +3823,10 @@
         "polls_quorum": {
           "name": "polls_quorum",
           "value": "\"polls\".\"quorum\" is null or \"polls\".\"quorum\" >= 1"
+        },
+        "polls_location_coords": {
+          "name": "polls_location_coords",
+          "value": "(\"polls\".\"location_lat\" is null and \"polls\".\"location_lng\" is null) or (\"polls\".\"location_lat\" is not null and \"polls\".\"location_lng\" is not null and \"polls\".\"location_lat\" between -90 and 90 and \"polls\".\"location_lng\" between -180 and 180)"
         },
         "polls_mode_fields": {
           "name": "polls_mode_fields",

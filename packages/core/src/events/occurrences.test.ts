@@ -71,10 +71,10 @@ describe('resolveOccurrences', () => {
       from: d('2026-01-06T00:00:00Z'),
       to: d('2026-01-09T00:00:00Z'),
     });
-    expect(out.map((o) => [o.start.toISOString(), o.summary, o.location, o.overridden])).toEqual([
-      ['2026-01-06T07:00:00.000Z', 'Walk', null, false],
-      ['2026-01-07T07:00:00.000Z', 'Walk', null, false],
-      ['2026-01-08T07:00:00.000Z', 'Long walk', 'Park', true],
+    expect(out.map((o) => [o.start.toISOString(), o.summary, o.location, o.locationLat, o.overridden])).toEqual([
+      ['2026-01-06T07:00:00.000Z', 'Walk', null, null, false],
+      ['2026-01-07T07:00:00.000Z', 'Walk', null, null, false],
+      ['2026-01-08T07:00:00.000Z', 'Long walk', 'Park', null, true],
     ]);
   });
 });
