@@ -90,6 +90,8 @@ export const Event = z
     summary: z.string(),
     description: z.string().nullable(),
     location: z.string().nullable(),
+    locationLat: z.number().nullable(),
+    locationLng: z.number().nullable(),
     start: z.iso.datetime(),
     end: z.iso.datetime(),
     allDay: z.boolean(),
@@ -112,6 +114,8 @@ const EventFields = z.object({
   summary: z.string().max(500),
   description: z.string().max(10_000).nullable(),
   location: z.string().max(500).nullable(),
+  locationLat: z.number().min(-90).max(90).nullable(),
+  locationLng: z.number().min(-180).max(180).nullable(),
   start: When,
   end: When,
   allDay: z.boolean(),
@@ -127,6 +131,8 @@ const EventFields = z.object({
 export const EventInput = EventFields.extend({
   description: EventFields.shape.description.optional(),
   location: EventFields.shape.location.optional(),
+  locationLat: EventFields.shape.locationLat.optional(),
+  locationLng: EventFields.shape.locationLng.optional(),
   allDay: EventFields.shape.allDay.default(false),
   rrule: EventFields.shape.rrule.optional(),
   travelMinutes: EventFields.shape.travelMinutes.optional(),
@@ -155,6 +161,8 @@ export const Occurrence = z
     summary: z.string(),
     description: z.string().nullable(),
     location: z.string().nullable(),
+    locationLat: z.number().nullable(),
+    locationLng: z.number().nullable(),
     allDay: z.boolean(),
     tz: z.string(),
     recurring: z.boolean(),
@@ -170,6 +178,9 @@ export const Occurrence = z
       .object({ id: z.uuid(), routineId: z.uuid(), status: z.enum(['open', 'done', 'skipped']) })
       .nullable()
       .openapi({ description: 'The routine run (session) this event holds; only for the routine’s owner' }),
+    completionNote: z.string().nullable().openapi({
+      description: 'How a routine session went. Shown to anyone who can see the event details; null at free/busy',
+    }),
     createdBy: CalendarOwner.nullable().openapi({
       description: 'Who added the event in Homa; null when unknown (synced, imported or older events, or free/busy)',
     }),

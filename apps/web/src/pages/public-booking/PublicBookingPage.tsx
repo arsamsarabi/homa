@@ -3,7 +3,7 @@ import { useParams } from '@tanstack/react-router';
 import { type ChangeEvent, type JSX, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api';
-import { QueryErrorAlert } from '@/components';
+import { LocationPreview, QueryErrorAlert } from '@/components';
 import { useBook, usePublicBookingType, usePublicSlots } from '@/hooks/booking';
 import { GuestLayout } from '@/pages/guest-poll/GuestLayout';
 import type { BookResult } from '@/schemas';
@@ -41,6 +41,8 @@ export function PublicBookingPage(): JSX.Element {
             <Title order={1}>{type.data.title}</Title>
             <Text size="sm">{t('booking.minutes', { count: type.data.durationMinutes })}</Text>
             {type.data.description && <Text style={{ whiteSpace: 'pre-line' }}>{type.data.description}</Text>}
+            {type.data.location && <Text size="sm">{type.data.location}</Text>}
+            <LocationPreview location={type.data.location} lat={type.data.locationLat} lng={type.data.locationLng} />
           </Stack>
           <Picker address={address} requiresApproval={type.data.requiresApproval} />
         </Stack>

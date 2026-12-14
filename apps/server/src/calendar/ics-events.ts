@@ -18,6 +18,9 @@ export async function writeIcsEvents(
     calendarId,
     events.map((e) => e.uid),
   );
+  const existingRows = new Map(
+    (await repo.listEventsByIds(tx, [...existing.values()])).map((row) => [row.id, row] as const),
+  );
   let imported = 0;
   let updated = 0;
   let occurrences = 0;
@@ -40,11 +43,17 @@ export async function writeIcsEvents(
       ...(e.allDay ? { travelMinutes: null } : e.travelMinutes !== undefined && { travelMinutes: e.travelMinutes }),
     };
     let id = existing.get(e.uid);
+    const prev = id ? existingRows.get(id) : undefined;
+    const coords =
+      prev && (prev.location ?? null) === (e.location ?? null)
+        ? { locationLat: prev.locationLat, locationLng: prev.locationLng }
+        : { locationLat: null, locationLng: null };
+    const withPlace = { ...columns, ...coords };
     if (id) {
-      await repo.updateEventColumns(tx, id, columns);
+      await repo.updateEventColumns(tx, id, withPlace);
       updated++;
     } else {
-      id = (await repo.insertEvent(tx, { ownerUserId, calendarId, uid: e.uid, ...columns })).id;
+      id = (await repo.insertEvent(tx, { ownerUserId, calendarId, uid: e.uid, ...withPlace })).id;
       imported++;
     }
     await repo.replaceOverrides(tx, id, e.overrides);

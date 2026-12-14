@@ -56,6 +56,7 @@ export const errorResponses = {
   404: jsonContent(ApiError, 'Not found'),
   409: jsonContent(ApiError, 'Clashes with the current state (taken)'),
   429: jsonContent(ApiError, 'Too many requests'),
+  503: jsonContent(ApiError, 'Temporarily unavailable'),
 };
 
 function validationHook(

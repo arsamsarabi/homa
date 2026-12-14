@@ -2,6 +2,7 @@
 // tentative holds. A poll is visible only to its organizer and participants (others get a 404),
 // and only the organizer changes it. See docs/design/phase-7-polls.md.
 import {
+  applyPlacePatch,
   type Ballot,
   cleanBallot,
   type EventFields,
@@ -10,6 +11,7 @@ import {
   POLL_LIMITS,
   paintCandidates,
   paintCells,
+  placeCoords,
   rankSlots,
   suggestSlots,
   ValidationError,
@@ -230,6 +232,7 @@ export async function createPoll(db: Db, userId: string, f: Fields, now = new Da
       title: f.title,
       description: f.description,
       location: f.location,
+      ...placeCoords(f.location, f.locationLat, f.locationLng),
       durationMinutes,
       tz: f.tz,
       deadline: f.deadline,
@@ -318,7 +321,8 @@ export async function updatePoll(
     await repo.updatePoll(tx, id, {
       ...(f.title !== undefined && { title: f.title }),
       ...(f.description !== undefined && { description: f.description }),
-      ...(f.location !== undefined && { location: f.location }),
+      ...((f.location !== undefined || f.locationLat !== undefined || f.locationLng !== undefined) &&
+        applyPlacePatch(p, f)),
       ...(f.durationMinutes !== undefined && { durationMinutes: f.durationMinutes }),
       ...(f.tz !== undefined && { tz: f.tz }),
       ...(f.deadline !== undefined && { deadline: f.deadline, remindedAt: null }),
@@ -667,6 +671,8 @@ const eventFields = (poll: repo.PollRow, pick: FinalPick): Omit<EventFields, 'ca
   summary: poll.title,
   description: poll.description,
   location: poll.location,
+  locationLat: poll.locationLat,
+  locationLng: poll.locationLng,
   start: pick.start,
   end: pick.end,
   allDay: pick.allDay,

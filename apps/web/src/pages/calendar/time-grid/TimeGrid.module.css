@@ -276,6 +276,10 @@
   pointer-events: none;
 }
 
+.now[data-today] {
+  height: 3px;
+}
+
 @media (max-width: 640px) {
   .head,
   .allDay,

@@ -4,6 +4,7 @@ export * from './dates';
 export * from './event-form';
 export * from './jalali';
 export * from './locale';
+export * from './maps';
 export * from './month-drag';
 export * from './palettes';
 export * from './people';

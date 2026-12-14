@@ -42,6 +42,9 @@ x-homa: &homa
     HOMA_AUTH_RATE_LIMIT: ${HOMA_AUTH_RATE_LIMIT:-true}
     # Requests a minute from one address to /api, /mcp and /dav; 0 turns the limit off.
     HOMA_API_RATE_LIMIT: ${HOMA_API_RATE_LIMIT:-600}
+    # Optional. Unset uses Photon and OpenFreeMap.
+    HOMA_GEOCODER_URL: ${HOMA_GEOCODER_URL:-}
+    HOMA_MAP_TILE_URL: ${HOMA_MAP_TILE_URL:-}
 
 services:
   api:

@@ -31,6 +31,8 @@ export const eventOut = (e: EventWithReminders): z.infer<typeof Event> => ({
   summary: e.summary,
   description: e.description,
   location: e.location,
+  locationLat: e.locationLat,
+  locationLng: e.locationLng,
   start: e.startAt.toISOString(),
   end: e.endAt.toISOString(),
   allDay: e.allDay,
@@ -53,6 +55,8 @@ export const occurrenceOut = (o: OccurrenceView): z.infer<typeof Occurrence> => 
   summary: o.summary,
   description: o.description,
   location: o.location,
+  locationLat: o.locationLat,
+  locationLng: o.locationLng,
   allDay: o.event.allDay,
   tz: o.event.tz,
   recurring: o.event.rrule !== null,
@@ -63,6 +67,7 @@ export const occurrenceOut = (o: OccurrenceView): z.infer<typeof Occurrence> => 
   travelMinutes: o.event.travelMinutes,
   pollId: o.pollId ?? null,
   routineRun: o.routineRun ?? null,
+  completionNote: o.completionNote ?? null,
 });
 
 /** Free/busy: times only; empty title; no description, location, recurrence flags or task (decision 13). */
@@ -71,6 +76,8 @@ export const freebusyOccurrenceOut = (o: OccurrenceView): z.infer<typeof Occurre
   summary: '',
   description: null,
   location: null,
+  locationLat: null,
+  locationLng: null,
   recurring: false,
   overridden: false,
   taskId: null,
@@ -78,6 +85,7 @@ export const freebusyOccurrenceOut = (o: OccurrenceView): z.infer<typeof Occurre
   createdBy: null,
   pollId: null,
   routineRun: null,
+  completionNote: null,
 });
 
 export const grantsOut = (

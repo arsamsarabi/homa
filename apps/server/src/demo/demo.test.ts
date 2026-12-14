@@ -41,6 +41,10 @@ test('the guard lets visitors sign in and use the app, and nothing else', () => 
     ['POST', '/api/notification-channels/x/test'],
     ['POST', '/api/push/subscriptions'],
     ['PATCH', '/api/admin/instance'],
+    ['GET', '/api/places/search'],
+    ['GET', '/api/places/geocode'],
+    ['GET', '/api/maps/style'],
+    ['GET', '/api/maps/asset'],
   ];
   for (const [m, p] of allowed) expect([m, p, blockedInDemo(String(m), String(p))]).toEqual([m, p, false]);
   for (const [m, p] of blocked) expect([m, p, blockedInDemo(String(m), String(p))]).toEqual([m, p, true]);
