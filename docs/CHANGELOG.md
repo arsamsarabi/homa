@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-14
+
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.6.0 (Unraid already follows `latest`).
 
 Notification rows keep snooze and done fully visible: the time line truncates, and the two actions stay in their own column.
