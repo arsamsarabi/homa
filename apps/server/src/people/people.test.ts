@@ -168,6 +168,18 @@ describe.skipIf(!testDatabaseUrl)('people', () => {
     expect((await call('GET', '/people')).body.map((p) => p.email)).not.toContain('gina@example.com');
   });
 
+  test('people search matches a name or email and leaves yourself out', async () => {
+    expect((await call('GET', '/people/search?q=a', undefined, bob)).status).toBe(400);
+    const byName = (await call('GET', '/people/search?q=ada', undefined, bob)).body;
+    expect(byName.map((p) => p.email)).toEqual(['ada@example.com']);
+    const byEmail = (await call('GET', '/people/search?q=BOB@', undefined, ada)).body;
+    expect(byEmail.map((p) => p.email)).toContain('bob@example.com');
+    expect(byEmail.map((p) => p.email)).not.toContain('ada@example.com');
+    expect((await call('GET', '/people/search?q=gina', undefined, ada)).body.map((p) => p.email)).not.toContain(
+      'gina@example.com',
+    );
+  });
+
   test('circles belong to their owner and hold other people', async () => {
     const carolId = await userId('carol@example.com');
     const family = await call('POST', '/circles', {

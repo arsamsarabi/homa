@@ -196,6 +196,7 @@ export {
   type NewInvite,
   type Person,
   replaceCircleMembers,
+  searchPeople,
   setInviteEmailed,
   setInviteUsedByToken,
   updateOwnedCircle,

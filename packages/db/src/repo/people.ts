@@ -17,6 +17,25 @@ export const listPeople = (db: Executor, exceptId: string): Promise<Person[]> =>
     .where(and(ne(users.id, exceptId), eq(users.banned, false)))
     .orderBy(sql`lower(${users.name})`, asc(users.email));
 
+const likePattern = (q: string): string => `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+
+/** Other people whose name or email contains `q`. At most `limit` rows, by name. */
+export const searchPeople = (db: Executor, exceptId: string, q: string, limit: number): Promise<Person[]> => {
+  const pattern = likePattern(q);
+  return db
+    .select({ id: users.id, name: users.name, email: users.email })
+    .from(users)
+    .where(
+      and(
+        ne(users.id, exceptId),
+        eq(users.banned, false),
+        sql`(lower(${users.name}) like lower(${pattern}) escape '\\' or lower(${users.email}) like lower(${pattern}) escape '\\')`,
+      ),
+    )
+    .orderBy(sql`lower(${users.name})`, asc(users.email))
+    .limit(limit);
+};
+
 /** Which of these ids are accounts on the instance (not banned). */
 export async function existingUserIds(db: Executor, ids: readonly string[]): Promise<Set<string>> {
   if (!ids.length) return new Set();

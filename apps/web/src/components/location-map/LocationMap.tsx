@@ -3,6 +3,7 @@ import { IconAlertTriangle } from '@tabler/icons-react';
 import { type JSX, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMapStyle } from '@/hooks/places';
+import { absoluteMapStyle } from '@/services/maps';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import classes from './LocationMap.module.css';
 
@@ -25,15 +26,22 @@ export function LocationMap({ lat, lng, label }: LocationMapProps): JSX.Element 
       if (cancelled || !host.current) return;
       const instance = new mod.Map({
         container: host.current,
-        style: style.data as string | import('maplibre-gl').StyleSpecification,
+        style: absoluteMapStyle(style.data, window.location.origin) as
+          | string
+          | import('maplibre-gl').StyleSpecification,
         center: [lng, lat],
         zoom: 14,
         attributionControl: {},
       });
       instance.addControl(new mod.NavigationControl({ showCompass: false }), 'top-right');
       new mod.Marker({ color: 'var(--mantine-primary-color-filled)' }).setLngLat([lng, lat]).addTo(instance);
+      let ready = false;
+      instance.on('load', () => {
+        ready = true;
+      });
       instance.on('error', () => {
-        if (!cancelled) setTileError(true);
+        // A missing sprite used to blank a map that still drew. Keep a map that has loaded.
+        if (!cancelled && !ready) setTileError(true);
       });
       map = instance;
     });

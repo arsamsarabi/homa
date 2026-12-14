@@ -28,6 +28,10 @@ export const Person = z
   .object({ id: z.string(), name: z.string(), email: z.string() })
   .openapi('Person', { description: 'Someone with an account on this instance' });
 
+export const PeopleSearchQuery = z.object({
+  q: z.string().trim().min(2).max(100).openapi({ description: 'Part of a name or email' }),
+});
+
 export const Invite = z
   .object({
     id: z.uuid(),

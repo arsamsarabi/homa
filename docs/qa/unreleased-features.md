@@ -13,7 +13,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot. If th
 
 ## 1. Place lookup and map
 
-- [ ] Open a new event. The field is **Location**. Type at least two letters, such as `London`. Suggestions appear. Pick one. The field keeps the place name, not the longer suggestion label. The page does not show **Couldn't look up this place.**
+- [ ] Open a new event. The field is **Location**. Type at least two letters, such as `London`. Suggestions appear. Pick one. The field keeps the place name, not the longer suggestion label. The event stays open. The page does not ask **Discard changes?** and does not show **Couldn't look up this place.**
 - [ ] Save. Open the event again. A map shows under the name, and **Open in maps** offers **Apple Maps**, **Google Maps**, and **OpenStreetMap**. Each opens that app or site in a new tab, at the pin.
 - [ ] Type a location and save without picking a suggestion. The name is stored. Opening it shows **Looking up this place** if a match is still loading. A match then shows the map. A miss shows the name and no map.
 - [ ] Change the typed text after a pick. The pin goes away. Saving keeps the new text only.
@@ -54,7 +54,7 @@ Tick each line as you go. Note anything odd next to it, with a screenshot. If th
 - [ ] Pick **Gruvbox** under **Dark**. The page goes dark at once. Reload. It stays Gruvbox dark, even if the device is light.
 - [ ] **Search palettes** filters by name. A name that matches nothing shows **No palettes match that name.**
 - [ ] **Search commands** includes **Appearance**, plus each family and scheme, such as **Color palette: Gruvbox Dark**. It does not include **Color palette: System**.
-- [ ] Pick **Citron** under **Dark**. A filled button's label stays readable on the yellow fill.
+- [ ] Pick **Citron** under **Dark**. A filled button's label stays readable on the yellow fill. Open a yearly repeat and check a calendar chip: the chip label stays readable on the yellow fill.
 - [ ] Sign out. **Sign in** uses Homa from the device, not the account palette. A public poll or booking link does the same.
 - [ ] Calendar colors and circle colors stay readable on each palette. A pale color on a light palette should not disappear into the page.
 - [ ] Farsi and each named palette: text and the current-time line stay readable.
@@ -72,12 +72,13 @@ Tick each line as you go. Note anything odd next to it, with a screenshot. If th
 
 ## 6. Settings controls, date jump, and command palette
 
-- [ ] **Work week** is one row of day boxes. A selected day looks pressed. Turn every day off except one. That last day stays on.
+- [ ] **Work week** is one row of day boxes labeled **Mon**, **Tue**, **Wed**, and so on. There is no separate checkbox inside a box: the whole box is the control. A selected day has a filled background and no inset shadow. Turn every day off except one. That last day stays on.
 - [ ] **Second calendar** is a searchable list. **None** is still there. **Second calendar dates in** appears only after a calendar other than **None** is chosen.
 - [ ] On every Settings tab, each titled section sits in its own paper. **Save** stays outside the papers. On **Calendars**, the calendar cards stay inside the Calendars paper.
 - [ ] Click the date between the previous and next buttons. A calendar opens, with month, year, and decade views. Click a day. The calendar stays on the current view and moves to that day. Escape closes the popup.
 - [ ] With **Second calendar** set to Jalali, the popup shows the Jalali day under each Gregorian day.
 - [ ] **Search commands** has **Go to date**, **New event**, **Routines**, **Booking**, and each Settings tab. **Go to date** opens the same date popup. **New event** opens the new-event form.
+- [ ] **Settings → People → Follow someone** shows a **Name or email** box and no list of everyone. Type at least two characters of a name or email. A match shows the name and email, with **Follow**. A miss says **No one matches that name or email.**
 
 ## 7. Put things back
 

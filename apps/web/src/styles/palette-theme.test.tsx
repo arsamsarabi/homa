@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { Button, MantineProvider } from '@mantine/core';
+import { Button, Chip, MantineProvider } from '@mantine/core';
 import { render } from '@testing-library/react';
 import { contrastRatio } from '@/services/palettes/contrast';
 import { PALETTES } from '@/services/palettes/palettes';
@@ -45,6 +45,26 @@ describe('filled button contrast', () => {
     const text = toHex(resolveVar(button, css(button, '--button-color')));
     const fill = toHex(
       resolveVar(button, css(button, '--button-bg') || css(document.documentElement, '--mantine-primary-color-filled')),
+    );
+    expect(contrastRatio(text, fill)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test.each(PALETTES.map((p) => [p.id, p]))('%s checked chip text is at least 4.5:1 on the fill', (_id, palette) => {
+    const { container } = render(
+      <MantineProvider
+        theme={themeFor(palette)}
+        cssVariablesResolver={resolverFor(palette)}
+        forceColorScheme={palette.scheme}
+        env="test"
+      >
+        <Chip defaultChecked>Mon</Chip>
+      </MantineProvider>,
+    );
+    const chip = container.querySelector('.mantine-Chip-root');
+    if (!chip) throw new Error('Chip did not render');
+    const text = toHex(resolveVar(chip, css(chip, '--chip-color')));
+    const fill = toHex(
+      resolveVar(chip, css(chip, '--chip-bg') || css(document.documentElement, '--mantine-primary-color-filled')),
     );
     expect(contrastRatio(text, fill)).toBeGreaterThanOrEqual(4.5);
   });

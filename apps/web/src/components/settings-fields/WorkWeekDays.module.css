@@ -1,24 +1,39 @@
 .day {
   cursor: pointer;
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  min-inline-size: 44px;
+  min-inline-size: 52px;
   min-block-size: 44px;
-  padding-inline: var(--mantine-spacing-xs);
+  padding-inline: var(--mantine-spacing-sm);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
   background: var(--mantine-color-body);
 }
 
-.day :global(label),
-.day :global(input) {
+.day :global(.mantine-Checkbox-body),
+.day :global(label) {
   cursor: pointer;
+  margin: 0;
+}
+
+.day :global(.mantine-Checkbox-label) {
+  padding: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.day :global(.mantine-Checkbox-inner) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .day:has(input:checked) {
   background: var(--mantine-color-default-hover);
-  box-shadow: inset 0 2px 4px color-mix(in srgb, var(--mantine-color-text) 24%, transparent);
 }
 
 .day:has(input:focus-visible) {

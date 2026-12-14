@@ -417,6 +417,28 @@ describe('calendar page', () => {
     expect(posted[0]).toMatchObject({ rrule: 'FREQ=YEARLY', repeatCalendar: 'jalali' });
   });
 
+  test('picking a location suggestion keeps the event open', async () => {
+    renderApp('/?view=week', (url, req) => {
+      if (url.pathname === '/api/places/search')
+        return json({
+          results: [{ id: '1', name: 'The library', label: 'The library, London', lat: 51.5, lng: -0.12 }],
+        });
+      if (url.pathname === '/api/places/geocode') return json({ error: 'Not found' }, 404);
+      if (url.pathname === '/api/maps/style') return json({ version: 8, sources: {}, layers: [] });
+      return api(() => json([]))(url, req);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /New event/ }));
+    const form = await screen.findByRole('dialog', { name: 'New event' });
+    const location = within(form).getByRole('combobox', { name: 'Location' });
+    fireEvent.change(location, { target: { value: 'libr' } });
+    const option = await screen.findByRole('option', { name: 'The library, London', hidden: true });
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
+    expect(screen.getByRole('dialog', { name: 'New event' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Keep editing' })).toBeNull();
+    await waitFor(() => expect((location as HTMLInputElement).value).toBe('The library'));
+  });
+
   test('letter keys switch the view', async () => {
     renderApp(
       '/?view=week',

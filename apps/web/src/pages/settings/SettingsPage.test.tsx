@@ -105,6 +105,8 @@ describe('settings page: work week and papers', () => {
     const week = await screen.findByRole('group', { name: 'Work week' });
     const monday = within(week).getByRole('checkbox', { name: 'Monday' }) as HTMLInputElement;
     const friday = within(week).getByRole('checkbox', { name: 'Friday' }) as HTMLInputElement;
+    expect(within(week).getByText('Mon')).toBeTruthy();
+    expect(within(week).queryByText('M', { exact: true })).toBeNull();
     expect(monday.checked).toBe(true);
     fireEvent.click(monday);
     expect(monday.checked).toBe(false);

@@ -10,6 +10,7 @@ export {
   useInviteMutations,
   useInvites,
   usePeople,
+  usePeopleSearch,
 } from './usePeople';
 export {
   type PersonGrantMutations,

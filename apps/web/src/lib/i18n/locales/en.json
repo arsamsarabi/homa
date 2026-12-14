@@ -1480,7 +1480,10 @@
     "notShared": "{{name}} doesn't share anything with you.",
     "failed": "Couldn't save: {{message}}",
     "panelTitle": "Follow someone",
-    "panelHint": "A person you follow shows in your calendar as one row, with all the calendars they share with you. You can follow anyone who shares at least one calendar with you.",
+    "panelHint": "Search by name or email. A person you follow shows in your calendar as one row, with the calendars they share with you. You can follow anyone who shares at least one calendar with you.",
+    "panelSearch": "Name or email",
+    "panelNeedQuery": "Type at least two characters.",
+    "panelNoMatch": "No one matches that name or email.",
     "panelEmpty": "Nobody else is on this Homa yet.",
     "feed": {
       "title": "Feed link for {{name}}",

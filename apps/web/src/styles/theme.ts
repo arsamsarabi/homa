@@ -1,4 +1,5 @@
 import {
+  Chip,
   type CSSVariablesResolver,
   createTheme,
   type MantineColorsTuple,
@@ -57,6 +58,8 @@ export const theme: MantineThemeOverride = createTheme({
   fontFamily: 'Satoshi, system-ui, sans-serif',
   headings: { fontFamily: 'Rajdhani, system-ui, sans-serif', fontWeight: '700' },
   defaultRadius: 'md',
+  // Default chips leave checked text white. A light fill needs the same contrast as a filled button.
+  components: { Chip: Chip.extend({ defaultProps: { color: 'primary' } }) },
 });
 
 // Page background in light (cards stay on the lighter `white`); dark uses the dark scale's 7.

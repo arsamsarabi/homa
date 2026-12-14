@@ -99,6 +99,7 @@ export function themeFor(palette: Palette): MantineThemeOverride {
     fontFamily: theme.fontFamily,
     headings: theme.headings,
     defaultRadius: theme.defaultRadius,
+    components: theme.components,
   });
 }
 

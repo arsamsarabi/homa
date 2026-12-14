@@ -15,6 +15,10 @@ function fake(follows: unknown[]) {
   const calls: Call[] = [];
   const api = (url: URL, req: Request): Response | Promise<Response> => {
     if (url.pathname === '/api/people') return json(directory);
+    if (url.pathname === '/api/people/search') {
+      const q = url.searchParams.get('q')?.toLowerCase() ?? '';
+      return json(directory.filter((p) => p.id !== 'u1' && (p.name.toLowerCase().includes(q) || p.email.includes(q))));
+    }
     if (url.pathname === '/api/follows') return json(follows);
     if (url.pathname === '/api/calendars')
       return json([
@@ -33,16 +37,34 @@ function fake(follows: unknown[]) {
 }
 
 describe('follow button', () => {
-  test('Settings → People lists people to follow, not yourself, and explains a 404', async () => {
+  test('Settings → People searches by name or email and does not list yourself', async () => {
     const { api, calls } = fake([]);
     renderApp('/settings?tab=people', api);
+    const box = await screen.findByLabelText('Name or email');
+    expect(screen.queryByRole('list', { name: 'Follow someone' })).toBeNull();
+    expect(screen.queryByText('Bob')).toBeNull();
+
+    fireEvent.change(box, { target: { value: 'bob' } });
     const list = await screen.findByRole('list', { name: 'Follow someone' });
     await within(list).findByText('Bob');
+    expect(within(list).getByText('bob@example.com')).toBeTruthy();
     expect(within(list).queryByText('Ada')).toBeNull();
 
-    fireEvent.click(within(list).getByRole('button', { name: 'Follow Bob' }));
-    await waitFor(() => expect(calls).toContainEqual({ method: 'PUT', path: '/api/follows/u2' }));
+    fireEvent.change(box, { target: { value: 'ada' } });
+    expect(await screen.findByText('No one matches that name or email.')).toBeTruthy();
 
+    fireEvent.change(box, { target: { value: 'bob' } });
+    const bobList = await screen.findByRole('list', { name: 'Follow someone' });
+    fireEvent.click(within(bobList).getByRole('button', { name: 'Follow Bob' }));
+    await waitFor(() => expect(calls).toContainEqual({ method: 'PUT', path: '/api/follows/u2' }));
+  });
+
+  test('following someone who shares nothing says so', async () => {
+    const { api } = fake([]);
+    renderApp('/settings?tab=people', api);
+    fireEvent.change(await screen.findByLabelText('Name or email'), { target: { value: 'carol' } });
+    const list = await screen.findByRole('list', { name: 'Follow someone' });
+    await within(list).findByText('Carol');
     fireEvent.click(within(list).getByRole('button', { name: 'Follow Carol' }));
     expect(await within(list).findByText("Carol doesn't share anything with you.")).toBeTruthy();
   });
@@ -52,6 +74,7 @@ describe('follow button', () => {
       { person: { id: 'u2', name: 'Bob' }, hasFeed: false, createdAt: '2026-11-20T10:00:00Z' },
     ]);
     renderApp('/settings?tab=people', api);
+    fireEvent.change(await screen.findByLabelText('Name or email'), { target: { value: 'bob@example.com' } });
     const list = await screen.findByRole('list', { name: 'Follow someone' });
     const button = await within(list).findByRole('button', { name: 'Follow Bob', pressed: true });
     expect(button.textContent).toBe('Following');

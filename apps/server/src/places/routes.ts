@@ -111,5 +111,16 @@ export function placesApi(deps?: PlacesDeps): OpenAPIHono<UserVars> {
         'content-type': asset.contentType ?? 'application/octet-stream',
         'cache-control': 'public, max-age=86400',
       });
+    })
+    .get('/maps/sprite/*', async (c) => {
+      const marker = '/maps/sprite';
+      const path = c.req.path.slice(c.req.path.indexOf(marker) + marker.length) || '/';
+      const asset = await mapAsset(maps(), path);
+      const bytes = new Uint8Array(asset.bytes.byteLength);
+      bytes.set(asset.bytes);
+      return c.body(bytes, 200, {
+        'content-type': asset.contentType ?? 'application/octet-stream',
+        'cache-control': 'public, max-age=86400',
+      });
     });
 }

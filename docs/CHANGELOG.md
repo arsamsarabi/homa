@@ -16,7 +16,9 @@ Click the date between the previous and next buttons to open a calendar and jump
 
 Settings puts each titled section in its own paper. Work week is a row of day boxes, and Second calendar is a searchable list.
 
-Events, polls and booking types can look up a place, show a map, and use **Open in maps** to open it in Apple Maps, Google Maps or OpenStreetMap. Typing a location without picking a suggestion still saves the name.
+**Follow someone** no longer lists everyone on this Homa. Search by name or email, then follow a match.
+
+Events, polls and booking types can look up a place, show a map, and use **Open in maps** to open it in Apple Maps, Google Maps or OpenStreetMap. Typing a location without picking a suggestion still saves the name. Picking a suggestion leaves the event open, and a map that can draw is not replaced by **Couldn't load the map.** Checked day and calendar chips keep readable text on a light fill.
 
 Operators can point place search and map tiles at another Photon or tile server with `HOMA_GEOCODER_URL` and `HOMA_MAP_TILE_URL`. Both are optional and default to Photon and OpenFreeMap.
 

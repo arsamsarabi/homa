@@ -5,7 +5,7 @@ import { DEFAULT_WORK_WEEK_DAYS, type Settings } from '@/schemas';
 import { calendarLocale } from '@/services/locale';
 import classes from './WorkWeekDays.module.css';
 
-const weekdayOf = (d: number, locale: string, weekday: 'narrow' | 'long'): string =>
+const weekdayOf = (d: number, locale: string, weekday: 'short' | 'long'): string =>
   new Intl.DateTimeFormat(locale, { weekday, timeZone: 'UTC' }).format(Date.UTC(2026, 10, 15 + d));
 
 /** Settings → General: one row of work-week day boxes, in the account week order. */
@@ -27,7 +27,7 @@ export function WorkWeekDays({
         const d = (start + i) % 7;
         return {
           value: String(d),
-          short: weekdayOf(d, i18n.language, 'narrow'),
+          short: weekdayOf(d, i18n.language, 'short'),
           long: weekdayOf(d, i18n.language, 'long'),
         };
       }),
