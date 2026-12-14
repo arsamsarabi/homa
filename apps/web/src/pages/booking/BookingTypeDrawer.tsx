@@ -2,7 +2,7 @@ import { Button, Group, NativeSelect, NumberInput, Stack, Switch, Text, Textarea
 import { IconCalendarUser } from '@tabler/icons-react';
 import { type ChangeEvent, type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormDrawer, FormFooter } from '@/components';
+import { FormDrawer, FormFooter, LocationField, type PlaceValue } from '@/components';
 import { useBookingTypeMutations } from '@/hooks/booking';
 import { useCalendars } from '@/hooks/calendar';
 import { useConfirmClose } from '@/hooks/confirm-close';
@@ -60,6 +60,9 @@ function BookingTypeForm({
         title: '',
         slug: '',
         description: null,
+        location: null,
+        locationLat: null,
+        locationLng: null,
         durationMinutes: 30,
         hours: settings?.planningHours ?? { ...DEFAULT_PLANNING_HOURS },
         bufferBefore: 0,
@@ -131,6 +134,17 @@ function BookingTypeForm({
           value={String(v.durationMinutes)}
           onChange={(e: ChangeEvent<HTMLSelectElement>): void =>
             set({ durationMinutes: Number(e.currentTarget.value) })
+          }
+        />
+        <LocationField
+          size="sm"
+          value={{ location: v.location ?? '', lat: v.locationLat ?? null, lng: v.locationLng ?? null }}
+          onChange={(place: PlaceValue): void =>
+            set({
+              location: place.location.trim() || null,
+              locationLat: place.lat,
+              locationLng: place.lng,
+            })
           }
         />
         <Textarea

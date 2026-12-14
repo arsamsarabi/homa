@@ -88,6 +88,11 @@ const server =
             secret: config.BETTER_AUTH_SECRET,
             trustedProxy: config.HOMA_TRUSTED_PROXY,
             apiRateLimit: config.HOMA_API_RATE_LIMIT,
+            maps: {
+              geocoderUrl: config.HOMA_GEOCODER_URL,
+              tileUrl: config.HOMA_MAP_TILE_URL,
+              demo: config.HOMA_DEMO,
+            },
           },
           config.HOMA_WEB_DIR,
         ).fetch,

@@ -130,6 +130,8 @@ export type PollFields = {
   title: string;
   description: string | null;
   location: string | null;
+  locationLat: number | null;
+  locationLng: number | null;
   durationMinutes: number;
   tz: string;
   slots: string[];

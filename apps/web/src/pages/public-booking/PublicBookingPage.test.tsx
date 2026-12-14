@@ -6,6 +6,9 @@ const BASE = '/api/public/booking/ada/intro';
 const info = {
   title: 'Intro call',
   description: 'A first chat',
+  location: null as string | null,
+  locationLat: null as number | null,
+  locationLng: null as number | null,
   durationMinutes: 30,
   ownerName: 'Ada Lovelace',
   requiresApproval: false,
@@ -17,6 +20,8 @@ const guestApi =
   async (url, req) => {
     if (url.pathname === '/api/instance') return json(setUpInstance);
     if (url.pathname === '/api/auth/get-session') return json(null);
+    if (url.pathname === '/api/places/geocode') return json({ error: 'Not found' }, 404);
+    if (url.pathname === '/api/maps/style') return json({ version: 8, sources: {}, layers: [] });
     if (url.pathname === BASE) return json(over.info ?? info);
     if (url.pathname === `${BASE}/slots`) {
       const day = `${url.searchParams.get('from')?.slice(0, 8)}15`;
@@ -91,6 +96,17 @@ describe('public booking page', () => {
     taken = false;
     fireEvent.click(screen.getByRole('button', { name: 'Book' }));
     expect(await screen.findByRole('heading', { name: 'Requested' })).toBeTruthy();
+  });
+
+  test('a public booking page shows a map only with coordinates', async () => {
+    renderApp('/b/ada/intro', guestApi({ info: { ...info, location: 'The library' } }));
+    expect(await screen.findByText('The library')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open in maps' })).toBeNull();
+    renderApp(
+      '/b/ada/intro',
+      guestApi({ info: { ...info, location: 'The library', locationLat: 51.5, locationLng: -0.12 } }),
+    );
+    expect(await screen.findByRole('button', { name: 'Open in maps' })).toBeTruthy();
   });
 
   test('a missing or turned-off link says there is nothing to book', async () => {

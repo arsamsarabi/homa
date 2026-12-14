@@ -8,6 +8,8 @@ export type OverrideColumns = {
   summary: string | null;
   description: string | null;
   location: string | null;
+  locationLat?: number | null;
+  locationLng?: number | null;
   startAt: Date;
   endAt: Date;
 };
