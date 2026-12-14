@@ -45,7 +45,8 @@ test('create, drag, edit a repeating event and switch views @smoke', async ({ pa
   await page.getByLabel('Email').fill(email);
   await page.locator('input[name=password]').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByLabel('Jalali (Solar Hijri), with Persian occasions').check();
+  await page.getByRole('combobox', { name: 'Second calendar' }).click();
+  await page.getByRole('option', { name: 'Jalali (Solar Hijri), with Persian occasions' }).click();
   await finishWelcome(page);
   await expect(page.getByRole('region', { name: 'Week', exact: true })).toBeVisible();
   // The second calendar chosen during onboarding shows under the title.

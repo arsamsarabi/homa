@@ -472,4 +472,55 @@ describe('calendar page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => expect(week.textContent).toMatch(/Mon 16/));
   });
+
+  test('the date title opens the picker, and a day keeps the view', async () => {
+    renderApp(
+      '/?view=week&date=2026-11-19',
+      api(() => json([])),
+    );
+    const week = await screen.findByRole('region', { name: /^Week$/ });
+    await waitFor(() => expect(week.textContent).toMatch(/Mon 16/));
+    fireEvent.click(screen.getByRole('button', { name: /November 2026/ }));
+    const picker = await screen.findByRole('dialog');
+    const day = within(picker)
+      .getAllByRole('button')
+      .find((b) => b.textContent === '25' && !b.hasAttribute('data-outside'));
+    expect(day).toBeTruthy();
+    fireEvent.click(day as HTMLElement);
+    await waitFor(() => expect(week.textContent).toMatch(/Mon 23/));
+    expect(screen.getByRole('combobox', { name: 'View' })).toHaveProperty('value', 'Week');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('Escape closes the date picker', async () => {
+    renderApp(
+      '/?view=week&date=2026-11-19',
+      api(() => json([])),
+    );
+    await screen.findByRole('region', { name: /^Week$/ });
+    fireEvent.click(screen.getByRole('button', { name: /November 2026/ }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test('Jalali day numbers appear in the date picker', async () => {
+    const jalali = signedInWith({ homeTz: 'Asia/Tehran', secondaryCalendar: 'jalali' });
+    renderApp(
+      '/?view=week&date=2026-12-21',
+      api(() => json([]), jalali),
+    );
+    await screen.findByRole('region', { name: /^Week$/ });
+    fireEvent.click(screen.getByRole('button', { name: /December 2026/ }));
+    const picker = await screen.findByRole('dialog');
+    const yalda = within(picker)
+      .getAllByRole('button')
+      .find(
+        (b) =>
+          (b.textContent ?? '').includes('21') &&
+          (b.textContent ?? '').includes('30') &&
+          !b.hasAttribute('data-outside'),
+      );
+    expect(yalda).toBeTruthy();
+  });
 });

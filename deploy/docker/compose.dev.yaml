@@ -1,14 +1,19 @@
-# Full local stack: Postgres, Mailpit, API, and Vite.
+# Full local stack: Postgres, Mailpit, Photon, API, and Vite.
 #   bun run dev              # foreground logs
 #   bun run dev:deps         # Postgres + Mailpit only (run the app on the host with bun run dev:app)
 #
-# App reaches Postgres/Mailpit on the Compose network; browser uses:
+# App reaches Postgres/Mailpit/Photon on the Compose network; browser uses:
 #   web  http://localhost:5180
 #   API  http://localhost:3000  (also proxied via Vite at /api)
 #   Mailpit UI http://127.0.0.1:8025
+#   Photon (dev only) http://127.0.0.1:2322
 #
 # Needs a root .env.local (copy from .env.example). Compose overrides DATABASE_URL and
 # HOMA_SMTP_* so the containers talk to postgres/mailpit by service name.
+# Local Photon is development only: first start downloads the British Islands dump once,
+# imports it, and later starts reuse the index. The app uses HOMA_GEOCODER_URL=http://photon:2322
+# unless that variable is already set. A normal install still defaults to photon.komoot.io.
+# A host-run server should set HOMA_GEOCODER_URL=http://127.0.0.1:2322.
 name: homa-dev
 
 services:
@@ -38,6 +43,24 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
+  photon:
+    build:
+      context: .
+      dockerfile: Dockerfile.photon-dev
+    image: homa-dev-photon:1.3.0
+    container_name: homa-dev-photon
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:2322:2322"
+    volumes:
+      - photondata:/photon
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://127.0.0.1:2322/api?q=London&limit=1' >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 2h
+
   app:
     image: oven/bun:1.4.3-alpine
     container_name: homa-dev-app
@@ -55,6 +78,8 @@ services:
       HOMA_URL: http://localhost:5180
       HOMA_API_ORIGIN: http://127.0.0.1:3000
       PORT: "3000"
+      # Dev Photon on the Compose network. Unset in the host env keeps this local default.
+      HOMA_GEOCODER_URL: ${HOMA_GEOCODER_URL:-http://photon:2322}
       # Docker Desktop file watching
       CHOKIDAR_USEPOLLING: "true"
     volumes:
@@ -69,8 +94,12 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      photon:
+        condition: service_started
 
 volumes:
   pgdata:
     name: homa-dev-pgdata
   bun_node_modules:
+  photondata:
+    name: homa-dev-photondata

@@ -1,6 +1,7 @@
 .swatches {
   display: flex;
-  block-size: 2rem;
+  block-size: 1.25rem;
+  inline-size: 3.5rem;
   overflow: hidden;
   border-radius: var(--mantine-radius-sm);
   border: 1px solid var(--mantine-color-default-border);
@@ -10,28 +11,11 @@
   flex: 1;
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-xs);
-  padding: var(--mantine-spacing-xs);
-  border: 2px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--mantine-color-body);
-  min-block-size: 44px;
+.palette :global(input),
+.option {
+  cursor: pointer;
 }
 
-.card[data-selected] {
-  border-color: var(--mantine-primary-color-filled);
-}
-
-.card:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: 2px;
-}
-
-@media (pointer: coarse) {
-  .card {
-    min-block-size: 44px;
-  }
+.palette :global(.mantine-Combobox-option) {
+  cursor: pointer;
 }

@@ -112,11 +112,15 @@ export function resolverFor(palette: Palette): CSSVariablesResolver {
       '--mantine-color-body': light.background,
       '--mantine-color-text': light.foreground,
       '--mantine-color-dimmed': light.mutedForeground,
+      '--mantine-color-primary-contrast': light.primaryForeground,
+      '--mantine-primary-color-contrast': light.primaryForeground,
     },
     dark: {
       '--mantine-color-body': dark.background,
       '--mantine-color-text': dark.foreground,
       '--mantine-color-dimmed': dark.mutedForeground,
+      '--mantine-color-primary-contrast': dark.primaryForeground,
+      '--mantine-primary-color-contrast': dark.primaryForeground,
     },
   });
 }

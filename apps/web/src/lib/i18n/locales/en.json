@@ -261,7 +261,7 @@
     "shortcutHintsHint": "Key caps beside buttons, like C for New event. Press ? for every shortcut.",
     "appearance": {
       "title": "Appearance",
-      "hint": "System follows this device with Homa light or dark. A named palette stays on every device you sign in on.",
+      "hint": "A palette stays on every device you sign in on.",
       "search": "Search palettes",
       "system": "System",
       "systemHint": "Homa light when this device is light, Homa dark when it is dark.",
@@ -354,6 +354,7 @@
     "showView": "Show {{view}}",
     "tasks": "Tasks",
     "appearance": "Appearance",
+    "goToDate": "Go to date",
     "paletteChoice": "Color palette: {{name}}"
   },
   "shortcuts": {

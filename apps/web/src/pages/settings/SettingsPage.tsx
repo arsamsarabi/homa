@@ -12,6 +12,7 @@ import { ImportExportSection, TodoistImportSection } from '@/pages/settings/impo
 import { ChannelsSection, NotificationsSection } from '@/pages/settings/notifications';
 import { PlanningFields } from '@/pages/settings/PlanningFields';
 import { PeopleSection } from '@/pages/settings/people';
+import { SettingsPaper } from '@/pages/settings/SettingsPaper';
 import { DeleteAccountSection, SecuritySection } from '@/pages/settings/security';
 import { SharingTab } from '@/pages/settings/sharing';
 import { UsernameSection } from '@/pages/settings/username';
@@ -63,9 +64,15 @@ export function SettingsPage(): JSX.Element {
                   {t('settings.saveFailed', { message: draft.error })}
                 </Alert>
               )}
-              <AppearanceSection />
-              <SettingsFields value={draft.value} browserTz={browserTimeZone()} onChange={draft.change} />
-              <PlanningFields value={draft.value} onChange={draft.change} />
+              <SettingsPaper>
+                <AppearanceSection />
+              </SettingsPaper>
+              <SettingsPaper>
+                <SettingsFields value={draft.value} browserTz={browserTimeZone()} onChange={draft.change} />
+              </SettingsPaper>
+              <SettingsPaper>
+                <PlanningFields value={draft.value} onChange={draft.change} />
+              </SettingsPaper>
               <Group>
                 <Button
                   onClick={save}
@@ -75,46 +82,70 @@ export function SettingsPage(): JSX.Element {
                   {t('settings.save')}
                 </Button>
               </Group>
-              <UsernameSection />
+              <SettingsPaper>
+                <UsernameSection />
+              </SettingsPaper>
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="calendars">
             <Stack gap="xl">
-              <CalendarsTab />
+              <SettingsPaper>
+                <CalendarsTab />
+              </SettingsPaper>
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="notifications">
             <Stack gap="xl">
-              <NotificationsSection />
-              <ChannelsSection />
+              <SettingsPaper>
+                <NotificationsSection />
+              </SettingsPaper>
+              <SettingsPaper>
+                <ChannelsSection />
+              </SettingsPaper>
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="people">
             <Stack gap="xl">
-              <PeopleSection />
+              <SettingsPaper>
+                <PeopleSection />
+              </SettingsPaper>
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="sharing">
             <Stack gap="xl">
-              <SharingTab />
+              <SettingsPaper>
+                <SharingTab />
+              </SettingsPaper>
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="security">
             <Stack gap="xl">
-              <SecuritySection />
-              <DeleteAccountSection />
+              <SettingsPaper>
+                <SecuritySection />
+              </SettingsPaper>
+              <SettingsPaper>
+                <DeleteAccountSection />
+              </SettingsPaper>
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="developer">
             <Stack gap="xl">
-              <DeveloperSection />
-              <CalendarAppsSection />
+              <SettingsPaper>
+                <DeveloperSection />
+              </SettingsPaper>
+              <SettingsPaper>
+                <CalendarAppsSection />
+              </SettingsPaper>
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="data">
             <Stack gap="xl">
-              <ImportExportSection />
-              <TodoistImportSection />
+              <SettingsPaper>
+                <ImportExportSection />
+              </SettingsPaper>
+              <SettingsPaper>
+                <TodoistImportSection />
+              </SettingsPaper>
             </Stack>
           </Tabs.Panel>
         </PageTabs>

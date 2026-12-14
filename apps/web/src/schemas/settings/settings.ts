@@ -76,7 +76,7 @@ export const SettingsSchema = z.object({
   username: z.string().nullable().default(null),
   /** CalDAV also serves a Tasks list (9d); absent is off. */
   davTasks: z.boolean().default(false),
-  /** Appearance; absent follows the device with Homa. */
+  /** Appearance; absent or system is migrated to Homa light or dark from the device. */
   palette: z.enum(PALETTE_PREFERENCES).default('system'),
 });
 export type Settings = z.infer<typeof SettingsSchema>;

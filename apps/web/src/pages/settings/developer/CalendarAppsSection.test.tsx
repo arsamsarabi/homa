@@ -72,7 +72,8 @@ describe('settings: connect a calendar app', () => {
         patched.push(body);
         davTasks = body.davTasks;
       }
-      if (url.pathname === '/api/settings') return json({ homeTz: null, secondaryCalendar: 'none', davTasks });
+      if (url.pathname === '/api/settings')
+        return json({ homeTz: null, secondaryCalendar: 'none', palette: 'homa-light', davTasks });
       return signedIn(url, req);
     });
     const toggle = await screen.findByRole('switch', { name: /Also sync my tasks/ });

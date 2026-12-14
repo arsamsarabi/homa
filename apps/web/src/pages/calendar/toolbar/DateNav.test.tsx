@@ -22,6 +22,7 @@ describe('DateNav', () => {
         />,
       ),
     );
+    expect(screen.getByRole('button', { name: 'November 2026 Azar 1405 AP' })).toBeTruthy();
     expect(screen.getByText('November 2026')).toBeTruthy();
     expect(screen.getByText('Azar 1405 AP')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
@@ -42,7 +43,7 @@ describe('DateNav', () => {
         />,
       ),
     );
-    expect(screen.getByText('November 2026')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'November 2026' })).toBeTruthy();
     expect(screen.queryByText('Azar 1405 AP')).toBeNull();
   });
 });

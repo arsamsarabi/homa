@@ -271,9 +271,11 @@
 .now {
   position: absolute;
   inset-inline: 0;
-  height: 2px;
+  height: 1px;
   background: var(--mantine-color-almond-5);
   pointer-events: none;
+  /* Both heights share one center, so the 1px line crosses the middle of today's 3px line. */
+  transform: translateY(-50%);
 }
 
 .now[data-today] {

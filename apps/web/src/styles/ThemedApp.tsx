@@ -5,7 +5,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { type JSX, useEffect, useSyncExternalStore } from 'react';
 import { ErrorBoundary } from '@/components';
 import { sessionQuery } from '@/hooks/session';
-import { settingsQuery } from '@/hooks/settings';
+import { settingsQuery, usePersistSystemPalette } from '@/hooks/settings';
 import type { AppRouter } from '@/lib/router';
 import { isSignedOutPalettePath, resolvePalette, type Scheme, setCurrentPalette } from '@/services/palettes';
 import { resolverFor, themeFor } from './palette-theme';
@@ -53,6 +53,7 @@ export function ThemedApp({ router, env }: ThemedAppProps): JSX.Element {
   const device = useSystemScheme();
   const preference = publicLook ? 'system' : (settings.data?.palette ?? 'system');
   const palette = resolvePalette(preference, device);
+  usePersistSystemPalette(signedIn && !publicLook, settings.data?.palette, device);
 
   useEffect(() => {
     setCurrentPalette(palette);

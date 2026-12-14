@@ -36,8 +36,8 @@ function newInstance(adminInstance: () => Response | Promise<Response> = () => j
         return req.method === 'PATCH' ? json({ ...defaults, ...((await record()) as object) }) : adminInstance();
       case '/api/settings':
         return req.method === 'PATCH'
-          ? json({ homeTz: null, secondaryCalendar: 'none', ...((await record()) as object) })
-          : json({ homeTz: null, secondaryCalendar: 'none', sharingPreset: 'private' });
+          ? json({ homeTz: null, secondaryCalendar: 'none', palette: 'homa-light', ...((await record()) as object) })
+          : json({ homeTz: null, secondaryCalendar: 'none', sharingPreset: 'private', palette: 'homa-light' });
       case '/api/calendars':
       case '/api/connections':
         return json([]);
@@ -76,7 +76,10 @@ describe('setup journey', () => {
     // You: only the day-one settings, not working days or the default reminder.
     await screen.findByText(/Where you are and how your week looks/);
     expect(screen.queryByText('Default reminder')).toBeNull();
-    fireEvent.click(screen.getByLabelText('Jalali (Solar Hijri), with Persian occasions'));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Second calendar' }));
+    fireEvent.click(
+      await screen.findByRole('option', { name: 'Jalali (Solar Hijri), with Persian occasions', hidden: true }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
     // Sharing: free/busy suggested for a new (private) account.

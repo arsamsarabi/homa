@@ -58,15 +58,17 @@ describe('time grid now line', () => {
     }
   });
 
-  test('today is 3px and other days are 2px, in the same almond color', () => {
+  test('today is 3px and other days are 1px, in the same almond color', () => {
     const other = nowRule('.now');
     const today = nowRule('.now[data-today]');
-    expect(other).toMatch(/height:\s*2px/);
+    expect(other).toMatch(/height:\s*1px/);
     expect(today).toMatch(/height:\s*3px/);
     expect(other).toMatch(/background:\s*var\(--mantine-color-almond-5\)/);
     expect(today).not.toMatch(/background:/);
     expect(other).toMatch(/pointer-events:\s*none/);
     expect(other).toMatch(/inset-inline:\s*0/);
+    expect(other).toMatch(/transform:\s*translateY\(-50%\)/);
+    expect(today).not.toMatch(/transform:/);
   });
 
   test('day view shows a 3px line on today and none on another day', async () => {
