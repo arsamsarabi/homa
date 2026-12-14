@@ -43,6 +43,7 @@ export const Task = z
       .nullable()
       .openapi({ description: 'The time block: an event on the calendar for working on the task' }),
     completedAt: z.iso.datetime().nullable(),
+    completionNote: z.string().nullable().openapi({ description: 'Optional note after the task is done' }),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })
@@ -65,7 +66,18 @@ const TaskFields = z.object({
 export const TaskInput = TaskFields.partial()
   .required({ title: true, tz: true })
   .openapi('TaskInput', { description: 'Omitted fields are empty: Inbox, no tags, no priority, no due' });
-export const TaskPatch = TaskFields.partial().openapi('TaskPatch');
+export const TaskPatch = TaskFields.partial()
+  .extend({
+    completionNote: z
+      .string()
+      .trim()
+      .max(TASK_LIMITS.completionNote)
+      .nullable()
+      .optional()
+      .transform((v) => (v === undefined ? undefined : v || null)),
+  })
+  .partial()
+  .openapi('TaskPatch');
 export const TaskListQuery = z.object({
   completed: z
     .enum(['true', 'false'])

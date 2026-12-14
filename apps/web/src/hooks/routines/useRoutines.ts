@@ -55,7 +55,7 @@ export type RoutineMutations = {
   update: UseMutationResult<Routine, Error, RoutinePatch & { id: string }>;
   remove: UseMutationResult<void, Error, string>;
   replace: UseMutationResult<void, Error, string>;
-  setRunStatus: UseMutationResult<void, Error, { id: string; status: RunStatus }>;
+  setRunStatus: UseMutationResult<void, Error, { id: string; status?: RunStatus; completionNote?: string | null }>;
   /** `refill`: find another time this week; resolves whether one was placed. */
   removeRun: UseMutationResult<boolean, Error, { id: string; refill: boolean }>;
 };
@@ -92,8 +92,24 @@ export function useRoutineMutations(): RoutineMutations {
       onSettled: refresh,
     }),
     setRunStatus: useMutation({
-      mutationFn: async ({ id, status }: { id: string; status: RunStatus }): Promise<void> => {
-        await unwrap(homaClient.PATCH('/routine-runs/{id}', { ...path(id), body: { status } }));
+      mutationFn: async ({
+        id,
+        status,
+        completionNote,
+      }: {
+        id: string;
+        status?: RunStatus;
+        completionNote?: string | null;
+      }): Promise<void> => {
+        await unwrap(
+          homaClient.PATCH('/routine-runs/{id}', {
+            ...path(id),
+            body: {
+              ...(status !== undefined && { status }),
+              ...(completionNote !== undefined && { completionNote }),
+            },
+          }),
+        );
       },
       onSettled: refresh,
     }),

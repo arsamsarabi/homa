@@ -134,6 +134,17 @@
     "keepEditing": "Keep editing",
     "discard": "Discard"
   },
+  "completion": {
+    "howDidItGo": "How did it go?",
+    "save": "Save note",
+    "edit": "Edit note",
+    "clear": "Clear note",
+    "add": "Add a note",
+    "skip": "Not now",
+    "saved": "Note saved",
+    "cleared": "Note cleared",
+    "failed": "Couldn't save the note: {{message}}"
+  },
   "editor": {
     "title": "Title",
     "titlePlaceholder": "Add a title",

@@ -244,6 +244,7 @@ export {
 export {
   answerOpenRun,
   claimRunsToNudge,
+  completionNotesByEvent,
   deleteOwnedRoutine,
   deleteRuns,
   findOwnedRoutine,
@@ -256,6 +257,7 @@ export {
   listRoutinesToPlace,
   listRuns,
   lockRoutine,
+  patchRun,
   type RoutineRow,
   type RoutineValues,
   type RunRow,

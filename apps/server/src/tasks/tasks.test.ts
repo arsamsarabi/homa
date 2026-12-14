@@ -187,6 +187,27 @@ describe.skipIf(!testDatabaseUrl)('tasks', () => {
     expect((await open()).map((x) => x.title).sort()).toEqual(['Pack', 'Socks']);
   });
 
+  test('a task can be completed without a note, then take a note later; another user cannot see it', async () => {
+    const x = await task({ title: 'Write the letter' });
+    const done = await call('POST', `/tasks/${x.id}/complete`);
+    expect(done.status).toBe(200);
+    expect(done.body).toMatchObject({ completedAt: expect.any(String), completionNote: null });
+
+    const noted = await call('PATCH', `/tasks/${x.id}`, { completionNote: 'Took longer than I thought' });
+    expect(noted.status).toBe(200);
+    expect(noted.body.completionNote).toBe('Took longer than I thought');
+
+    const edited = await call('PATCH', `/tasks/${x.id}`, { completionNote: 'Finished it' });
+    expect(edited.body.completionNote).toBe('Finished it');
+
+    const cleared = await call('PATCH', `/tasks/${x.id}`, { completionNote: null });
+    expect(cleared.body.completionNote).toBeNull();
+
+    expect((await call('PATCH', `/tasks/${x.id}`, { completionNote: 'x'.repeat(501) })).status).toBe(400);
+    expect((await call('PATCH', `/tasks/${x.id}`, { completionNote: 'secret' }, bob)).status).toBe(404);
+    expect((await call('GET', '/tasks?completed=true', undefined, bob)).body as unknown).toEqual([]);
+  });
+
   test('a repeating task moves to its next due and its subtasks open again', async () => {
     const weekly = await task({ title: 'Bins', dueDate: '2026-11-23', rrule: 'FREQ=WEEKLY' });
     const sub = await task({ title: 'Recycling', parentId: weekly.id });

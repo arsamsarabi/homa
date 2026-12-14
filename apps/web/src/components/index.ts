@@ -2,6 +2,7 @@ export * from './account-fields';
 export * from './amount-picker';
 export * from './app-header';
 export * from './command-palette';
+export * from './completion-note';
 export * from './confirm-close';
 export * from './confirm-dialog';
 export * from './demo-welcome';

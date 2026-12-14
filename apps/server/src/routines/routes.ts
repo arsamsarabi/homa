@@ -99,7 +99,7 @@ const r = {
     path: '/routine-runs/{id}',
     operationId: 'updateRoutineRun',
     tags,
-    summary: 'Mark a session done or skipped, or open it again',
+    summary: 'Mark a session done or skipped, open it again, or change its completion note',
     request: { params: Id, ...jsonBody(RunPatch) },
     responses: { 200: jsonContent(RoutineRun, 'The session'), 400: errors[400], 401: errors[401], 404: errors[404] },
   }),
@@ -161,7 +161,7 @@ export function routinesApi(deps?: { db: Db; auth: Auth }): OpenAPIHono<UserVars
       );
     })
     .openapi(r.updateRun, async (c) => {
-      const run = await routines.setRunStatus(db(), c.var.userId, c.req.valid('param').id, c.req.valid('json').status);
+      const run = await routines.updateRun(db(), c.var.userId, c.req.valid('param').id, c.req.valid('json'));
       return c.json(runOut(run), 200);
     })
     .openapi(r.deleteRun, async (c) => {

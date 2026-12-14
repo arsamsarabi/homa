@@ -72,6 +72,11 @@ export function ReadOnlyDetails({ occurrence: o, onClose }: ReadOnlyDetailsProps
           {o.description}
         </Text>
       )}
+      {o.completionNote && (
+        <Text size="sm" className={classes.notes}>
+          {o.completionNote}
+        </Text>
+      )}
       {!shared && (
         <>
           <ReminderChips

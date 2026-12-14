@@ -81,6 +81,8 @@ export const OccurrenceSchema = z.object({
     .object({ id: z.string(), routineId: z.string(), status: z.enum(['open', 'done', 'skipped']) })
     .nullable()
     .default(null),
+  /** How the session went; null at free/busy. */
+  completionNote: z.string().nullable().default(null),
 });
 export type Occurrence = z.infer<typeof OccurrenceSchema>;
 export const OccurrenceListSchema = z.array(OccurrenceSchema);

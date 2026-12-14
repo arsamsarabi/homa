@@ -15,6 +15,8 @@ export type OccurrenceView = ResolvedOccurrence<repo.EventRow> & {
   pollId?: string;
   /** The routine run this event holds, for the routine's owner only (8a). */
   routineRun?: { id: string; routineId: string; status: repo.RunStatus };
+  /** How the session went. Visible at details access; stripped at free/busy. */
+  completionNote?: string | null;
 };
 
 /** Every accessible occurrence overlapping [from, to), sorted by start. */
@@ -40,6 +42,7 @@ export async function listOccurrences(
   const blocks = await repo.tasksByBlock(db, eventIds);
   const polls = await repo.pollIdsByEvent(db, eventIds);
   const runs = await repo.runsByEvent(db, userId, eventIds);
+  const notes = await repo.completionNotesByEvent(db, eventIds);
   const creatorIds = [...new Set(events.flatMap((e) => (e.createdByUserId ? [e.createdByUserId] : [])))];
   const names = await repo.userNames(db, creatorIds);
   const creatorOf = (e: repo.EventRow): OccurrenceView['createdBy'] => {
@@ -61,6 +64,7 @@ export async function listOccurrences(
       createdBy: creatorOf(o.event),
       pollId: polls.get(o.event.id),
       routineRun: runs.get(o.event.id),
+      completionNote: notes.has(o.event.id) ? (notes.get(o.event.id) ?? null) : null,
     };
   });
 }

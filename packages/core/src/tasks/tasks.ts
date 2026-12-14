@@ -10,6 +10,8 @@ import { instantOf, wallOf } from '../time';
 export const TASK_LIMITS = {
   title: 500,
   notes: 10_000,
+  /** Optional note after completing a task or a routine session. */
+  completionNote: 500,
   /** Open (not completed) tasks per user, subtasks included. */
   openPerUser: 5_000,
   /** Completed tasks the completed list returns, newest first. */

@@ -1499,7 +1499,7 @@ export interface paths {
         delete: operations["deleteRoutineRun"];
         options?: never;
         head?: never;
-        /** Mark a session done or skipped, or open it again */
+        /** Mark a session done or skipped, open it again, or change its completion note */
         patch: operations["updateRoutineRun"];
         trace?: never;
     };
@@ -2137,6 +2137,8 @@ export interface components {
                 /** @enum {string} */
                 status: "open" | "done" | "skipped";
             } | null;
+            /** @description How a routine session went. Shown to anyone who can see the event details; null at free/busy */
+            completionNote: string | null;
             createdBy: components["schemas"]["CalendarOwner"] & (Record<string, never> | null);
         };
         Availability: {
@@ -2529,6 +2531,8 @@ export interface components {
             } | null;
             /** Format: date-time */
             completedAt: string | null;
+            /** @description Optional note after the task is done */
+            completionNote: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2834,6 +2838,7 @@ export interface components {
              *     ]
              */
             reminders?: number[];
+            completionNote?: string | null;
         };
         TaskBlockInput: {
             /** Format: uuid */
@@ -3409,6 +3414,8 @@ export interface components {
             missed: boolean;
             /** Format: date-time */
             checkedAt: string | null;
+            /** @description Optional note after the session is done */
+            completionNote: string | null;
         } | null;
         /** @description Omitted fields: every day, any time, no reminder, nudges on, and your home time zone (a 400 if you haven't set one) */
         RoutineInput: {
@@ -3457,9 +3464,11 @@ export interface components {
             paused?: boolean;
             archived?: boolean;
         };
+        /** @description Mark the session, or add, edit or clear its completion note. Either field can be sent alone. */
         RoutineRunPatch: {
             /** @enum {string} */
-            status: "open" | "done" | "skipped";
+            status?: "open" | "done" | "skipped";
+            completionNote?: string | null;
         };
         RoutineRunRefill: {
             /** @description A replacement session was placed */
