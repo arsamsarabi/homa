@@ -16,7 +16,7 @@ import {
 import { IconAlertTriangle, IconDots, IconTrash } from '@tabler/icons-react';
 import type { ChangeEvent, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ReminderChips, RepeatPicker, useSecondPicker } from '@/components';
+import { LocationText, ReminderChips, RepeatPicker, useSecondPicker } from '@/components';
 import { useSecondDate } from '@/hooks/locale';
 import { useAddedBy } from '@/pages/calendar/model';
 import type { Draft } from '@/services/event-form';
@@ -173,12 +173,12 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
           />
         )}
         <ReminderChips value={f.reminders} onChange={f.setReminders} disabled={f.remindersLoading} />
-        <TextInput
-          name="location"
-          label={t('editor.location')}
-          size="xs"
-          readOnly={locked}
+        <LocationText
           defaultValue={f.occurrence?.location ?? ''}
+          defaultLat={f.occurrence?.locationLat ?? null}
+          defaultLng={f.occurrence?.locationLng ?? null}
+          readOnly={locked}
+          onDirty={f.markDirty}
         />
         <Textarea
           name="description"

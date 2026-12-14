@@ -253,6 +253,13 @@
       "when": 1796490802416,
       "tag": "0035_second_calendar_script",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797255080083,
+      "tag": "0036_location_coords",
+      "breakpoints": true
     }
   ]
 }

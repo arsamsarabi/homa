@@ -1,0 +1,8 @@
+.frame {
+  height: 160px;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default);
+}

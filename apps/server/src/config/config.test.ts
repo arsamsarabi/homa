@@ -4,7 +4,13 @@ import { loadConfig, oidcFrom, passkeyFrom } from './config';
 const valid = { DATABASE_URL: 'postgres://homa@localhost/homa', BETTER_AUTH_SECRET: 'x'.repeat(32) };
 
 test('defaults fill in the optional settings', () => {
-  expect(loadConfig(valid)).toMatchObject({ PORT: 3000, HOMA_ROLE: 'all', HOMA_URL: 'http://localhost:3000' });
+  expect(loadConfig(valid)).toMatchObject({
+    PORT: 3000,
+    HOMA_ROLE: 'all',
+    HOMA_URL: 'http://localhost:3000',
+    HOMA_GEOCODER_URL: 'https://photon.komoot.io',
+    HOMA_MAP_TILE_URL: 'https://tiles.openfreemap.org',
+  });
 });
 
 test('every problem is listed at once', () => {

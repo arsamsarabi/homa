@@ -120,6 +120,13 @@ describe.skipIf(!testDatabaseUrl)('polls', () => {
     expect([res.body.title, res.body.location, res.body.holds]).toEqual(['Book club: Middlemarch', 'Library', true]);
   });
 
+  test('a poll stores a free-text place, or a pick with coordinates', async () => {
+    const free = await create({ location: 'Room 4' });
+    expect(free).toMatchObject({ location: 'Room 4', locationLat: null, locationLng: null });
+    const picked = await create({ location: 'The library', locationLat: 51.5, locationLng: -0.12 });
+    expect(picked).toMatchObject({ location: 'The library', locationLat: 51.5, locationLng: -0.12 });
+  });
+
   test('sending needs two times and another person', async () => {
     const one = await create({ slots: [slots[0]] });
     expect((await call('POST', `/polls/${one.id}/open`)).status).toBe(400);

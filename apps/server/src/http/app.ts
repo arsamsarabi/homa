@@ -22,6 +22,7 @@ import { instanceApi } from '@/instance';
 import type { Update } from '@/instance/update-check';
 import { mcpApi } from '@/mcp';
 import { peopleApi } from '@/people';
+import { type MapSettings, placesApi } from '@/places';
 import { planApi } from '@/plan';
 import { guestPollsApi, pollsApi } from '@/polls';
 import { channelsApi, type NotifySettings, type PushSettings, remindersApi } from '@/reminders';
@@ -76,6 +77,8 @@ export type AppDeps = {
   apiRateLimit?: number;
   /** The cached GitHub release check behind GET /api/admin/update; none means no check. */
   updateCheck?: () => Promise<Update | null>;
+  /** Geocoder and tile hosts. Unset uses the public Photon and OpenFreeMap defaults. */
+  maps?: MapSettings;
 };
 
 /** The /api routes. Without `deps` (tests, the OpenAPI dump) routes that need a user answer 401. */
@@ -101,6 +104,22 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   api.route('/', guestPollsApi(deps));
   api.route('/', bookingApi(deps));
   api.route('/', publicBookingApi(deps));
+  api.route(
+    '/',
+    placesApi(
+      deps
+        ? {
+            auth: deps.auth,
+            maps: deps.maps ?? {
+              geocoderUrl: 'https://photon.komoot.io',
+              tileUrl: 'https://tiles.openfreemap.org',
+              demo: deps.demo,
+            },
+            trustedProxy: deps.trustedProxy,
+          }
+        : undefined,
+    ),
+  );
   addSecuritySchemes(api);
   // Public: they describe the API, not anyone's data (9b).
   api.doc31('/openapi.json', openApiConfig);
@@ -143,7 +162,13 @@ export function createApp(deps?: AppDeps, webDir?: string): OpenAPIHono {
   );
   if (deps?.apiRateLimit) {
     const limit = apiRateLimit(deps.apiRateLimit, deps.trustedProxy);
-    for (const path of ['/api/*', '/mcp', '/mcp/*', '/dav', '/dav/*', '/.well-known/caldav']) app.use(path, limit);
+    for (const path of ['/api/*', '/mcp', '/mcp/*', '/dav', '/dav/*', '/.well-known/caldav']) {
+      app.use(path, async (c, next) => {
+        // Map tiles are many small GETs; they have their own per-address limit.
+        if (c.req.path.startsWith('/api/maps')) return next();
+        return limit(c, next);
+      });
+    }
   }
   if (deps?.demo) app.use('/api/*', demoGuard());
   // Any write may change what a follow feed shows (grants, levels, follows, events): drop cached feeds.

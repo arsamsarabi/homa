@@ -18,6 +18,8 @@ export function blockedInDemo(method: string, path: string): boolean {
   if (path.startsWith('/api/auth/')) return !read && !AUTH_WRITES.has(path);
   // OAuth starts are GETs that send the browser to Google or Microsoft.
   if (path.startsWith('/api/connections/') && path.endsWith('/start')) return true;
+  // Place search and map tiles would send requests out.
+  if (path.startsWith('/api/places') || path.startsWith('/api/maps')) return true;
   return !read && READ_ONLY.some((p) => path.startsWith(p));
 }
 

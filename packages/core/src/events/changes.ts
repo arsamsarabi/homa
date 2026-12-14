@@ -13,6 +13,9 @@ export type EventFields = {
   summary: string;
   description: string | null;
   location: string | null;
+  /** Map pin for `location`; both null when the place is free text only. */
+  locationLat?: number | null;
+  locationLng?: number | null;
   start: Date;
   end: Date;
   allDay: boolean;
@@ -113,7 +116,13 @@ export function planChange(e: StoredSeries, patch: EventPatch, scope: Scope, rec
   };
 }
 
-export type OverrideDetails = { summary: string | null; description: string | null; location: string | null };
+export type OverrideDetails = {
+  summary: string | null;
+  description: string | null;
+  location: string | null;
+  locationLat?: number | null;
+  locationLng?: number | null;
+};
 export type OverrideValues = OverrideDetails & { startAt: Date; endAt: Date };
 
 /** The override row for one changed occurrence, merging `patch` over an existing override. */
@@ -132,6 +141,8 @@ export function overrideValues(
     summary: patch.summary ?? existing?.summary ?? null,
     description: patch.description !== undefined ? patch.description : (existing?.description ?? null),
     location: patch.location !== undefined ? patch.location : (existing?.location ?? null),
+    locationLat: patch.locationLat !== undefined ? patch.locationLat : (existing?.locationLat ?? null),
+    locationLng: patch.locationLng !== undefined ? patch.locationLng : (existing?.locationLng ?? null),
     startAt,
     endAt,
   };
