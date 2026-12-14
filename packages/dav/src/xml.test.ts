@@ -43,6 +43,12 @@ describe('multistatus', () => {
     expect(parseBody(xml)?.localName).toBe('multistatus');
   });
 
+  test('characters XML cannot hold are dropped from hrefs and tokens', () => {
+    const xml = multistatus([{ href: '/dav/a\u0001\uFFFF\uD800.ics', status: 404 }], 't\u000Bk');
+    expect(xml).toContain('<d:href>/dav/a.ics</d:href>');
+    expect(xml).toContain('<d:sync-token>tk</d:sync-token>');
+  });
+
   test('error bodies and elements', () => {
     expect(errorBody(key(DAV, 'valid-sync-token'))).toContain('<d:valid-sync-token/>');
     expect(element(key(CALDAV, 'calendar'))).toBe('<c:calendar/>');

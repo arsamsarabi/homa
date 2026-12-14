@@ -15,6 +15,7 @@ import type { Element } from '@xmldom/xmldom';
 import { type DavCollection, type DavStore, PreconditionFailed, type TimeRange } from './store';
 import {
   APPLE,
+  boundedProps,
   CALDAV,
   CS,
   child,
@@ -22,12 +23,14 @@ import {
   DAV,
   type DavResponse,
   errorBody,
+  escapeText,
   is,
   key,
   multistatus,
   type PropKey,
   parseBody,
   propKeys,
+  propNames,
   text,
 } from './xml';
 
@@ -334,7 +337,8 @@ class Handler {
 
     if (is(body, CALDAV, 'calendar-multiget')) {
       const out: DavResponse[] = [];
-      const wanted: string[] = [];
+      // Once each: a body repeating one href must not multiply the answer.
+      const wanted = new Set<string>();
       for (const h of children(body, DAV, 'href').map(text)) {
         let path: string;
         try {
@@ -343,10 +347,10 @@ class Handler {
           continue;
         }
         const target = await this.resolve(path);
-        if (target?.kind === 'object' && target.c.id === c.id) wanted.push(target.name);
+        if (target?.kind === 'object' && target.c.id === c.id) wanted.add(target.name);
         else out.push({ href: h, status: 404 });
       }
-      out.push(...(await this.fetched(c, wanted, props)));
+      out.push(...(await this.fetched(c, [...wanted], props)));
       return new Response(multistatus(out), { status: 207, headers: XML });
     }
 
@@ -412,8 +416,10 @@ class Handler {
   /** PROPPATCH: every property is refused (403), in one multistatus. */
   proppatch(t: Target, body: Element | null): Response {
     const props = body
-      ? [...children(body, DAV, 'set'), ...children(body, DAV, 'remove')].flatMap((s) =>
-          propKeys(child(s, DAV, 'prop')),
+      ? boundedProps(
+          [...children(body, DAV, 'set'), ...children(body, DAV, 'remove')].flatMap((s) =>
+            propNames(child(s, DAV, 'prop')),
+          ),
         )
       : [];
     return new Response(multistatus([{ href: this.hrefOf(t), found: new Map(), missing: [], forbidden: props }]), {
@@ -422,8 +428,6 @@ class Handler {
     });
   }
 }
-
-const escapeText = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const forbidden = (message: string): Response => new Response(message, { status: 403 });
 
