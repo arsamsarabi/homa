@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+The current-time line on day, week and work week now runs across every visible day, and is a little thicker on today.
+
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.5.0 (Unraid already follows `latest`).
 
 ## [1.5.0] - 2026-12-06
