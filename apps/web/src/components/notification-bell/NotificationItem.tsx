@@ -15,7 +15,7 @@ import {
   IconCalendarQuestion,
   IconCheck,
   IconChecklist,
-  IconClockPause,
+  IconClock,
 } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -63,18 +63,18 @@ export function NotificationItem({
             {isNew && <VisuallyHidden>{t('notifications.new')}: </VisuallyHidden>}
             {title}
           </Text>
-          <Text size="xs" c="dimmed">
+          <Text size="xs" c="dimmed" className={classes.when}>
             <VisuallyHidden>{t(`notifications.kind.${n.kind}`)}, </VisuallyHidden>
             {when}
           </Text>
         </Stack>
       </UnstyledButton>
       <Group gap={2} wrap="nowrap" className={classes.actions}>
-        <Menu position="bottom-end" withinPortal={false}>
+        <Menu position="bottom-end">
           <Menu.Target>
             <Tooltip label={t('notifications.snooze')}>
               <ActionIcon variant="subtle" color="gray" aria-label={t('notifications.snoozeLabel', { title })}>
-                <IconClockPause size={18} aria-hidden />
+                <IconClock size={18} aria-hidden />
               </ActionIcon>
             </Tooltip>
           </Menu.Target>

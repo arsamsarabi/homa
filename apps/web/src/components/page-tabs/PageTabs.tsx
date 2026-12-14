@@ -33,7 +33,7 @@ export function PageTabs<T extends string>({ tabs, value, onChange, label, child
       }}
       keepMounted={false}
       orientation={phone ? 'horizontal' : 'vertical'}
-      classNames={{ tabLabel: classes.label }}
+      classNames={{ tabLabel: classes.label, list: phone ? classes.phoneList : undefined }}
     >
       <Tabs.List mb={phone ? 'md' : undefined} me={phone ? undefined : 'xl'}>
         {tabs.map((x) => (

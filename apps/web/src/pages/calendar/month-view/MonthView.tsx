@@ -1,5 +1,6 @@
 // Month view: whole weeks, up to three events per day. Drag an event to another day to move it.
 import { Text, UnstyledButton } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import type { CSSProperties, JSX, MouseEvent, PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EventChip } from '@/components';
@@ -14,6 +15,7 @@ import { SHOWN_PER_DAY, useMonthView } from './useMonthView';
 export function MonthView(): JSX.Element {
   const { t } = useTranslation();
   const { formats, colors, second, today, editor, accessOf } = useCalendarPageModel();
+  const phone = useMediaQuery('(max-width: 48em)', false);
   const m = useMonthView();
   const holds = useDayHolds();
   const draftTitle = editor.draft ? draftLabel(editor.draft, t('calendar.untitled')) : t('calendar.untitled');
@@ -88,6 +90,7 @@ export function MonthView(): JSX.Element {
                   time={o.allDay ? undefined : formats.time.format(m.span(o).start)}
                   session={o.routineRun?.status}
                   done={o.taskDone ? t('calendar.taskDone') : undefined}
+                  compact={phone}
                   onPointerDown={(e: PointerEvent<HTMLButtonElement>): void => m.beginDrag(e, o, d)}
                   onClick={(e: MouseEvent<HTMLButtonElement>): void => {
                     // Mouse clicks open through the drag handler; touch taps and the keyboard open here.

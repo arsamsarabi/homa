@@ -74,7 +74,7 @@ describe('notification bell', () => {
     expect(within(within(panel).getByRole('region', { name: 'Earlier' })).getByText('Pills')).toBeTruthy();
 
     fireEvent.click(within(panel).getByRole('button', { name: 'Snooze "Stand-up"' }));
-    fireEvent.click(await within(panel).findByRole('menuitem', { name: '30 minutes' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '30 minutes' }));
     await waitFor(() => expect(sent[1]?.path).toBe('/api/notifications/n1/snooze'));
     const until = new Date((sent[1]?.body as { until: string } | undefined)?.until ?? 0).getTime();
     expect(Math.abs(until - Date.now() - 30 * 60_000)).toBeLessThan(60_000);

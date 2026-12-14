@@ -1,14 +1,19 @@
-import { Badge, Button, Group, Text, TextInput } from '@mantine/core';
+import { ActionIcon, Badge, Button, Drawer, Group, Stack, Text, TextInput } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import { IconBolt } from '@tabler/icons-react';
-import type { ChangeEvent, JSX } from 'react';
+import { type ChangeEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShortcutHint } from '@/components';
 import classes from './QuickAdd.module.css';
 import { QUICK_ADD_INPUT_ID, useQuickAdd } from './useQuickAdd';
 
+export const QUICK_ADD_OPEN_ID = 'quick-add-open';
+
 /** One line that becomes an event: "Dentist tue 3pm 45m". Shows what it will create as you type. */
 export function QuickAdd(): JSX.Element {
   const { t } = useTranslation();
+  const phone = useMediaQuery('(max-width: 48em)', false);
+  const [open, setOpen] = useState(false);
   const q = useQuickAdd();
   const p = q.preview;
   const preview = p && (
@@ -48,7 +53,7 @@ export function QuickAdd(): JSX.Element {
       </Text>
     </Group>
   );
-  return (
+  const form = (
     <Group gap="xs" wrap="nowrap" align="flex-start">
       <TextInput
         id={QUICK_ADD_INPUT_ID}
@@ -73,5 +78,32 @@ export function QuickAdd(): JSX.Element {
         {t('quickAdd.more')}
       </Button>
     </Group>
+  );
+  useEffect(() => {
+    if (!phone || !open) return;
+    document.getElementById(QUICK_ADD_INPUT_ID)?.focus();
+  }, [phone, open]);
+  if (!phone) return form;
+  return (
+    <>
+      <ActionIcon
+        id={QUICK_ADD_OPEN_ID}
+        size="lg"
+        variant="default"
+        aria-label={t('quickAdd.label')}
+        onClick={(): void => setOpen(true)}
+      >
+        <IconBolt size={18} aria-hidden />
+      </ActionIcon>
+      <Drawer
+        opened={open}
+        onClose={(): void => setOpen(false)}
+        position="bottom"
+        title={t('quickAdd.label')}
+        padding="md"
+      >
+        <Stack gap="sm">{form}</Stack>
+      </Drawer>
+    </>
   );
 }

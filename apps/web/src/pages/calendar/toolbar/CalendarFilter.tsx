@@ -1,4 +1,4 @@
-import { Anchor, Badge, Button, Checkbox, Divider, Group, Popover, Stack, Text } from '@mantine/core';
+import { ActionIcon, Anchor, Badge, Button, Checkbox, Divider, Group, Popover, Stack, Text } from '@mantine/core';
 import { IconStack2 } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
@@ -37,7 +37,7 @@ const accountHeading = (k: Connection, t: TFunction): { provider: string; accoun
 type FilterGroup = { key: string; label: string; account: string | null; list: Calendar[] };
 
 /** Shows or hides each calendar's events in the views. The choice is saved, so it follows you across devices. */
-export function CalendarFilter(): JSX.Element {
+export function CalendarFilter({ compact = false }: { compact?: boolean } = {}): JSX.Element {
   const { t } = useTranslation();
   const { calendars } = useCalendarPageModel();
   const update = useCalendarUpdate();
@@ -107,24 +107,38 @@ export function CalendarFilter(): JSX.Element {
     <>
       <Popover position="bottom-end" shadow="md" withArrow withinPortal={false} opened={opened} onChange={setOpened}>
         <Popover.Target>
-          <Button
-            ref={target}
-            onClick={(): void => setOpened((o: boolean): boolean => !o)}
-            variant="default"
-            leftSection={<IconStack2 size={16} aria-hidden />}
-            rightSection={
-              hidden.length > 0 && (
-                <Badge size="sm" variant="light" circle aria-hidden>
-                  {hidden.length}
-                </Badge>
-              )
-            }
-            aria-label={
-              hidden.length > 0 ? t('calendars.filterHidden', { count: hidden.length }) : t('calendars.filter')
-            }
-          >
-            {t('calendars.filter')}
-          </Button>
+          {compact ? (
+            <ActionIcon
+              ref={target}
+              size="lg"
+              variant="default"
+              onClick={(): void => setOpened((o: boolean): boolean => !o)}
+              aria-label={
+                hidden.length > 0 ? t('calendars.filterHidden', { count: hidden.length }) : t('calendars.filter')
+              }
+            >
+              <IconStack2 size={18} aria-hidden />
+            </ActionIcon>
+          ) : (
+            <Button
+              ref={target}
+              onClick={(): void => setOpened((o: boolean): boolean => !o)}
+              variant="default"
+              leftSection={<IconStack2 size={16} aria-hidden />}
+              rightSection={
+                hidden.length > 0 && (
+                  <Badge size="sm" variant="light" circle aria-hidden>
+                    {hidden.length}
+                  </Badge>
+                )
+              }
+              aria-label={
+                hidden.length > 0 ? t('calendars.filterHidden', { count: hidden.length }) : t('calendars.filter')
+              }
+            >
+              {t('calendars.filter')}
+            </Button>
+          )}
         </Popover.Target>
         <Popover.Dropdown miw={240} maw={320}>
           <Stack gap="sm">

@@ -68,3 +68,23 @@
     display: none;
   }
 }
+
+.line[data-compact] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 10px;
+  padding: 2px 0;
+  background: transparent;
+}
+
+.line[data-compact]::before {
+  margin-inline-end: 0;
+}
+
+.chip[data-compact] {
+  min-height: 8px;
+  padding: 0;
+  border-inline-start-width: 0;
+  background: var(--c, var(--mantine-primary-color-filled));
+}

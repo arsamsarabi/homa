@@ -2,3 +2,8 @@
 .label {
   text-align: start;
 }
+
+.phoneList {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}

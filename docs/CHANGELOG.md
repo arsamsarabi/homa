@@ -6,6 +6,10 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.6.0 (Unraid already follows `latest`).
 
+Notification rows keep snooze and done fully visible: the time line truncates, and the two actions stay in their own column.
+
+On a phone the calendar keeps Today, the date and the view on screen. Calendars and Quick add become buttons, New event is a plus, and week columns scroll sideways so event titles stay readable. Month cells show event marks instead of squeezed titles. Settings and Admin tabs stay on one row and scroll sideways.
+
 ## [1.6.0] - 2026-12-14
 
 A yearly event can repeat on the Jalali, Hebrew, Korean or Indian calendar. The event keeps that calendar if you later change or turn off your second calendar, and connected calendars get the coming dates rather than a Gregorian yearly rule.
