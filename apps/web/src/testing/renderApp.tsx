@@ -1,12 +1,11 @@
 // Renders the whole app at a URL with the API faked at the fetch boundary.
-import { MantineProvider } from '@mantine/core';
-import { Notifications, notifications } from '@mantine/notifications';
+import { notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { createMemoryHistory } from '@tanstack/react-router';
 import { type RenderResult, render } from '@testing-library/react';
 import '@/lib/i18n';
 import { createAppRouter } from '@/lib/router';
-import { theme } from '@/styles';
+import { ThemedApp } from '@/styles';
 
 export type FakeApi = (url: URL, req: Request) => Response | Promise<Response>;
 
@@ -56,6 +55,7 @@ export const signedInWith =
       secondaryCalendar: string;
       weekStart?: number | null;
       showShortcutHints?: boolean;
+      palette?: string;
     },
     role = 'user',
   ): FakeApi =>
@@ -90,11 +90,8 @@ export function renderApp(path: string, api: FakeApi): RenderResult {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createAppRouter(queryClient, createMemoryHistory({ initialEntries: [path] }));
   return render(
-    <MantineProvider theme={theme} env="test">
-      <Notifications position="bottom-right" />
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </MantineProvider>,
+    <QueryClientProvider client={queryClient}>
+      <ThemedApp router={router} env="test" />
+    </QueryClientProvider>,
   );
 }

@@ -3,6 +3,7 @@ import { ICS_LIMITS } from '@homa/core';
 import { z } from '@hono/zod-openapi';
 import { Calendar, Event } from '@/calendar';
 import { Reminder } from '@/reminders';
+import { PalettePreference } from '@/settings/schemas';
 import { Project, Tag, Task } from '@/tasks';
 
 export const IcsBody = z.string().openapi({
@@ -41,6 +42,7 @@ export const DataExport = z
       workWeekDays: z.array(z.number().int().min(0).max(6)).nullable(),
       defaultReminderMinutes: z.number().int().nullable(),
       sharingPreset: z.enum(['private', 'freebusy', 'read']),
+      palette: PalettePreference,
     }),
     calendars: z.array(Calendar),
     events: z.array(Event.extend({ overrides: z.array(ExportOverride) })),

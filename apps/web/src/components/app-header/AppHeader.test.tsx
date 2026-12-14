@@ -18,11 +18,11 @@ describe('app header', () => {
     expect(screen.queryByRole('link', { name: 'Tasks' })).toBeNull();
   });
 
-  test('theme and language are switches in the menu', async () => {
+  test('language is a switch in the menu; the theme toggle is gone', async () => {
     renderApp('/settings', user);
     fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
-    expect(await screen.findByRole('radiogroup', { name: 'Switch light or dark theme' })).toBeTruthy();
-    expect(screen.getByRole('radiogroup', { name: 'Language' })).toBeTruthy();
+    expect(screen.queryByRole('radiogroup', { name: 'Switch light or dark theme' })).toBeNull();
+    expect(await screen.findByRole('radiogroup', { name: 'Language' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'فارسی' })).toBeTruthy();
   });
 });

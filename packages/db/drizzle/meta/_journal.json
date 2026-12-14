@@ -267,6 +267,13 @@
       "when": 1797255160000,
       "tag": "0037_completion_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797255242815,
+      "tag": "0038_palette_preference",
+      "breakpoints": true
     }
   ]
 }

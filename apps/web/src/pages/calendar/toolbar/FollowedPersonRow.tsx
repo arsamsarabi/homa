@@ -4,6 +4,7 @@ import type { ChangeEvent, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Calendar } from '@/schemas';
 import type { FollowedGroup } from '@/services/calendar-sharing';
+import { displayDataColor } from '@/services/palettes';
 import classes from './FollowedPersonRow.module.css';
 
 export type FollowedPersonRowProps = {
@@ -31,7 +32,7 @@ export function FollowedPersonRow({ group, onSet, onFeed, onUnfollow }: Followed
           aria-label={t('follow.showCalendars', { name: person.name })}
           checked={anyShown}
           disabled={calendars.length === 0}
-          color={calendars[0]?.color}
+          color={calendars[0]?.color ? displayDataColor(calendars[0].color) : undefined}
           autoContrast
           classNames={{ body: classes.check }}
           onChange={(e: ChangeEvent<HTMLInputElement>): void => {
@@ -80,7 +81,7 @@ export function FollowedPersonRow({ group, onSet, onFeed, onUnfollow }: Followed
               key={c.id}
               label={c.name}
               checked={!c.hidden}
-              color={c.color}
+              color={displayDataColor(c.color)}
               autoContrast
               classNames={{ body: classes.check }}
               onChange={(e: ChangeEvent<HTMLInputElement>): void => onSet(c, e.currentTarget.checked)}

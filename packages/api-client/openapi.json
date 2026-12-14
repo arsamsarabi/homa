@@ -994,6 +994,26 @@
           "davTasks": {
             "type": "boolean",
             "description": "CalDAV also serves your tasks, as a Tasks list (VTODO)"
+          },
+          "palette": {
+            "type": "string",
+            "enum": [
+              "system",
+              "homa-light",
+              "homa-dark",
+              "citron-light",
+              "citron-dark",
+              "ember-light",
+              "ember-dark",
+              "catppuccin-light",
+              "catppuccin-dark",
+              "frappe-light",
+              "frappe-dark",
+              "gruvbox-light",
+              "gruvbox-dark"
+            ],
+            "example": "system",
+            "description": "Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme"
           }
         },
         "required": [
@@ -1008,7 +1028,8 @@
           "planningHours",
           "planSuggestUndated",
           "username",
-          "davTasks"
+          "davTasks",
+          "palette"
         ]
       },
       "PlanningHours": {
@@ -1160,6 +1181,26 @@
           "davTasks": {
             "type": "boolean",
             "description": "CalDAV also serves your tasks, as a Tasks list (VTODO)"
+          },
+          "palette": {
+            "type": "string",
+            "enum": [
+              "system",
+              "homa-light",
+              "homa-dark",
+              "citron-light",
+              "citron-dark",
+              "ember-light",
+              "ember-dark",
+              "catppuccin-light",
+              "catppuccin-dark",
+              "frappe-light",
+              "frappe-dark",
+              "gruvbox-light",
+              "gruvbox-dark"
+            ],
+            "example": "system",
+            "description": "Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme"
           }
         }
       },
@@ -1516,6 +1557,26 @@
                   "freebusy",
                   "read"
                 ]
+              },
+              "palette": {
+                "type": "string",
+                "enum": [
+                  "system",
+                  "homa-light",
+                  "homa-dark",
+                  "citron-light",
+                  "citron-dark",
+                  "ember-light",
+                  "ember-dark",
+                  "catppuccin-light",
+                  "catppuccin-dark",
+                  "frappe-light",
+                  "frappe-dark",
+                  "gruvbox-light",
+                  "gruvbox-dark"
+                ],
+                "example": "system",
+                "description": "Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme"
               }
             },
             "required": [
@@ -1524,7 +1585,8 @@
               "weekStart",
               "workWeekDays",
               "defaultReminderMinutes",
-              "sharingPreset"
+              "sharingPreset",
+              "palette"
             ]
           },
           "calendars": {

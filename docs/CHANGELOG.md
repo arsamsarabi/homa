@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+Settings → General has **Appearance**: **System** follows this device with Homa light or dark, or you can lock Homa, Citron, Ember, Catppuccin, Frappé, or Gruvbox in light or dark on your account; the account menu no longer has a light/dark switch.
+
 After you mark a routine session or a task done, Homa asks **How did it go?** You can skip the note; the item stays done. You can add, edit or clear it later. Session notes show to anyone who can see the event details, and stay off free/busy. Task notes stay with you.
 
 The current-time line on day, week and work week now runs across every visible day, and is a little thicker on today.
