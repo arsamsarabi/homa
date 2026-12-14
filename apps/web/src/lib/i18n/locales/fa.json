@@ -8,6 +8,8 @@
     "calendar": "تقویم",
     "signOut": "خروج",
     "language": "زبان",
+    "languageSearch": "جستجوی زبان‌ها",
+    "languageNone": "زبانی با این نام پیدا نشد.",
     "signOutFailed": "خروج انجام نشد: {{message}}",
     "admin": "مدیریت",
     "settings": "تنظیمات",
@@ -22,6 +24,7 @@
     "polls": "نظرسنجی‌ها",
     "routines": "روال‌ها",
     "booking": "رزرو",
+    "reminders": "یادآوری‌ها",
     "goTo": "رفتن به"
   },
   "auth": {

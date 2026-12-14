@@ -43,7 +43,7 @@ function Wizard(): JSX.Element {
         </Group>
         <Group gap={4} grow aria-hidden>
           {STEPS.map((s, i) => (
-            <Progress key={s} value={i <= m.step ? 100 : 0} size="sm" radius="xl" />
+            <Progress key={s} value={i <= m.step ? 100 : 0} size="sm" />
           ))}
         </Group>
       </Stack>

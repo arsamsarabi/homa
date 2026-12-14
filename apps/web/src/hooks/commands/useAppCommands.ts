@@ -68,6 +68,7 @@ export function useAppCommands(h: AppCommandHandlers): SpotlightActionGroupData[
         { id: 'polls', label: t('nav.polls'), onClick: (): void => void navigate({ to: '/polls' }) },
         { id: 'routines', label: t('nav.routines'), onClick: (): void => void navigate({ to: '/routines' }) },
         { id: 'booking', label: t('nav.booking'), onClick: (): void => void navigate({ to: '/booking' }) },
+        { id: 'reminders', label: t('nav.reminders'), onClick: (): void => void navigate({ to: '/reminders' }) },
         { id: 'settings', label: t('nav.settings'), onClick: (): void => void navigate({ to: '/settings' }) },
         ...SETTINGS_TABS.map((tab) => ({
           id: `settings.${tab}`,

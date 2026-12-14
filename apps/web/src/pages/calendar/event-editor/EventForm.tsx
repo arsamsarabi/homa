@@ -218,7 +218,7 @@ export function EventForm({ draft }: { draft: Draft }): JSX.Element {
             >
               <Group gap={4} role="group" aria-labelledby="repeat-calendar">
                 {(['gregorian', 'jalali', 'hebrew', 'dangi', 'indian'] as const).map((c) => (
-                  <Chip key={c} value={c} size="xs" radius="sm" disabled={f.repeatLoading || locked}>
+                  <Chip key={c} value={c} size="xs" disabled={f.repeatLoading || locked}>
                     {t(`repeat.calendar.${c}`)}
                   </Chip>
                 ))}

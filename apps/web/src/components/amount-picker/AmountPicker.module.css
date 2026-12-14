@@ -21,7 +21,7 @@
   min-height: 32px;
   padding-inline: 10px;
   border: 0;
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--mantine-radius-default);
   background: transparent;
   color: var(--mantine-color-text);
   font: inherit;

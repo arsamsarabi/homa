@@ -48,7 +48,7 @@
   min-height: 56px;
   padding-block: var(--mantine-spacing-xs);
   padding-inline-start: var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--mantine-radius-default);
 }
 
 .open:focus-visible {

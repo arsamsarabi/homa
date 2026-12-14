@@ -3,7 +3,7 @@
   block-size: 1.25rem;
   inline-size: 3.5rem;
   overflow: hidden;
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--mantine-radius-default);
   border: 1px solid var(--mantine-color-default-border);
 }
 

@@ -58,7 +58,6 @@ export function NotificationBell({ unread, opened, onOpen, ...panel }: Notificat
       position="bottom-end"
       width={380}
       shadow="md"
-      radius="md"
       trapFocus
       returnFocus
       // Keep it open even when the bell scrolls out of view (and in tests, which have no layout).

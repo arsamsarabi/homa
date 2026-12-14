@@ -28,6 +28,51 @@ function toHex(color: string): string {
   return `#${h(m[1] ?? '0')}${h(m[2] ?? '0')}${h(m[3] ?? '0')}`;
 }
 
+describe('secondary text contrast', () => {
+  test.each(PALETTES.map((p) => [p.id, p]))(
+    '%s dimmed and placeholder stay 4.5:1 on the page and card',
+    (_id, palette) => {
+      render(
+        <MantineProvider
+          theme={themeFor(palette)}
+          cssVariablesResolver={resolverFor(palette)}
+          forceColorScheme={palette.scheme}
+          env="test"
+        >
+          <span />
+        </MantineProvider>,
+      );
+      const dimmed = toHex(css(document.documentElement, '--mantine-color-dimmed'));
+      const placeholder = toHex(css(document.documentElement, '--mantine-color-placeholder'));
+      for (const surface of [palette.tokens.background, palette.tokens.card, palette.tokens.muted]) {
+        expect(contrastRatio(dimmed, surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(placeholder, surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+});
+
+describe('light variant contrast', () => {
+  test.each(PALETTES.map((p) => [p.id, p]))('%s light-variant text is at least 4.5:1 on its wash', (_id, palette) => {
+    render(
+      <MantineProvider
+        theme={themeFor(palette)}
+        cssVariablesResolver={resolverFor(palette)}
+        forceColorScheme={palette.scheme}
+        env="test"
+      >
+        <span />
+      </MantineProvider>,
+    );
+    const root = document.documentElement;
+    const text = toHex(resolveVar(root, css(root, '--mantine-primary-color-light-color')));
+    const wash = toHex(resolveVar(root, css(root, '--mantine-primary-color-light')));
+    const hover = toHex(resolveVar(root, css(root, '--mantine-primary-color-light-hover')));
+    expect(contrastRatio(text, wash)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(text, hover)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe('filled button contrast', () => {
   test.each(PALETTES.map((p) => [p.id, p]))('%s filled-button text is at least 4.5:1 on the fill', (_id, palette) => {
     const { container } = render(

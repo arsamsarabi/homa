@@ -48,7 +48,7 @@
 .fill {
   inline-size: 100%;
   min-block-size: 2px;
-  border-radius: 2px 2px 0 0;
+  border-radius: var(--mantine-radius-default) var(--mantine-radius-default) 0 0;
   background: var(--mantine-primary-color-filled);
 }
 

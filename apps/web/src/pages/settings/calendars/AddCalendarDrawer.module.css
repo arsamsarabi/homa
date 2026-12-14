@@ -12,7 +12,7 @@
   width: 100%;
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-default);
   min-height: 44px;
   transition: background-color 150ms ease;
 }

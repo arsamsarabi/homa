@@ -110,7 +110,6 @@ function FloatingPanel({ draft, label, anchor, rtl, onClose }: PanelProps): JSX.
       aria-label={label}
       shadow="lg"
       withBorder
-      radius="md"
       p="md"
       className={classes.panel}
       style={pos ?? { visibility: 'hidden' }}

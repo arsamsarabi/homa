@@ -1,5 +1,7 @@
-import { Avatar, Group, Image, Menu, SegmentedControl, Stack, Text, Title, UnstyledButton } from '@mantine/core';
+import type { ComboboxItem, ComboboxLikeRenderOptionInput } from '@mantine/core';
+import { Avatar, Group, Image, Menu, Select, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import {
+  IconBell,
   IconCalendarPlus,
   IconCalendarQuestion,
   IconCalendarUser,
@@ -42,6 +44,7 @@ const PLACES = [
   { to: '/routines', label: 'nav.routines', icon: IconTargetArrow },
   { to: '/polls', label: 'nav.polls', icon: IconCalendarQuestion },
   { to: '/booking', label: 'nav.booking', icon: IconCalendarUser },
+  { to: '/reminders', label: 'nav.reminders', icon: IconBell },
 ] as const;
 
 const initials = (name: string): string =>
@@ -65,7 +68,7 @@ export function AppHeader(props: AppHeaderProps): JSX.Element {
       </UnstyledButton>
       <Group gap="xs" wrap="nowrap">
         {props.bell}
-        <Menu position="bottom-end" width={288} radius="lg" shadow="lg" classNames={{ dropdown: classes.dropdown }}>
+        <Menu position="bottom-end" width={288} shadow="lg" classNames={{ dropdown: classes.dropdown }}>
           <Menu.Target>
             <UnstyledButton className={classes.account} aria-label={t('nav.account')}>
               <Avatar size="sm" color="primary" name={props.userName}>
@@ -106,10 +109,10 @@ export function AppHeader(props: AppHeaderProps): JSX.Element {
                 {t(label)}
               </Menu.Item>
             ))}
-            <Menu.Divider />
             <Menu.Item leftSection={<IconCalendarPlus size={18} aria-hidden />} onClick={props.onPlan}>
               {t('plan.title')}
             </Menu.Item>
+            <Menu.Divider />
             <Menu.Item
               leftSection={<IconSearch size={18} aria-hidden />}
               onClick={props.onOpenPalette}
@@ -142,14 +145,23 @@ export function AppHeader(props: AppHeaderProps): JSX.Element {
             </Menu.Item>
             <Menu.Divider />
             <Group gap="xs" wrap="nowrap" className={classes.prefs}>
-              <SegmentedControl
+              <Select
                 size="xs"
-                radius="md"
                 className={classes.language}
                 aria-label={t('nav.language')}
+                placeholder={t('nav.languageSearch')}
                 value={props.language}
-                onChange={(v: string): void => props.onLanguage(v as Language)}
-                data={LANGUAGES.map((lng) => ({ value: lng, label: <span lang={lng}>{languages[lng].label}</span> }))}
+                onChange={(v: string | null): void => {
+                  if (v === 'en' || v === 'fa') props.onLanguage(v);
+                }}
+                data={LANGUAGES.map((lng) => ({ value: lng, label: languages[lng].label }))}
+                searchable
+                allowDeselect={false}
+                nothingFoundMessage={t('nav.languageNone')}
+                comboboxProps={{ withinPortal: false }}
+                renderOption={({ option }: ComboboxLikeRenderOptionInput<ComboboxItem>): JSX.Element => (
+                  <span lang={option.value}>{option.label}</span>
+                )}
               />
             </Group>
             <Menu.Divider />

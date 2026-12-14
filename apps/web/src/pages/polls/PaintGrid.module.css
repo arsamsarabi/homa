@@ -40,7 +40,7 @@
   block-size: 1.5rem;
   padding: 2px;
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-xs);
+  border-radius: var(--mantine-radius-default);
   background: var(--mantine-color-body);
   font-size: var(--mantine-font-size-xs);
   text-align: center;

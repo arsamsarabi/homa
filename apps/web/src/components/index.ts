@@ -15,6 +15,7 @@ export * from './live-region';
 export * from './location-map';
 export * from './notification-bell';
 export * from './page-breadcrumbs';
+export * from './page-shell';
 export * from './page-tabs';
 export * from './query-error-alert';
 export * from './reminder-chips';

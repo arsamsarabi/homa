@@ -43,7 +43,7 @@ export function BookingsSection(): JSX.Element {
       )}
       {bookings.data?.length === 0 && <Text c="dimmed">{t('booking.noBookings')}</Text>}
       {bookings.data?.map((b) => (
-        <Paper key={b.id} withBorder p="md" radius="md">
+        <Paper key={b.id} withBorder p="md">
           <Stack gap="xs">
             <Group justify="space-between" align="flex-start" wrap="nowrap">
               <Stack gap={2}>

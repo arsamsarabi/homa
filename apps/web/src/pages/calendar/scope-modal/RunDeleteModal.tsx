@@ -14,7 +14,6 @@ export function RunDeleteModal(): JSX.Element {
       title={t('routines.sessions.askTitle')}
       size="sm"
       centered
-      radius="lg"
     >
       <Stack>
         <Text size="sm">{t('routines.sessions.askBody')}</Text>

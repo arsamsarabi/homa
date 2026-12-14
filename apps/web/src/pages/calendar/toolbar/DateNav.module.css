@@ -11,7 +11,7 @@
   display: block;
   cursor: pointer;
   color: inherit;
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--mantine-radius-default);
   min-width: 7.5rem;
 }
 

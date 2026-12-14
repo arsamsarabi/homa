@@ -8,6 +8,8 @@
     "calendar": "Calendar",
     "signOut": "Sign out",
     "language": "Language",
+    "languageSearch": "Search languages",
+    "languageNone": "No languages match that name.",
     "signOutFailed": "Couldn't sign out: {{message}}",
     "admin": "Admin",
     "settings": "Settings",
@@ -22,6 +24,7 @@
     "polls": "Polls",
     "routines": "Routines",
     "booking": "Booking",
+    "reminders": "Reminders",
     "goTo": "Go to"
   },
   "auth": {

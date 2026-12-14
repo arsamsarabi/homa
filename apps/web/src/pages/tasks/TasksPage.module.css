@@ -34,7 +34,7 @@
   flex: 1;
   min-width: 0;
   text-align: start;
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--mantine-radius-default);
 }
 
 .open:focus-visible {

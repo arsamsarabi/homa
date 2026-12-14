@@ -48,7 +48,9 @@ Tick each line as you go. Note anything odd next to it, with a screenshot. If th
 
 ## 4. Color palettes
 
-- [ ] The account menu has **Language** (**English** and **فارسی**) and no light/dark switch.
+- [ ] The account menu has **Language** as a searchable list of **English** and **فارسی**, and no light/dark switch. Search that matches nothing shows **No languages match that name.**
+- [ ] On Tasks in Citron dark, the add-task placeholder, the hint under it, and **Nothing due today.** are readable against the page. The same holds on Homa light.
+- [ ] In Citron dark, open the account menu on **Reminders**. **Reminders** stays readable on the highlighted row. The same holds for the selected list on Tasks, such as **Today**.
 - [ ] **Settings → General** starts with **Appearance**. The hint is **A palette stays on every device you sign in on.** There is no **System** choice.
 - [ ] The Appearance control is one searchable list, grouped **Light** and **Dark**. Each group lists **Homa**, **Citron**, **Ember**, **Catppuccin**, **Frappé**, and **Gruvbox**. The pointer is a hand on the control and on each option.
 - [ ] Pick **Gruvbox** under **Dark**. The page goes dark at once. Reload. It stays Gruvbox dark, even if the device is light.
@@ -77,7 +79,8 @@ Tick each line as you go. Note anything odd next to it, with a screenshot. If th
 - [ ] On every Settings tab, each titled section sits in its own paper. **Save** stays outside the papers. On **Calendars**, the calendar cards stay inside the Calendars paper.
 - [ ] Click the date between the previous and next buttons. A calendar opens, with month, year, and decade views. Click a day. The calendar stays on the current view and moves to that day. Escape closes the popup.
 - [ ] With **Second calendar** set to Jalali, the popup shows the Jalali day under each Gregorian day.
-- [ ] **Search commands** has **Go to date**, **New event**, **Routines**, **Booking**, and each Settings tab. **Go to date** opens the same date popup. **New event** opens the new-event form.
+- [ ] **Search commands** has **Go to date**, **New event**, **Routines**, **Booking**, **Reminders**, and each Settings tab. **Go to date** opens the same date popup. **New event** opens the new-event form.
+- [ ] The account menu's first group lists **Tasks**, **Routines**, **Polls**, **Booking**, **Reminders**, and **Plan your tasks**. **Reminders** opens the reminders page. Each of those pages shows the same trail, title row, and main action.
 - [ ] **Settings → People → Follow someone** shows a **Name or email** box and no list of everyone. Type at least two characters of a name or email. A match shows the name and email, with **Follow**. A miss says **No one matches that name or email.**
 
 ## 7. Put things back

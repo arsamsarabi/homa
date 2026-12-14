@@ -8,8 +8,8 @@
 
 .sheet {
   height: auto;
-  border-start-start-radius: var(--mantine-radius-lg);
-  border-start-end-radius: var(--mantine-radius-lg);
+  border-start-start-radius: var(--mantine-radius-default);
+  border-start-end-radius: var(--mantine-radius-default);
   max-height: 90dvh;
 }
 

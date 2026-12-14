@@ -1,9 +1,9 @@
-import { Button, Container, Group, Loader, SegmentedControl, Stack, Text, Title } from '@mantine/core';
+import { Button, Loader, SegmentedControl, Stack, Text } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PageBreadcrumbs, QueryErrorAlert } from '@/components';
+import { PageShell, QueryErrorAlert } from '@/components';
 import { useRoutines } from '@/hooks/routines';
 import { ROUTINE_FILTERS, type RoutineFilter } from '@/schemas';
 import { routinesIn } from '@/services/routines';
@@ -30,44 +30,37 @@ export function RoutinesPage(): JSX.Element {
   );
 
   return (
-    <Container size="lg" py="xl">
-      <Stack>
-        <PageBreadcrumbs trail={[{ label: t('routines.title') }]} />
-        <Group justify="space-between">
-          <Title order={1}>{t('routines.title')}</Title>
-          {newButton}
-        </Group>
-        <SegmentedControl
-          aria-label={t('routines.show')}
-          value={filter}
-          onChange={pick}
-          data={ROUTINE_FILTERS.map((x: RoutineFilter) => ({ value: x, label: t(`routines.filters.${x}`) }))}
-          className={classes.filter}
+    <PageShell crumb={t('routines.title')} title={t('routines.title')} action={newButton}>
+      <SegmentedControl
+        aria-label={t('routines.show')}
+        value={filter}
+        onChange={pick}
+        data={ROUTINE_FILTERS.map((x: RoutineFilter) => ({ value: x, label: t(`routines.filters.${x}`) }))}
+        className={classes.filter}
+      />
+      {routines.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {routines.error && (
+        <QueryErrorAlert
+          title={t('routines.loadFailed')}
+          error={routines.error}
+          onRetry={(): void => void routines.refetch()}
         />
-        {routines.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
-        {routines.error && (
-          <QueryErrorAlert
-            title={t('routines.loadFailed')}
-            error={routines.error}
-            onRetry={(): void => void routines.refetch()}
-          />
-        )}
-        {routines.isSuccess && shown.length === 0 && (
-          <Stack align="flex-start" gap="xs">
-            <Text>{t(`routines.empty.${filter}`)}</Text>
-            {filter === 'active' && newButton}
-          </Stack>
-        )}
-        {shown.length > 0 && (
-          <Stack component="ul" gap="sm" className={classes.list} aria-label={t(`routines.filters.${filter}`)}>
-            {shown.map((r) => (
-              <li key={r.id}>
-                <RoutineRow routine={r} />
-              </li>
-            ))}
-          </Stack>
-        )}
-      </Stack>
+      )}
+      {routines.isSuccess && shown.length === 0 && (
+        <Stack align="flex-start" gap="xs">
+          <Text>{t(`routines.empty.${filter}`)}</Text>
+          {filter === 'active' && newButton}
+        </Stack>
+      )}
+      {shown.length > 0 && (
+        <Stack component="ul" gap="sm" className={classes.list} aria-label={t(`routines.filters.${filter}`)}>
+          {shown.map((r) => (
+            <li key={r.id}>
+              <RoutineRow routine={r} />
+            </li>
+          ))}
+        </Stack>
+      )}
       <RoutineDrawer
         opened={creating}
         onClose={(): void => setCreating(false)}
@@ -76,6 +69,6 @@ export function RoutinesPage(): JSX.Element {
           void navigate({ to: '/routines/$routineId', params: { routineId: id } });
         }}
       />
-    </Container>
+    </PageShell>
   );
 }

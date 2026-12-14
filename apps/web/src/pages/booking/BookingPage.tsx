@@ -1,9 +1,9 @@
-import { Alert, Anchor, Button, Container, Group, Stack, Title } from '@mantine/core';
+import { Alert, Anchor, Button, Stack } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PageBreadcrumbs } from '@/components';
+import { PageShell } from '@/components';
 import { useSettings } from '@/hooks/settings';
 import type { BookingType } from '@/schemas';
 import { BookingsSection } from './BookingsSection';
@@ -17,25 +17,24 @@ export function BookingPage(): JSX.Element {
   // `undefined`: the drawer is closed; null: a new type; a type: editing it.
   const [editing, setEditing] = useState<BookingType | null | undefined>(undefined);
   return (
-    <Container size="lg" py="xl">
+    <PageShell
+      crumb={t('booking.title')}
+      title={t('booking.title')}
+      action={
+        <Button leftSection={<IconPlus size={16} aria-hidden />} onClick={(): void => setEditing(null)}>
+          {t('booking.new')}
+        </Button>
+      }
+    >
       <Stack gap="xl">
-        <Stack>
-          <PageBreadcrumbs trail={[{ label: t('booking.title') }]} />
-          <Group justify="space-between">
-            <Title order={1}>{t('booking.title')}</Title>
-            <Button leftSection={<IconPlus size={16} aria-hidden />} onClick={(): void => setEditing(null)}>
-              {t('booking.new')}
-            </Button>
-          </Group>
-          {username === null && (
-            <Alert color="yellow">
-              {t('booking.noUsername')}{' '}
-              <Anchor component={Link} to="/settings">
-                {t('booking.openSettings')}
-              </Anchor>
-            </Alert>
-          )}
-        </Stack>
+        {username === null && (
+          <Alert color="yellow">
+            {t('booking.noUsername')}{' '}
+            <Anchor component={Link} to="/settings">
+              {t('booking.openSettings')}
+            </Anchor>
+          </Alert>
+        )}
         <BookingTypesSection username={username} onEdit={setEditing} />
         <BookingsSection />
       </Stack>
@@ -44,6 +43,6 @@ export function BookingPage(): JSX.Element {
         type={editing ?? null}
         onClose={(): void => setEditing(undefined)}
       />
-    </Container>
+    </PageShell>
   );
 }

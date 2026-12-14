@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-default);
   font-weight: 600;
   background: var(--mantine-color-primary-light);
   color: var(--mantine-color-primary-light-color);

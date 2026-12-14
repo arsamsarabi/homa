@@ -113,6 +113,7 @@ export function resolverFor(palette: Palette): CSSVariablesResolver {
       '--mantine-color-body': light.background,
       '--mantine-color-text': light.foreground,
       '--mantine-color-dimmed': light.mutedForeground,
+      '--mantine-color-placeholder': light.mutedForeground,
       '--mantine-color-primary-contrast': light.primaryForeground,
       '--mantine-primary-color-contrast': light.primaryForeground,
     },
@@ -120,8 +121,20 @@ export function resolverFor(palette: Palette): CSSVariablesResolver {
       '--mantine-color-body': dark.background,
       '--mantine-color-text': dark.foreground,
       '--mantine-color-dimmed': dark.mutedForeground,
+      '--mantine-color-placeholder': dark.mutedForeground,
       '--mantine-color-primary-contrast': dark.primaryForeground,
       '--mantine-primary-color-contrast': dark.primaryForeground,
+      // Mantine's dark light-variant darkens the lightest shade. Here that shade is the
+      // page text, so the wash lands mid-grey and the label stays dark.
+      '--mantine-color-almond-light': dark.muted,
+      '--mantine-color-almond-light-hover': mix(dark.muted, dark.foreground, 0.12),
+      '--mantine-color-almond-light-color': dark.foreground,
+      '--mantine-color-primary-light': dark.muted,
+      '--mantine-color-primary-light-hover': mix(dark.muted, dark.foreground, 0.12),
+      '--mantine-color-primary-light-color': dark.foreground,
+      '--mantine-primary-color-light': dark.muted,
+      '--mantine-primary-color-light-hover': mix(dark.muted, dark.foreground, 0.12),
+      '--mantine-primary-color-light-color': dark.foreground,
     },
   });
 }

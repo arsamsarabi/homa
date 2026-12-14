@@ -152,7 +152,7 @@ export function RepeatPicker({
               >
                 <Group gap={4} role="group" aria-labelledby={daysId}>
                   {weekOrder(weekStart).map((d) => (
-                    <Chip key={d} value={d} size="xs" radius="sm" aria-label={weekdayName(d, locale, 'long')}>
+                    <Chip key={d} value={d} size="xs" aria-label={weekdayName(d, locale, 'long')}>
                       {weekdayName(d, locale, 'narrow')}
                     </Chip>
                   ))}
@@ -172,7 +172,7 @@ export function RepeatPicker({
               >
                 <Group gap={4} role="group" aria-labelledby={calId}>
                   {YEARLY_CALENDARS.map((c) => (
-                    <Chip key={c} value={c} size="xs" radius="sm">
+                    <Chip key={c} value={c} size="xs">
                       {c === 'gregorian' ? t('repeat.calendar.gregorian') : t(`repeat.calendar.${c}`)}
                     </Chip>
                   ))}

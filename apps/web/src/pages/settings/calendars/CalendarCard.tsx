@@ -29,7 +29,7 @@ export function CalendarCard({
   listLabel,
 }: CalendarCardProps): JSX.Element {
   return (
-    <Paper withBorder p="md" radius="md" component="li" aria-label={title}>
+    <Paper withBorder p="md" component="li" aria-label={title}>
       <Stack gap="sm">
         <Group justify="space-between" wrap="nowrap" align="flex-start">
           <Stack gap={2} miw={0}>

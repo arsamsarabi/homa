@@ -36,11 +36,10 @@ export function ConfirmDialog(p: ConfirmDialogProps): JSX.Element {
       onClose={p.onClose}
       centered
       size="sm"
-      radius="lg"
       title={
         <Group gap="sm" wrap="nowrap">
           {p.danger && (
-            <ThemeIcon color="red" variant="light" radius="md" aria-hidden>
+            <ThemeIcon color="red" variant="light" aria-hidden>
               <IconAlertTriangle size={18} />
             </ThemeIcon>
           )}
