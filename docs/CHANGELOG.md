@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+Settings → General has **Appearance**: **System** follows this device with Homa light or dark, or you can lock Homa, Citron, Ember, Catppuccin, Frappé, or Gruvbox in light or dark on your account; the account menu no longer has a light/dark switch.
+
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.5.0 (Unraid already follows `latest`).
 
 ## [1.5.0] - 2026-12-06

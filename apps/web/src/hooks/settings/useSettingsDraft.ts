@@ -24,6 +24,7 @@ const DEFAULTS: Settings = {
   planSuggestUndated: true,
   username: null,
   davTasks: false,
+  palette: 'system',
 };
 
 export function useSettingsDraft(): SettingsDraft {

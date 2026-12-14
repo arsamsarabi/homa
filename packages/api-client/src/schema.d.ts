@@ -2145,6 +2145,12 @@ export interface components {
             username: string | null;
             /** @description CalDAV also serves your tasks, as a Tasks list (VTODO) */
             davTasks: boolean;
+            /**
+             * @description Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme
+             * @example system
+             * @enum {string}
+             */
+            palette: "system" | "homa-light" | "homa-dark" | "citron-light" | "citron-dark" | "ember-light" | "ember-dark" | "catppuccin-light" | "catppuccin-dark" | "frappe-light" | "frappe-dark" | "gruvbox-light" | "gruvbox-dark";
         };
         /**
          * @description The default hours when you have not set your own
@@ -2214,6 +2220,12 @@ export interface components {
             username?: string;
             /** @description CalDAV also serves your tasks, as a Tasks list (VTODO) */
             davTasks?: boolean;
+            /**
+             * @description Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme
+             * @example system
+             * @enum {string}
+             */
+            palette?: "system" | "homa-light" | "homa-dark" | "citron-light" | "citron-dark" | "ember-light" | "ember-dark" | "catppuccin-light" | "catppuccin-dark" | "frappe-light" | "frappe-dark" | "gruvbox-light" | "gruvbox-dark";
         };
         PublicInstance: {
             /**
@@ -2357,6 +2369,12 @@ export interface components {
                 defaultReminderMinutes: number | null;
                 /** @enum {string} */
                 sharingPreset: "private" | "freebusy" | "read";
+                /**
+                 * @description Appearance: system follows the device with Homa light or dark; a named palette locks that family and its light or dark scheme
+                 * @example system
+                 * @enum {string}
+                 */
+                palette: "system" | "homa-light" | "homa-dark" | "citron-light" | "citron-dark" | "ember-light" | "ember-dark" | "catppuccin-light" | "catppuccin-dark" | "frappe-light" | "frappe-dark" | "gruvbox-light" | "gruvbox-dark";
             };
             calendars: components["schemas"]["Calendar"][];
             events: (components["schemas"]["Event"] & {

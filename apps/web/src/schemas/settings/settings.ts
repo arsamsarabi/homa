@@ -26,6 +26,23 @@ export const DEFAULT_PLANNING_HOURS = { from: 540, to: 1080, days: 62 } as const
 export const SHARING_PRESETS = ['private', 'freebusy', 'read'] as const;
 export type SharingPreset = (typeof SHARING_PRESETS)[number];
 
+export const PALETTE_PREFERENCES = [
+  'system',
+  'homa-light',
+  'homa-dark',
+  'citron-light',
+  'citron-dark',
+  'ember-light',
+  'ember-dark',
+  'catppuccin-light',
+  'catppuccin-dark',
+  'frappe-light',
+  'frappe-dark',
+  'gruvbox-light',
+  'gruvbox-dark',
+] as const;
+export type PalettePreference = (typeof PALETTE_PREFERENCES)[number];
+
 export const SettingsSchema = z.object({
   /** null: use the browser's zone. */
   homeTz: z.string().nullable(),
@@ -59,5 +76,7 @@ export const SettingsSchema = z.object({
   username: z.string().nullable().default(null),
   /** CalDAV also serves a Tasks list (9d); absent is off. */
   davTasks: z.boolean().default(false),
+  /** Appearance; absent follows the device with Homa. */
+  palette: z.enum(PALETTE_PREFERENCES).default('system'),
 });
 export type Settings = z.infer<typeof SettingsSchema>;

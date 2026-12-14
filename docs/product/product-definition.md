@@ -151,7 +151,7 @@ Draft → open → deadline reached or closed early → finalized. Finalizing cr
 
 - Responsive web app, installable as a PWA. A native mobile app is not planned for now; phones use the PWA and CalDAV.
 - Internationalization and right-to-left layout from day one; English and Farsi first.
-- Light and dark themes. No telemetry.
+- Light and dark themes, plus named colour palettes (Homa, Citron, Ember, Catppuccin, Frappé, Gruvbox). No telemetry.
 - Accounts: email and password, OIDC single sign-on, passkeys. First user becomes admin.
 
 ## Later (post-v1)

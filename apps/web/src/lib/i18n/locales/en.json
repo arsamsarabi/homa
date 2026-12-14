@@ -223,6 +223,24 @@
     },
     "shortcutHints": "Show keyboard shortcut hints",
     "shortcutHintsHint": "Key caps beside buttons, like C for New event. Press ? for every shortcut.",
+    "appearance": {
+      "title": "Appearance",
+      "hint": "System follows this device with Homa light or dark. A named palette stays on every device you sign in on.",
+      "search": "Search palettes",
+      "system": "System",
+      "systemHint": "Homa light when this device is light, Homa dark when it is dark.",
+      "light": "Light",
+      "dark": "Dark",
+      "none": "No palettes match that name.",
+      "families": {
+        "homa": "Homa",
+        "citron": "Citron",
+        "ember": "Ember",
+        "catppuccin": "Catppuccin",
+        "frappe": "Frappé",
+        "gruvbox": "Gruvbox"
+      }
+    },
     "save": "Save",
     "saved": "Settings saved",
     "saveFailed": "Couldn't save your settings: {{message}}",
@@ -298,7 +316,9 @@
     "calendar": "Calendar",
     "app": "App",
     "showView": "Show {{view}}",
-    "tasks": "Tasks"
+    "tasks": "Tasks",
+    "appearance": "Appearance",
+    "paletteChoice": "Color palette: {{name}}"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",

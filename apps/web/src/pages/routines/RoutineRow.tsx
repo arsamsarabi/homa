@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHomeZone } from '@/hooks/settings';
 import type { Routine } from '@/schemas';
+import { displayDataColor } from '@/services/palettes';
 import { formatWhen } from '@/services/reminders';
 import classes from './Routines.module.css';
 
@@ -18,7 +19,7 @@ export function RoutineRow({ routine: r }: { routine: Routine }): JSX.Element {
         <Group justify="space-between" wrap="nowrap" align="flex-start">
           <Stack gap={4} miw={0}>
             <Group gap="xs" wrap="nowrap">
-              <ColorSwatch color={r.color} size={14} aria-hidden />
+              <ColorSwatch color={displayDataColor(r.color)} size={14} aria-hidden />
               <Text fw={600} truncate>
                 <bdi>{r.title}</bdi>
               </Text>

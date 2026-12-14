@@ -7,6 +7,7 @@ import { useConfirmClose } from '@/hooks/confirm-close';
 import { useCircleMutations } from '@/hooks/people';
 import { SWATCHES } from '@/pages/settings/calendars';
 import type { Circle, Person } from '@/schemas';
+import { displayDataColor } from '@/services/palettes';
 import { circleAvatarSrc, randomAvatarSeed, randomCircleColor, readImageAsDataUrl } from '@/services/people';
 import { useAnnouncer } from '@/stores';
 
@@ -123,7 +124,7 @@ export function CircleDrawer({ target, people, onClose }: CircleDrawerProps): JS
                   alt=""
                   size={56}
                   radius="md"
-                  style={{ border: `3px solid ${appearance.color}` }}
+                  style={{ border: `3px solid ${displayDataColor(appearance.color)}` }}
                 />
                 <Group gap="xs">
                   <Button

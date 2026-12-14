@@ -1,15 +1,5 @@
-import {
-  ActionIcon,
-  Container,
-  Group,
-  Image,
-  Menu,
-  Stack,
-  Title,
-  useComputedColorScheme,
-  useMantineColorScheme,
-} from '@mantine/core';
-import { IconLanguage, IconMoon, IconSun } from '@tabler/icons-react';
+import { ActionIcon, Container, Group, Image, Menu, Stack, Title } from '@mantine/core';
+import { IconLanguage } from '@tabler/icons-react';
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LiveRegion } from '@/components';
@@ -18,11 +8,9 @@ import { useAnnouncer } from '@/stores';
 
 const LANGUAGES = Object.keys(languages) as Language[];
 
-/** A guest's pages, outside the app: the Homa mark, the language and theme, and the live region. */
+/** A guest's pages, outside the app: the Homa mark, the language, and the live region. */
 export function GuestLayout({ children }: { children: ReactNode }): JSX.Element {
   const { t, i18n } = useTranslation();
-  const { toggleColorScheme } = useMantineColorScheme();
-  const dark = useComputedColorScheme('light') === 'dark';
   const message = useAnnouncer((s) => s.message);
   const id = useAnnouncer((s) => s.id);
   const toast = useAnnouncer((s) => s.toast);
@@ -57,14 +45,6 @@ export function GuestLayout({ children }: { children: ReactNode }): JSX.Element 
               ))}
             </Menu.Dropdown>
           </Menu>
-          <ActionIcon
-            variant="subtle"
-            size={44}
-            aria-label={t(dark ? 'nav.lightTheme' : 'nav.darkTheme')}
-            onClick={toggleColorScheme}
-          >
-            {dark ? <IconSun size={20} aria-hidden /> : <IconMoon size={20} aria-hidden />}
-          </ActionIcon>
         </Group>
       </Group>
       <Container component="main" size="sm" py="xl">

@@ -22,6 +22,8 @@ export type SettingsRow = {
   username: string | null;
   /** CalDAV also serves the Tasks collection (9d). */
   davTasks: boolean;
+  /** system, or a named palette such as gruvbox-dark. */
+  palette: string;
 };
 
 // biome-ignore lint/nursery/useExplicitType: Drizzle infers the selected row type from these columns.
@@ -38,6 +40,7 @@ const columns = {
   planSuggestUndated: users.planSuggestUndated,
   username: users.username,
   davTasks: users.davTasks,
+  palette: users.palette,
 };
 
 /** The user's settings, or undefined if there is no such user. */

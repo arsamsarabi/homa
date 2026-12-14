@@ -72,6 +72,12 @@
   --person: light-dark(var(--mantine-color-orange-8), var(--mantine-color-orange-4));
 }
 
+/* Catppuccin and Frappé light pages sit a little darker; orange-8 measured 2.94:1 there. */
+:global([data-palette="catppuccin-light"]) .swatch-orange,
+:global([data-palette="frappe-light"]) .swatch-orange {
+  --person: var(--mantine-color-orange-9);
+}
+
 .swatch-teal {
   --person: light-dark(var(--mantine-color-teal-8), var(--mantine-color-teal-4));
 }

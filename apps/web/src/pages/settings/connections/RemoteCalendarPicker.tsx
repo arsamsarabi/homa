@@ -4,6 +4,7 @@ import { type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryErrorAlert } from '@/components';
 import { useConnectionMutations, useConnections, useRemoteCalendars } from '@/hooks/connections';
+import { displayDataColor } from '@/services/palettes';
 import { useAnnouncer } from '@/stores';
 import { providerName } from './providerName';
 
@@ -61,7 +62,7 @@ export function RemoteCalendarPicker({ connectionId, onDone }: RemoteCalendarPic
                 value={c.remoteId}
                 label={
                   <Group gap="xs" wrap="nowrap">
-                    <ColorSwatch color={c.color ?? 'gray'} size={12} aria-hidden />
+                    <ColorSwatch color={c.color ? displayDataColor(c.color) : 'gray'} size={12} aria-hidden />
                     <span>{c.name ?? t('connections.untitled')}</span>
                     {c.readOnly && !c.missing && (
                       <Text span size="xs" c="dimmed">

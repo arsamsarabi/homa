@@ -237,6 +237,7 @@ describe.skipIf(!testDatabaseUrl)('ICS import and JSON export', () => {
       workWeekDays: null,
       defaultReminderMinutes: 10,
       sharingPreset: 'private',
+      palette: 'system',
     });
     expect(doc.calendars.map((c) => c.id)).toEqual([adaCalendar]);
     expect(doc.events.map((e) => e.summary).sort()).toEqual(['Daily', 'Dentist']);
