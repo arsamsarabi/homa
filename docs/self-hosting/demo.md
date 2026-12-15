@@ -1,6 +1,6 @@
 # Demo mode
 
-`HOMA_DEMO=true` turns an instance into a public demo: made-up data, one shared account, and nothing that leaves the server. The public demo at `demo.homa.day` runs this way. You don't need it to run Homa for yourself.
+`HOMA_DEMO=true` turns an instance into a public demo: made-up data, one shared account, and nothing that leaves the server. The hosted public demo at `demo.homa.day` is off; you can still run demo mode yourself. You don't need it to run Homa for yourself.
 
 ## What it does
 
