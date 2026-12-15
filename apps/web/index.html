@@ -7,10 +7,59 @@
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#22223b" />
+    <meta name="theme-color" content="#f9f5f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#16162a" media="(prefers-color-scheme: dark)" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #f9f5f2;
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background: #16162a;
+        }
+      }
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: grid;
+        place-items: center;
+        background: #f9f5f2 url(/splash/light.jpg) center / contain no-repeat;
+      }
+      @media (prefers-color-scheme: dark) {
+        #boot-splash {
+          background: #16162a url(/splash/dark.jpg) center / contain no-repeat;
+        }
+      }
+      #boot-splash video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+    </style>
   </head>
   <body>
+    <div id="boot-splash" aria-hidden="true">
+      <video muted loop playsinline width="1080" height="1920"></video>
+    </div>
     <div id="root"></div>
+    <script>
+      (() => {
+        const scheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        const video = document.querySelector('#boot-splash video');
+        if (!video) return;
+        video.poster = `/splash/${scheme}.jpg`;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        video.autoplay = true;
+        video.src = `/splash/${scheme}.mp4`;
+        video.play()?.catch(() => {});
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
