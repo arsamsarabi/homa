@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.6.2 (Unraid already follows `latest`).
+
 ## [1.6.2] - 2026-12-15
 
 While the app loads, a Homa light or dark splash plays instead of a blank screen.
