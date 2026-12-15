@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-15
+
 While the app loads, a Homa light or dark splash plays instead of a blank screen.
 
 ## [1.6.1] - 2026-12-14
