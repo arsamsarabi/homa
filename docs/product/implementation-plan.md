@@ -164,7 +164,7 @@ Task sync (VTODO, Google Tasks, Microsoft To Do, Todoist), hosted instance with 
 
 - **More calendars beside Gregorian.** Done: Hebrew, Korean (Dangi), Indian national, Japanese era, Minguo and Thai Buddhist, with a choice of script and quick add reading their dates ([second-calendars.md](../design/second-calendars.md)).
 
-Dropped: the Expo mobile app, the Chinese and Islamic calendars, and public-holiday feeds for more countries (#32).
+Native mobile resumed in private `homa-mobile`. Previously dropped from the open monorepo: the Expo mobile app, the Chinese and Islamic calendars, and public-holiday feeds for more countries (#32).
 
 ## Ordering notes
 

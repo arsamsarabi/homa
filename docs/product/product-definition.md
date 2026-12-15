@@ -156,7 +156,7 @@ Draft → open → deadline reached or closed early → finalized. Finalizing cr
 
 ## Later (post-v1)
 
-- Native mobile app (Expo).
+- Native mobile app (Expo) — resumed in private repo `homa-mobile` (not open-sourced); PWA and CalDAV remain supported.
 - Task sync with CalDAV VTODO, Google Tasks, Microsoft To Do and Todoist.
 - Hosted instance with paid plans.
 - Further languages and holiday catalogs.
