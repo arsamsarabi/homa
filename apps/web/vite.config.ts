@@ -12,7 +12,15 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'favicon-32.png', 'apple-touch-icon.png'],
+      includeAssets: [
+        'favicon.ico',
+        'favicon-32.png',
+        'apple-touch-icon.png',
+        'splash/light.mp4',
+        'splash/dark.mp4',
+        'splash/light.jpg',
+        'splash/dark.jpg',
+      ],
       manifest: {
         name: 'Homa',
         short_name: 'Homa',

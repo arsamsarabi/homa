@@ -61,6 +61,13 @@ export function ThemedApp({ router, env }: ThemedAppProps): JSX.Element {
     document.documentElement.style.colorScheme = palette.scheme;
   }, [palette]);
 
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('boot-splash')?.remove();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   return (
     <MantineProvider
       theme={themeFor(palette)}
