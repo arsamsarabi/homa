@@ -14,12 +14,13 @@
 // Its own HTTP endpoints are switched off: keys are made, listed and revoked only through
 // /api/api-keys (session only), and checked by the Bearer middleware in src/api-keys/.
 import { apiKey } from '@better-auth/api-key';
+import { expo } from '@better-auth/expo';
 import { passkey } from '@better-auth/passkey';
 import { type Db, repo, schema } from '@homa/db';
 import { type BetterAuthOptions, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
-import { admin, genericOAuth } from 'better-auth/plugins';
+import { admin, bearer, genericOAuth } from 'better-auth/plugins';
 import type { BookingMail } from '@/booking/bookings-service';
 import { assignUsername } from '@/booking/usernames';
 import { createCalendar } from '@/calendar/calendars-service';
@@ -110,6 +111,9 @@ function authConfig(db: Db, opts: AuthOptions) {
   // admin()'s session fields (role) under TypeScript.
   const plugins = [
     admin(),
+    // Native clients (homa-mobile): cookie jar + Origin via expo-origin, and Bearer for RN fetch.
+    expo(),
+    bearer(),
     passkey({
       rpID: opts.passkey.rpID,
       rpName: opts.passkey.rpName,
@@ -146,6 +150,8 @@ function authConfig(db: Db, opts: AuthOptions) {
     secret: opts.secret,
     baseURL: opts.baseURL,
     basePath: '/api/auth',
+    // Deep-link schemes for the Expo client (see @better-auth/expo). Web stays on HOMA_URL.
+    trustedOrigins: ['homa://', 'homa://*', 'exp+homa-mobile://', 'exp+homa-mobile://*'],
     // The api-key plugin's client endpoints would let a session skip Homa's scopes and limits.
     disabledPaths: ['/api-key/create', '/api-key/get', '/api-key/list', '/api-key/update', '/api-key/delete'],
     ...(opts.rateLimit === false && { rateLimit: { enabled: false } }),
