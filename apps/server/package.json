@@ -23,7 +23,7 @@
     "@scalar/hono-api-reference": "0.12.22",
     "better-auth": "1.7.30",
     "drizzle-orm": "0.45.4",
-    "hono": "4.13.23",
+    "hono": "4.13.26",
     "nodemailer": "10.5.0",
     "pg-boss": "12.41.0",
     "web-push": "4.0.0",
