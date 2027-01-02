@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+## [1.7.0] - 2027-01-02
+
 Homa can now run paid plans for a shared, hosted instance: set `HOMA_BILLING=true` with a way to pay (Stripe Managed Payments or RevenueCat) and free accounts get limits, with Pro and Family above them. `HOMA_PRIVATE_DIRECTORY=true` stops people who aren’t linked to each other from seeing one another. Both are off by default, so a self-hosted Homa is unchanged.
 
 ## [1.6.3] - 2027-01-02
