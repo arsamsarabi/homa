@@ -4,6 +4,10 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+## [1.6.3] - 2027-01-02
+
+The native mobile app can sign in to Homa again: the server accepts the app's `homa://` origin and sends the bearer token it needs for API requests.
+
 The one-click templates for TrueNAS, CasaOS, Umbrel and YunoHost install 1.6.2 (Unraid already follows `latest`).
 
 ## [1.6.2] - 2026-12-15
