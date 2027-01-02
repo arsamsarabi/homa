@@ -5,6 +5,7 @@
 #      provenance attestation, and pushes each platform by digest,
 #   4. joins the digests under X.Y.Z, X.Y and latest on GHCR and signs it with keyless cosign,
 #   5. creates the GitHub Release with that changelog section as its notes.
+#   6. for a plain release, starts the deploy of app.homa.day (deploy.yml in homa-infra).
 # A tag with a pre-release suffix (v1.0.0-rc.1) is published as a pre-release, without X.Y or latest.
 
 on:
@@ -219,3 +220,19 @@ jobs:
           [ "$PRERELEASE" = true ] && flags+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
             --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+
+  # app.homa.day takes every plain release. A failure here leaves the release published: rerun this
+  # job, or run homa-infra's deploy.yml by hand. The token is in the `deploy` environment, which
+  # only v* tags can use.
+  deploy:
+    name: Deploy app.homa.day
+    needs: [check, release]
+    if: needs.check.outputs.prerelease == 'false' && github.repository == 'arsamsarabi/homa'
+    runs-on: ubuntu-24.04
+    environment: deploy
+    permissions: {}
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.HOMA_INFRA_DEPLOY_TOKEN }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: gh workflow run deploy.yml -R arsamsarabi/homa-infra -f version="$VERSION"
