@@ -16,6 +16,7 @@ const r = {
     summary: 'Propose blocks for your tasks in your free time; nothing is written',
     request: jsonBody(PlanPreviewInput),
     responses: {
+      402: errors[402],
       200: jsonContent(PlanPreview, 'The candidates, busy time and the proposal'),
       400: errors[400],
       401: errors[401],
@@ -30,6 +31,7 @@ const r = {
     summary: 'Add the planned blocks to the calendar, all or nothing; a retry with the same key replays',
     request: jsonBody(PlanConfirmInput),
     responses: {
+      402: errors[402],
       200: jsonContent(PlanConfirmed, 'The blocks made or moved'),
       400: errors[400],
       401: errors[401],

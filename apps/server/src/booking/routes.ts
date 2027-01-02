@@ -35,6 +35,7 @@ const r = {
     summary: 'Make a booking type, bookable at /b/{username}/{slug}',
     request: jsonBody(BookingTypeInput),
     responses: {
+      402: errors[402],
       201: jsonContent(BookingType, 'Made'),
       400: errors[400],
       401: errors[401],
@@ -49,6 +50,7 @@ const r = {
     summary: 'Change a booking type',
     request: { params: Id, ...jsonBody(BookingTypePatch) },
     responses: {
+      402: errors[402],
       200: jsonContent(BookingType, 'Changed'),
       400: errors[400],
       401: errors[401],

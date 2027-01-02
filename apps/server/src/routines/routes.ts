@@ -40,7 +40,7 @@ const r = {
     tags,
     summary: 'Create a routine; its sessions for this week and next are placed in free time',
     request: jsonBody(RoutineInput),
-    responses: { 201: jsonContent(Routine, 'Created'), 400: errors[400], 401: errors[401] },
+    responses: { 402: errors[402], 201: jsonContent(Routine, 'Created'), 400: errors[400], 401: errors[401] },
   }),
   getRoutine: createRoute({
     method: 'get',
@@ -60,7 +60,7 @@ const r = {
     description:
       'Placed sessions keep their times; a higher target adds sessions; a new calendar takes upcoming open sessions with it.',
     request: { params: Id, ...jsonBody(RoutinePatch) },
-    responses: { ...one, 400: errors[400] },
+    responses: { 402: errors[402], ...one, 400: errors[400] },
   }),
   deleteRoutine: createRoute({
     method: 'delete',

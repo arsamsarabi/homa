@@ -68,7 +68,13 @@ const r = {
     description:
       'Checks the account with an app password (iCloud, Fastmail, Nextcloud and other CalDAV servers) and saves it without calendars; choose them next with PUT /connections/{id}/calendars. The password is stored encrypted and never returned.',
     request: jsonBody(CaldavInput),
-    responses: { 201: jsonContent(Connection, 'Connected'), 400: errors[400], 401: errors[401], 503: unavailable },
+    responses: {
+      402: errors[402],
+      201: jsonContent(Connection, 'Connected'),
+      400: errors[400],
+      401: errors[401],
+      503: unavailable,
+    },
   }),
   startGoogle: createRoute({
     method: 'get',
@@ -161,7 +167,13 @@ const r = {
     summary: 'Sync a connection now',
     description: 'Answers with the connection after the sync; a failure shows in its status and lastError.',
     request: { params: Id },
-    responses: { 200: jsonContent(Connection, 'After the sync'), 401: errors[401], 404: errors[404], 503: unavailable },
+    responses: {
+      402: errors[402],
+      200: jsonContent(Connection, 'After the sync'),
+      401: errors[401],
+      404: errors[404],
+      503: unavailable,
+    },
   }),
   deleteConnection: createRoute({
     method: 'delete',
