@@ -43,6 +43,11 @@ export const jsonContent = <T extends z.ZodType>(
   content: { 'application/json': { schema } },
 });
 
+/** What a request refused for the caller's plan gets. */
+export const PlanError = ApiError.extend({ code: z.literal('plan_required'), feature: z.string() }).openapi(
+  'PlanError',
+);
+
 export const jsonBody = <T extends z.ZodType>(
   schema: T,
 ): { body: { required: true; content: { 'application/json': { schema: T } } } } => ({
@@ -52,6 +57,7 @@ export const jsonBody = <T extends z.ZodType>(
 export const errorResponses = {
   400: jsonContent(ApiError, 'Invalid request'),
   401: jsonContent(ApiError, 'Not signed in'),
+  402: jsonContent(PlanError, 'Needs a paid plan'),
   403: jsonContent(ApiError, 'Not allowed (or a read-only calendar)'),
   404: jsonContent(ApiError, 'Not found'),
   409: jsonContent(ApiError, 'Clashes with the current state (taken)'),

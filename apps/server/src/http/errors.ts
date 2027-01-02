@@ -4,6 +4,7 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  PlanLimitError,
   ReadOnlyError,
   TooManyRequestsError,
   UnavailableError,
@@ -21,6 +22,8 @@ export function handleError(err: Error, c: Context): Response {
   if (err instanceof ReadOnlyError) return c.json({ error: err.message }, 403);
   if (err instanceof TooManyRequestsError) return c.json({ error: err.message }, 429);
   if (err instanceof UnavailableError) return c.json({ error: err.message }, 503);
+  if (err instanceof PlanLimitError)
+    return c.json({ error: err.message, code: 'plan_required', feature: err.feature }, 402);
   if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
   log.error('unhandled error', { method: c.req.method, path: c.req.path, ...errorFields(err) });
   return c.json({ error: 'Internal server error' }, 500);
