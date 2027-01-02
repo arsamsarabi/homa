@@ -12,6 +12,9 @@ const webOf = (s: BillingSettings | undefined): stripe.StripeSettings => {
   return s.stripe;
 };
 
+/** A web subscription that can still charge. */
+const retrying = (r: repo.SubscriptionRow): boolean => r.source === 'stripe' && r.status !== 'ended';
+
 export type Overview = {
   enabled: boolean;
   tier: Tier;
@@ -32,7 +35,10 @@ export type Overview = {
 export async function overview(db: Db, s: BillingSettings | undefined, userId: string): Promise<Overview> {
   const { tier } = await tierOf(db, userId);
   const live = await repo.listLive(db, [userId]);
-  const row = live.find((r) => r.tier === 'family') ?? live[0];
+  const rows = await repo.listSubscriptions(db, userId);
+  const current = live.find((r) => r.tier === 'family') ?? live[0];
+  // One past its grace no longer gives the plan, but is shown so its card can be fixed.
+  const row = current ?? rows.find(retrying);
   const owner = await repo.familyOwnerOf(db, userId);
   return {
     enabled: billingOn(),
@@ -44,12 +50,12 @@ export async function overview(db: Db, s: BillingSettings | undefined, userId: s
           tier: row.tier,
           periodEnd: row.currentPeriodEnd?.toISOString() ?? null,
           cancelAtPeriodEnd: row.cancelAtPeriodEnd,
-          pastDue: row.status === 'past_due',
+          pastDue: row.status === 'past_due' || !current,
           trial: row.trial,
         }
       : null,
-    family: owner ? ('member' as const) : row?.tier === 'family' ? ('owner' as const) : null,
-    trialEligible: (await repo.listSubscriptions(db, userId)).length === 0,
+    family: owner ? ('member' as const) : current?.tier === 'family' ? ('owner' as const) : null,
+    trialEligible: rows.length === 0,
     web: Boolean(s?.stripe),
   };
 }
@@ -62,9 +68,10 @@ export async function startCheckout(
   interval: stripe.Interval,
 ): Promise<{ url: string }> {
   const web = webOf(s);
-  if ((await repo.listLive(db, [userId])).length || (await repo.familyOwnerOf(db, userId)))
-    throw new ConflictError('You already have a plan');
   const rows = await repo.listSubscriptions(db, userId);
+  // A lapsed web subscription Stripe is still retrying counts: a second one would charge twice.
+  if (rows.some(retrying) || (await repo.listLive(db, [userId])).length || (await repo.familyOwnerOf(db, userId)))
+    throw new ConflictError('You already have a subscription. Change or fix it from your billing page.');
   const user = await repo.findBillingUser(db, userId);
   if (!user) throw new NotFoundError();
   const url = await stripe.checkout(web, {

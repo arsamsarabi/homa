@@ -199,6 +199,15 @@ describe.skipIf(!testDatabaseUrl)('payments', () => {
     expect((await post('/api/billing/portal', me.cookie)).body.url).toBe('https://pay/portal');
   });
 
+  test('a lapsed card still being retried blocks a second subscription', async () => {
+    const me = await account();
+    const lapsed = { id: 'si', price: { id: 'pm' }, current_period_start: 1_700_000_000, current_period_end: end };
+    await webhook({ id: subscription('sub_h', me.id, { status: 'past_due', items: { data: [lapsed] } }) });
+    expect((await post('/api/billing/checkout', me.cookie, { tier: 'pro', interval: 'month' })).status).toBe(409);
+    const seen = await send('/api/billing', { cookie: me.cookie }, undefined, 'GET');
+    expect(seen.body).toMatchObject({ tier: 'free', subscription: { pastDue: true }, trialEligible: false });
+  });
+
   test('deleting an account cancels its subscription first, and stops if that fails', async () => {
     const me = await account();
     const id = subscription('sub_f', me.id);

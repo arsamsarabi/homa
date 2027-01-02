@@ -164,6 +164,20 @@ describe.skipIf(!testDatabaseUrl)('plan gates', () => {
     );
     expect(moved.status).toBe(403);
     expect(await refused(() => routine(me.id, calendar.id)).catch((e) => e.name)).toBe('ReadOnlyError');
+    const chore = await req(
+      'POST',
+      '/api/tasks',
+      { cookie: me.cookie },
+      { title: 'Chore', estimateMinutes: 30, tz: 'Europe/London' },
+    );
+    const slot = new Date(Date.now() + 2 * 86_400_000);
+    const plan = () =>
+      confirmPlan(t.db, me.id, {
+        calendarId: calendar.id,
+        blocks: [{ taskId: String(chore.body.id), start: slot, end: new Date(slot.getTime() + 1_800_000) }],
+        idempotencyKey: crypto.randomUUID(),
+      });
+    expect(await refused(plan).catch((e) => e.name)).toBe('ReadOnlyError');
 
     await pay(me.id);
     await repo.upsertSubscription(t.db, {
