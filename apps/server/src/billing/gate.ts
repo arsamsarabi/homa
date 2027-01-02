@@ -43,6 +43,16 @@ export async function requireRoom(db: Executor, userId: string, feature: CountFe
   if (max !== null && current >= max) throw new PlanLimitError(feature);
 }
 
+/** Connected accounts that count against the plan: calendar subscriptions (ICS) don't. */
+export const accountCount = async (db: Executor, userId: string): Promise<number> =>
+  (await repo.listConnections(db, userId)).filter((c) => c.provider !== 'ics').length;
+
+/** For flows that answer with a redirect, not an error. */
+export async function hasAccountRoom(db: Executor, userId: string): Promise<boolean> {
+  const max = (await limitsFor(db, userId)).connections;
+  return max === null || (await accountCount(db, userId)) < max;
+}
+
 /** Of `rows` (oldest first), the ids that still work under the plan. */
 export async function activeIds(
   db: Executor,

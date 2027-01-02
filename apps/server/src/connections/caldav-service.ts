@@ -2,6 +2,7 @@
 // accounts alike: list the calendars on it, and choose which of them sync. Each chosen calendar
 // becomes a local calendar tied to its remote id; one the user can't write to on the server stays
 // read-only here. Unchoosing a calendar removes the local copy only, never anything on the server.
+
 import { NotFoundError, ValidationError } from '@homa/core';
 import { type Db, repo } from '@homa/db';
 import {
@@ -12,6 +13,7 @@ import {
   type RemoteCalendar,
   SyncError,
 } from '@homa/sync';
+import { accountCount, requireRoom } from '@/billing';
 import { type ConnectionView, view } from './connections-service';
 import { adapterFor, credentialsOf, failureMessage, floatingTzOf, requireKey, syncConnection } from './sync-service';
 import type { SyncSettings } from './sync-settings';
@@ -36,6 +38,7 @@ export async function addCaldav(
   input: CaldavInput,
 ): Promise<ConnectionView> {
   const key = requireKey(settings);
+  await requireRoom(db, userId, 'connections', await accountCount(db, userId));
   let server: URL;
   try {
     server = parseFeedUrl(input.serverUrl);

@@ -1,9 +1,11 @@
 // A user's notification channels: add, change, remove and test them. Configs are encrypted; the
 // answer never includes tokens or a webhook's full address. See docs/design/phase-4b-channels.md.
+
 import { randomBytes } from 'node:crypto';
 import { NotFoundError, UnavailableError, ValidationError } from '@homa/core';
 import { type Db, repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
+import { requireFeature } from '@/billing';
 import { DeliveryError } from '@/reminders/channels';
 import {
   type ChannelConfig,
@@ -101,6 +103,7 @@ export async function createChannel(
   input: z.infer<typeof ChannelInput>,
 ): Promise<Out> {
   const s = need(settings);
+  if (input.kind !== 'email') await requireFeature(db, userId, 'channels');
   const config = await configOf(s, input);
   const key = config ? needKey(s) : undefined;
   return db.transaction(async (tx) => {
@@ -130,6 +133,7 @@ export async function updateChannel(
   const ch = await repo.findOwnedChannel(db, userId, id);
   if (!ch) throw new NotFoundError();
   const { name, enabled, reminderKinds, server, topic, token, url, rotateSecret } = patch;
+  if (enabled === true && ch.kind !== 'email') await requireFeature(db, userId, 'channels');
   const values: repo.ChannelValues = { name, enabled, reminderKinds };
   let secret: string | undefined;
   const touchesConfig = [server, topic, token, url, rotateSecret].some((v) => v !== undefined);

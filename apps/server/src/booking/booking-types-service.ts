@@ -1,5 +1,6 @@
 // The owner's booking types (9c). Bookings go to one of the owner's own writable calendars; a slug is
 // unique among the owner's types.
+
 import {
   applyPlacePatch,
   ConflictError,
@@ -10,6 +11,7 @@ import {
 } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
+import { requireFeature, requireRoom } from '@/billing';
 import type { BookingTypeInput, BookingTypePatch } from './schemas';
 
 export const listBookingTypes = (db: Db, userId: string): Promise<repo.BookingTypeRow[]> =>
@@ -33,6 +35,8 @@ export async function createBookingType(
   return db.transaction(async (tx) => {
     await checkCalendar(tx, userId, input.calendarId);
     await checkSlug(tx, userId, input.slug);
+    await requireRoom(tx, userId, 'bookingTypes', (await repo.listOwnedBookingTypes(tx, userId)).length);
+    if (input.requiresApproval) await requireFeature(tx, userId, 'bookingApproval');
     const hours = input.hours ?? (await repo.findSettings(tx, userId))?.planningHours ?? DEFAULT_PLANNING_HOURS;
     return repo.insertBookingType(tx, {
       ...input,
@@ -54,6 +58,7 @@ export async function updateBookingType(
     if (patch.slug) await checkSlug(tx, userId, patch.slug, id);
     const current = await repo.findOwnedBookingType(tx, userId, id);
     if (!current) throw new NotFoundError();
+    if (patch.requiresApproval && !current.requiresApproval) await requireFeature(tx, userId, 'bookingApproval');
     const placed =
       patch.location !== undefined || patch.locationLat !== undefined || patch.locationLng !== undefined
         ? applyPlacePatch(

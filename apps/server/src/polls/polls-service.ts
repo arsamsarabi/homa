@@ -1,6 +1,7 @@
 // Polls: drafts, opening, ranked answers, closing at the deadline, finalizing into events, and
 // tentative holds. A poll is visible only to its organizer and participants (others get a 404),
 // and only the organizer changes it. See docs/design/phase-7-polls.md.
+
 import {
   applyPlacePatch,
   type Ballot,
@@ -18,6 +19,7 @@ import {
 } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
+import { requireFeature, requireRoom } from '@/billing';
 import { getAvailability } from '@/calendar/availability-service';
 import { requireEditCalendar } from '@/calendar/calendars-service';
 import { createEvent } from '@/calendar/events-service';
@@ -220,6 +222,9 @@ export async function createPoll(db: Db, userId: string, f: Fields, now = new Da
   const id = await db.transaction(async (tx) => {
     if ((await repo.countOpenPolls(tx, userId)) >= POLL_LIMITS.openPerOrganizer)
       throw new ValidationError(`You can have at most ${POLL_LIMITS.openPerOrganizer} polls going`);
+    await requireRoom(tx, userId, 'openPolls', await repo.countOpenPolls(tx, userId));
+    if (f.mode !== 'slots') await requireFeature(tx, userId, 'pollModes');
+    if (f.holds) await requireFeature(tx, userId, 'pollAssist');
     if (f.calendarId) await requireEditCalendar(tx, userId, f.calendarId);
     checkDeadline(f.deadline, now);
     const people = await checkPeople(tx, userId, null, f.people);
@@ -289,6 +294,8 @@ export async function updatePoll(
   const invite = await db.transaction(async (tx) => {
     const p = await organizedPoll(tx, userId, id);
     if (!editable(p)) throw new ValidationError('A finished poll can’t change');
+    if (f.mode && f.mode !== p.mode && f.mode !== 'slots') await requireFeature(tx, userId, 'pollModes');
+    if (f.holds && !p.holds) await requireFeature(tx, userId, 'pollAssist');
     if (
       p.mode !== 'trip' &&
       f.durationMinutes !== undefined &&
@@ -643,6 +650,7 @@ export async function suggest(
   userId: string,
   q: z.output<typeof SuggestInput>,
 ): Promise<{ start: Date; end: Date; busy: string[] }[]> {
+  await requireFeature(db, userId, 'pollAssist');
   const people = [{ userId, required: true }, ...q.people.filter((p) => p.userId !== userId)];
   const a = await getAvailability(db, userId, {
     from: q.from,

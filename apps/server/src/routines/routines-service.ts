@@ -1,6 +1,7 @@
 // Routines for one user (8a): create, change, pause, archive, re-place and delete, with each
 // routine's stats; and ticking runs done or skipped. Runs are placed by ./placing.
 // See docs/design/phase-8a-routines.md ("The routine", "Placing runs", "API").
+
 import {
   NotFoundError,
   type RoutineStats,
@@ -11,6 +12,7 @@ import {
   weekOf,
 } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
+import { requireRoom } from '@/billing';
 import { requireEditCalendar } from '@/calendar/calendars-service';
 import { deleteEvent, setEventReminders, updateEvent } from '@/calendar/events-service';
 import { placeRoutine, toRun, weekStartOf } from './placing';
@@ -111,11 +113,18 @@ export async function createRoutine(
   const f = normalized({ ...input, tz });
   const row = await db.transaction(async (tx) => {
     await check(tx, userId, f, true);
+    await requireRoutineRoom(tx, userId);
     const created = await repo.insertRoutine(tx, userId, f);
     await placeRoutine(tx, userId, created.id, now);
     return created;
   });
   return getRoutine(db, userId, row.id, now);
+}
+
+/** Room for one more routine that is neither paused nor archived. */
+async function requireRoutineRoom(tx: Executor, userId: string): Promise<void> {
+  const live = (await repo.listRoutines(tx, userId)).filter((r) => !r.pausedAt && !r.archivedAt);
+  await requireRoom(tx, userId, 'routines', live.length);
 }
 
 /** Deletes the open future runs and their events; runs first, so deleting their events doesn't skip them. */
@@ -149,6 +158,8 @@ export async function updateRoutine(
   const reminderChanged = changes.reminderMinutes !== undefined && changes.reminderMinutes !== current.reminderMinutes;
   await db.transaction(async (tx) => {
     await check(tx, userId, { ...current, ...changes }, calendarChanged);
+    if ((paused === false && current.pausedAt) || (archived === false && current.archivedAt))
+      await requireRoutineRoom(tx, userId);
     if (archived && !current.archivedAt) await removeOpenFutureRuns(tx, userId, id, now);
     if (calendarChanged || titleChanged || reminderChanged)
       for (const run of await repo.listOpenFutureRuns(tx, id, now)) {
