@@ -9,18 +9,56 @@ export type InviteView = InviteRow & { createdByName: string; usedByName: string
 export type CircleRow = typeof circles.$inferSelect;
 export type CircleWithMembers = CircleRow & { memberIds: string[] };
 
-/** Everyone on the instance except `exceptId`, banned accounts left out, by name. */
-export const listPeople = (db: Executor, exceptId: string): Promise<Person[]> =>
+/** Ids of people this account already has a link with, in either direction. */
+const linkedTo = (me: string): SQL => sql`(
+  select cm.user_id from circle_members cm join circles c on c.id = cm.circle_id where c.owner_user_id = ${me}
+  union select c.owner_user_id from circle_members cm join circles c on c.id = cm.circle_id where cm.user_id = ${me}
+  union select g.grantee_user_id from calendar_grants g join calendars k on k.id = g.calendar_id
+        where k.owner_user_id = ${me} and g.grantee_user_id is not null
+  union select k.owner_user_id from calendar_grants g join calendars k on k.id = g.calendar_id where g.grantee_user_id = ${me}
+  union select grantee_id from person_grants where owner_id = ${me}
+  union select owner_id from person_grants where grantee_id = ${me}
+  union select followee_id from follows where follower_id = ${me}
+  union select follower_id from follows where followee_id = ${me}
+  union select used_by from invites where created_by = ${me} and used_by is not null
+  union select created_by from invites where used_by = ${me}
+  union select pp.user_id from poll_participants pp join polls p on p.id = pp.poll_id
+        where p.organizer_user_id = ${me} and pp.user_id is not null
+  union select p.organizer_user_id from poll_participants pp join polls p on p.id = pp.poll_id where pp.user_id = ${me}
+  union select member_id from family_members where owner_id = ${me}
+  union select owner_id from family_members where member_id = ${me}
+)`;
+
+/**
+ * Everyone on the instance except `exceptId`, banned accounts left out, by name. `restricted`
+ * (strangers share the instance) keeps only people with a link to them.
+ */
+export const listPeople = (db: Executor, exceptId: string, restricted = false): Promise<Person[]> =>
   db
     .select({ id: users.id, name: users.name, email: users.email })
     .from(users)
-    .where(and(ne(users.id, exceptId), eq(users.banned, false)))
+    .where(
+      and(
+        ne(users.id, exceptId),
+        eq(users.banned, false),
+        restricted ? sql`${users.id} in ${linkedTo(exceptId)}` : undefined,
+      ),
+    )
     .orderBy(sql`lower(${users.name})`, asc(users.email));
 
 const likePattern = (q: string): string => `%${q.replace(/[\\%_]/g, '\\$&')}%`;
 
-/** Other people whose name or email contains `q`. At most `limit` rows, by name. */
-export const searchPeople = (db: Executor, exceptId: string, q: string, limit: number): Promise<Person[]> => {
+/**
+ * Other people whose name or email contains `q`; when `restricted`, only the one whose email is
+ * exactly `q`. At most `limit` rows, by name.
+ */
+export const searchPeople = (
+  db: Executor,
+  exceptId: string,
+  q: string,
+  limit: number,
+  restricted = false,
+): Promise<Person[]> => {
   const pattern = likePattern(q);
   return db
     .select({ id: users.id, name: users.name, email: users.email })
@@ -29,7 +67,9 @@ export const searchPeople = (db: Executor, exceptId: string, q: string, limit: n
       and(
         ne(users.id, exceptId),
         eq(users.banned, false),
-        sql`(lower(${users.name}) like lower(${pattern}) escape '\\' or lower(${users.email}) like lower(${pattern}) escape '\\')`,
+        restricted
+          ? sql`lower(${users.email}) = lower(${q})`
+          : sql`(lower(${users.name}) like lower(${pattern}) escape '\\' or lower(${users.email}) like lower(${pattern}) escape '\\')`,
       ),
     )
     .orderBy(sql`lower(${users.name})`, asc(users.email))

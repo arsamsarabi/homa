@@ -1,4 +1,5 @@
 // Entry point. HOMA_ROLE picks what this process runs: the API, the job worker, or both.
+
 import { createDb, repo, runMigrations } from '@homa/db';
 import type { PgBoss } from 'pg-boss';
 import { createAuth } from './auth';
@@ -14,10 +15,12 @@ import { getInstanceSettings } from './instance/instance-service';
 import { createUpdateCheck } from './instance/update-check';
 import { startWorker } from './jobs';
 import { log } from './log';
+import { setPrivateDirectory } from './people';
 import { notifySettingsFrom, pushSettingsFrom } from './reminders';
 
 const config = loadConfig();
 setBilling(config.HOMA_BILLING);
+setPrivateDirectory(config.HOMA_PRIVATE_DIRECTORY);
 const { db, pool } = createDb(config.DATABASE_URL);
 const role: Config['HOMA_ROLE'] = config.HOMA_ROLE;
 const sync = syncSettingsFrom(config);
