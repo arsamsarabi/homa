@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { type JSX, useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageBreadcrumbs, PageTabs, SettingsFields } from '@/components';
+import { useBilling } from '@/hooks/billing';
 import { useSettingsDraft } from '@/hooks/settings';
 import { AppearanceSection } from '@/pages/settings/appearance';
 import { CalendarsTab } from '@/pages/settings/calendars';
@@ -12,6 +13,7 @@ import { ImportExportSection, TodoistImportSection } from '@/pages/settings/impo
 import { ChannelsSection, NotificationsSection } from '@/pages/settings/notifications';
 import { PlanningFields } from '@/pages/settings/PlanningFields';
 import { PeopleSection } from '@/pages/settings/people';
+import { PlanSection } from '@/pages/settings/plan';
 import { SettingsPaper } from '@/pages/settings/SettingsPaper';
 import { DeleteAccountSection, SecuritySection } from '@/pages/settings/security';
 import { SharingTab } from '@/pages/settings/sharing';
@@ -30,7 +32,11 @@ export function SettingsPage(): JSX.Element {
   const { hash } = useLocation();
   // A Google or Microsoft callback lands on Calendars, where its picker opens.
   const fromCallback = Boolean(search.google || search.googleError || search.microsoft || search.microsoftError);
-  const tab: SettingsTab = search.tab ?? (fromCallback ? 'calendars' : 'general');
+  const asked: SettingsTab = search.tab ?? (search.billing ? 'plan' : fromCallback ? 'calendars' : 'general');
+  // No tab on an instance without paid plans.
+  const paid = useBilling().data?.enabled;
+  const tab: SettingsTab = asked === 'plan' && paid === false ? 'general' : asked;
+  const tabs = SETTINGS_TABS.filter((x) => x !== 'plan' || paid);
   const pick = (next: SettingsTab): void => void navigate({ to: '/settings', search: { tab: next }, replace: true });
   useLayoutEffect(() => {
     if (tab !== 'general') return;
@@ -51,12 +57,7 @@ export function SettingsPage(): JSX.Element {
           trail={[{ label: t('settings.title'), href: '/settings' }, { label: t(`settings.tabs.${tab}`) }]}
         />
         <Title order={1}>{t('settings.title')}</Title>
-        <PageTabs
-          tabs={SETTINGS_TABS}
-          value={tab}
-          onChange={pick}
-          label={(x: SettingsTab): string => t(`settings.tabs.${x}`)}
-        >
+        <PageTabs tabs={tabs} value={tab} onChange={pick} label={(x: SettingsTab): string => t(`settings.tabs.${x}`)}>
           <Tabs.Panel value="general">
             <Stack>
               {draft.error && (
@@ -135,6 +136,13 @@ export function SettingsPage(): JSX.Element {
               </SettingsPaper>
               <SettingsPaper>
                 <CalendarAppsSection />
+              </SettingsPaper>
+            </Stack>
+          </Tabs.Panel>
+          <Tabs.Panel value="plan">
+            <Stack gap="xl">
+              <SettingsPaper>
+                <PlanSection justPaid={search.billing === 'done'} />
               </SettingsPaper>
             </Stack>
           </Tabs.Panel>

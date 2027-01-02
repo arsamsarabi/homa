@@ -4,6 +4,8 @@ Changes go under `[Unreleased]`. Every release moves them into a new `## [x.y.z]
 
 ## [Unreleased]
 
+On an instance with paid plans, Settings has a **Plan** tab to buy Pro or Family, manage or switch the plan and share a Family plan's seats. Parts a free account doesn't have now say so and link to it. Self-hosted instances without billing see no change.
+
 Homa can now run paid plans for a shared, hosted instance: set `HOMA_BILLING=true` with a way to pay (Stripe Managed Payments or RevenueCat) and free accounts get limits, with Pro and Family above them. `HOMA_PRIVATE_DIRECTORY=true` stops people who aren’t linked to each other from seeing one another. Both are off by default, so a self-hosted Homa is unchanged.
 
 ## [1.6.3] - 2027-01-02

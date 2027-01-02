@@ -41,6 +41,11 @@ export function RoutineRow({ routine: r }: { routine: Routine }): JSX.Element {
               </Text>
             )}
           </Stack>
+          {r.overLimit && (
+            <Badge variant="filled" color="gray">
+              {t('billing.overLimit')}
+            </Badge>
+          )}
           {(r.archivedAt || r.pausedAt) && (
             <Badge variant="light" color="gray">
               {r.archivedAt ? t('routines.archived') : t('routines.paused')}

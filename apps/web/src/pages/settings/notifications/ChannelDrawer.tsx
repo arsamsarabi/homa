@@ -3,7 +3,8 @@ import { IconBellRinging } from '@tabler/icons-react';
 import { type ChangeEvent, type FocusEvent, type FormEvent, type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChannelInput, ChannelPatch } from '@/api';
-import { FormDrawer, FormFooter } from '@/components';
+import { FormDrawer, FormFooter, PlanLock } from '@/components';
+import { useAllowed } from '@/hooks/billing';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { useChannelMutations } from '@/hooks/reminders';
 import { type Channel, type ChannelKind, REMINDER_KINDS, type ReminderKind } from '@/schemas';
@@ -23,7 +24,11 @@ export function ChannelDrawer({ draft, emailAvailable, onClose }: ChannelDrawerP
   const { create, update } = useChannelMutations();
   const announce = useAnnouncer((s) => s.announce);
   const editing = draft?.kind === 'edit' ? draft.channel : undefined;
-  const kinds: ChannelKind[] = [...(emailAvailable ? (['email'] as const) : []), 'ntfy', 'gotify', 'webhook'];
+  const allowed = useAllowed('channels');
+  const kinds: ChannelKind[] = [
+    ...(emailAvailable ? (['email'] as const) : []),
+    ...(allowed ? (['ntfy', 'gotify', 'webhook'] as const) : []),
+  ];
   const [picked, setPicked] = useState<ChannelKind>();
   const [reminderKinds, setReminderKinds] = useState<ReminderKind[]>();
   const [error, setError] = useState<string>();
@@ -94,7 +99,8 @@ export function ChannelDrawer({ draft, emailAvailable, onClose }: ChannelDrawerP
           <FormFooter submitLabel={t('common.done')} onSubmit={guard.forceClose} />
         </Stack>
       )}
-      {draft && !secret && (
+      {draft && !secret && !allowed && !editing && <PlanLock feature="channels" />}
+      {draft && !secret && (allowed || editing || emailAvailable) && (
         <form onSubmit={submit} onInput={guard.markDirty} onChange={guard.markDirty}>
           <Stack>
             {!editing && (

@@ -48,6 +48,11 @@ export function BookingTypesSection({ username, onEdit }: Props): JSX.Element {
                   <Text fw={600}>{isolate(bt.title)}</Text>
                   <Badge variant="light">{t('booking.minutes', { count: bt.durationMinutes })}</Badge>
                   {bt.requiresApproval && <Badge variant="outline">{t('booking.approval')}</Badge>}
+                  {bt.overLimit && (
+                    <Badge color="gray" variant="filled">
+                      {t('billing.overLimit')}
+                    </Badge>
+                  )}
                   {!bt.enabled && (
                     <Badge color="gray" variant="filled">
                       {t('booking.off')}

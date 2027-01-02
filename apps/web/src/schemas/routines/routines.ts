@@ -25,6 +25,7 @@ export const RoutineRunListSchema = z.array(RoutineRunSchema);
 
 export const RoutineSchema = z.object({
   id: z.string(),
+  overLimit: z.boolean().optional(),
   title: z.string(),
   color: z.string(),
   notes: z.string().nullable(),

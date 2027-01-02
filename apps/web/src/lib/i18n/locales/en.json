@@ -291,7 +291,8 @@
       "sharing": "Sharing",
       "security": "Security",
       "developer": "Developer",
-      "data": "Import and export"
+      "data": "Import and export",
+      "plan": "Plan"
     },
     "planning": {
       "title": "Planning",
@@ -601,7 +602,8 @@
     "errors": {
       "denied": "Google wasn't connected: access wasn't granted.",
       "state": "Google wasn't connected: the request expired or didn't come from this browser. Try again.",
-      "failed": "Google wasn't connected. Try again, and allow Homa to see and edit your calendars."
+      "failed": "Google wasn't connected. Try again, and allow Homa to see and edit your calendars.",
+      "limit": "Google wasn't connected: free accounts connect 2 calendar accounts."
     }
   },
   "microsoft": {
@@ -609,7 +611,8 @@
     "errors": {
       "denied": "Outlook wasn't connected: access wasn't granted.",
       "state": "Outlook wasn't connected: the request expired or didn't come from this browser. Try again.",
-      "failed": "Outlook wasn't connected. Try again, and allow Homa to read and write your calendars."
+      "failed": "Outlook wasn't connected. Try again, and allow Homa to read and write your calendars.",
+      "limit": "Outlook wasn't connected: free accounts connect 2 calendar accounts."
     }
   },
   "quickAdd": {
@@ -1857,7 +1860,8 @@
     "recentSignIn": "You signed in without a password, so this works within 10 minutes of signing in.",
     "signInAgain": "Your sign-in is too old to delete the account with. Sign in again, then delete it within 10 minutes.",
     "confirm": "Delete my account",
-    "done": "Your account was deleted."
+    "done": "Your account was deleted.",
+    "storePlan": "Deleting your account does not cancel a subscription bought in the app. Cancel it in your store account first."
   },
   "adminUsers": {
     "hint": "Everyone with an account on this Homa. Deleting an account removes everything in it; you can't undo it. To delete your own, use Settings → Security.",
@@ -1874,5 +1878,93 @@
     "confirm": "Delete account",
     "deleted": "{{email}} was deleted.",
     "loadFailed": "Couldn't load the accounts"
+  },
+  "billing": {
+    "lock": {
+      "title": "Part of Homa Pro",
+      "connections": "Free accounts connect 2 calendar accounts. Pro connects as many as you like.",
+      "openPolls": "Free accounts run 3 polls at a time.",
+      "bookingTypes": "Free accounts have 1 booking page.",
+      "routines": "Free accounts keep 3 active routines.",
+      "planDays": "Planning more than a week ahead is part of Pro.",
+      "pollModes": "Trip and window polls are part of Pro.",
+      "pollAssist": "Suggested times and holds are part of Pro.",
+      "bookingApproval": "Approving bookings first is part of Pro.",
+      "channels": "ntfy, Gotify and webhooks are part of Pro.",
+      "apiKeys": "API keys and the assistant connection are part of Pro.",
+      "mobileExtras": "More widgets and Apple Watch are part of Pro."
+    },
+    "seePlans": "See plans",
+    "paused": "Paused",
+    "overLimit": "Over your plan",
+    "tab": "Plan",
+    "title": "Your plan",
+    "hint": "One plan works on the web, iPhone and Android.",
+    "loadFailed": "Couldn't load your plan.",
+    "tiers": {
+      "free": "Free",
+      "pro": "Pro",
+      "family": "Family"
+    },
+    "blurbs": {
+      "free": "Calendars, tasks, sharing and reminders.",
+      "pro": "Everything without limits.",
+      "family": "Pro for you and 4 more people. Calendars stay private unless you share them."
+    },
+    "interval": {
+      "label": "Billing period",
+      "month": "Monthly",
+      "year": "Yearly"
+    },
+    "per": {
+      "month": "{{price}} a month",
+      "year": "{{price}} a year"
+    },
+    "trial": "7 days free, then {{price}}. Cancel any time before then and you pay nothing.",
+    "taxNote": "Other currencies and any tax are shown at checkout.",
+    "buy": "Get {{plan}}",
+    "switch": "Switch to {{plan}}",
+    "current": "Your plan is {{plan}}.",
+    "switchTitle": "Change your plan?",
+    "switchBody": {
+      "prorated": "The difference is charged or credited now.",
+      "trialEnds": "Your free trial ends and you're charged for Family now.",
+      "trialStays": "Your free trial carries on. The first charge uses the new price.",
+      "familyLeaves": "The people in your family lose Pro. The unused part is credited."
+    },
+    "switchConfirm": "Change plan",
+    "renews": "Renews on {{date}}.",
+    "ends": "Ends on {{date}}.",
+    "trialUntil": "Free trial. The first charge is on {{date}}.",
+    "pastDue": "Your last payment didn't go through. Update your card to keep your plan.",
+    "manage": "Manage billing or cancel",
+    "store": "Bought in the iOS or Android app. Manage it in your store account.",
+    "notOnWeb": "Buying on the web isn't set up on this Homa.",
+    "waiting": "Waiting for the payment…",
+    "waitingLong": "Payment received. Your plan will update shortly.",
+    "failed": "That didn't work: {{message}}",
+    "family": {
+      "title": "Family",
+      "seats": "{{used}} of {{total}} seats used",
+      "invite": "Invite by email",
+      "send": "Send invite",
+      "pending": "Invited",
+      "withdraw": "Withdraw",
+      "remove": "Remove",
+      "removeName": "Remove {{name}}",
+      "withdrawName": "Withdraw the invite to {{email}}",
+      "memberOf": "{{name}} ({{email}}) pays for your plan.",
+      "leave": "Leave family",
+      "joinTitle": "Join a Family plan",
+      "joinBody": "This gives you Pro on someone's Family plan. It doesn't share either of your calendars.",
+      "join": "Take the seat",
+      "joined": "You're in the family.",
+      "badLink": "This invite link isn't valid for this account.",
+      "signInFirst": "Sign in, or create an account, with the email address the invite was sent to. Then open the invite link again."
+    },
+    "billed": {
+      "month": "Change to monthly billing",
+      "year": "Change to yearly billing"
+    }
   }
 }

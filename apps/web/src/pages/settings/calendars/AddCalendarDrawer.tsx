@@ -2,7 +2,9 @@ import { Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconCalendarPlus, IconChevronRight } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormDrawer } from '@/components';
+import { FormDrawer, PlanLock } from '@/components';
+import { useAtLimit } from '@/hooks/billing';
+import { useConnections } from '@/hooks/connections';
 import classes from './AddCalendarDrawer.module.css';
 import { useCalendarsTabModel } from './CalendarsTabProvider';
 import type { AddSource } from './useCalendarsTab';
@@ -24,10 +26,12 @@ const OPTIONS: readonly Option[] = [
 export function AddCalendarDrawer(): JSX.Element {
   const { t } = useTranslation();
   const tab = useCalendarsTabModel();
-  // Google and Outlook only when the server is set up for them.
+  const accounts = useConnections().data?.filter((c) => c.provider !== 'ics').length ?? 0;
+  const full = useAtLimit('connections', accounts);
+  // Google and Outlook only when the server is set up for them; with no account left, only subscriptions.
   const options = OPTIONS.filter(
     (o) => (o.source.kind !== 'google' && o.source.kind !== 'microsoft') || tab.providers[o.source.kind],
-  );
+  ).filter((o) => !full || o.source.kind === 'link' || o.source.kind === 'holidays');
   return (
     <FormDrawer
       opened={tab.picker.opened}
@@ -39,6 +43,7 @@ export function AddCalendarDrawer(): JSX.Element {
         <Text size="sm" c="dimmed">
           {t('addCalendar.question')}
         </Text>
+        {full && <PlanLock feature="connections" />}
         <Stack component="ul" gap="xs" className={classes.list}>
           {options.map((o) => (
             <li key={o.key}>

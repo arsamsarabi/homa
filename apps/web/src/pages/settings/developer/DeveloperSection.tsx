@@ -2,7 +2,9 @@ import { Alert, Anchor, Badge, Button, Group, Stack, Text, Title } from '@mantin
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PlanLock } from '@/components';
 import { useApiKeyMutations, useApiKeys } from '@/hooks/api-keys';
+import { useAllowed } from '@/hooks/billing';
 import { isolate } from '@/lib/i18n';
 import type { ApiKey } from '@/schemas';
 import { isAppPassword } from './CalendarAppsSection';
@@ -20,6 +22,7 @@ export function DeveloperSection(): JSX.Element {
   const [creating, setCreating] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
   const date = (iso: string): string => new Date(iso).toLocaleDateString(i18n.language);
+  const allowed = useAllowed('apiKeys');
 
   const details = (k: ApiKey): string =>
     [
@@ -27,6 +30,16 @@ export function DeveloperSection(): JSX.Element {
       k.lastUsedAt ? t('developer.lastUsed', { date: date(k.lastUsedAt) }) : t('developer.neverUsed'),
       k.expiresAt ? t('developer.expires', { date: date(k.expiresAt) }) : t('developer.noExpiry'),
     ].join(' · ');
+
+  if (!allowed)
+    return (
+      <Stack component="section" gap="md" aria-labelledby="developer-settings">
+        <Title order={2} size="h4" id="developer-settings">
+          {t('developer.title')}
+        </Title>
+        <PlanLock feature="apiKeys" />
+      </Stack>
+    );
 
   return (
     <Stack component="section" gap="md" aria-labelledby="developer-settings">

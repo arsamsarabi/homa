@@ -2,7 +2,8 @@ import { Button, Group, NativeSelect, NumberInput, Stack, Switch, Text, Textarea
 import { IconCalendarUser } from '@tabler/icons-react';
 import { type ChangeEvent, type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormDrawer, FormFooter, LocationField, type PlaceValue } from '@/components';
+import { FormDrawer, FormFooter, LocationField, type PlaceValue, PlanLock } from '@/components';
+import { useAllowed } from '@/hooks/billing';
 import { useBookingTypeMutations } from '@/hooks/booking';
 import { useCalendars } from '@/hooks/calendar';
 import { useConfirmClose } from '@/hooks/confirm-close';
@@ -50,6 +51,7 @@ function BookingTypeForm({
   onDone: () => void;
   onDirty: () => void;
 }): JSX.Element {
+  const approvalAllowed = useAllowed('bookingApproval');
   const { t } = useTranslation();
   const settings = useSettings().data;
   const calendars = (useCalendars().data ?? []).filter((c) => c.access === 'owner' && !c.readOnly);
@@ -201,8 +203,10 @@ function BookingTypeForm({
           label={t('booking.form.approval')}
           description={t('booking.form.approvalHint')}
           checked={v.requiresApproval}
+          disabled={!approvalAllowed && !v.requiresApproval}
           onChange={(e: ChangeEvent<HTMLInputElement>): void => set({ requiresApproval: e.currentTarget.checked })}
         />
+        {!approvalAllowed && <PlanLock feature="bookingApproval" />}
         <Switch
           label={t('booking.form.enabled')}
           description={t('booking.form.enabledHint')}

@@ -2,6 +2,7 @@ import { ActionIcon, Alert, Badge, Button, CloseButton, Group, Menu, Text } from
 import { IconAlertTriangle, IconDots, IconListCheck, IconRefresh, IconTrash } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PlanLock } from '@/components';
 import { providerName } from '@/pages/settings/connections';
 import type { Connection } from '@/schemas';
 import { CalendarCard } from './CalendarCard';
@@ -40,6 +41,11 @@ export function ConnectionCard({ connection: c }: { connection: Connection }): J
               {t(`${c.provider}.provider`)}
             </Text>
           )}
+          {c.paused && (
+            <Badge size="sm" variant="filled" color="gray">
+              {t('billing.paused')}
+            </Badge>
+          )}
           <Badge size="sm" variant="light" color={STATUS_COLOR[c.status]}>
             {t(syncing ? 'connections.status.syncing' : `connections.status.${c.status}`)}
           </Badge>
@@ -67,7 +73,7 @@ export function ConnectionCard({ connection: c }: { connection: Connection }): J
             <Menu.Item
               leftSection={<IconRefresh size={14} aria-hidden />}
               onClick={(): void => tab.sync(c.id)}
-              disabled={syncing}
+              disabled={syncing || c.paused}
             >
               {t('connections.syncNow')}
             </Menu.Item>
@@ -83,6 +89,7 @@ export function ConnectionCard({ connection: c }: { connection: Connection }): J
       }
       notes={
         <>
+          {c.paused && <PlanLock feature="connections" />}
           {error && (
             <Alert color="red" role="alert" p="xs" icon={<IconAlertTriangle size={16} aria-hidden />}>
               <Text size="xs">{error}</Text>

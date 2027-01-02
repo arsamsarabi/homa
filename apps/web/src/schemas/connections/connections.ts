@@ -10,6 +10,8 @@ export const ConnectionSchema = z.object({
   label: z.string().nullable(),
   /** Travel time syncs with the provider (iCloud); elsewhere it stays in Homa. */
   syncsTravel: z.boolean().default(false),
+  /** Over the plan: not synced, and its calendars are read-only. */
+  paused: z.boolean().optional(),
   status: z.enum(CONNECTION_STATUSES),
   lastError: z.string().nullable(),
   lastSyncedAt: z.iso.datetime({ offset: true }).nullable(),
@@ -44,7 +46,7 @@ export type RemoteCalendar = z.infer<typeof RemoteCalendarSchema>;
 export const RemoteCalendarListSchema = z.array(RemoteCalendarSchema);
 
 /** Why an OAuth connect (Google or Microsoft) failed, as the API's callback says. */
-export const GOOGLE_ERRORS = ['denied', 'state', 'failed'] as const;
+export const GOOGLE_ERRORS = ['denied', 'state', 'failed', 'limit'] as const;
 
 /** The Settings page's tabs, in order. */
 export const SETTINGS_TABS = [
@@ -56,12 +58,15 @@ export const SETTINGS_TABS = [
   'security',
   'developer',
   'data',
+  'plan',
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 /** The settings route's search params: the open tab, and where the API's Google and Microsoft callbacks send the user back. */
 export const SettingsSearchSchema = z.object({
   tab: z.enum(SETTINGS_TABS).optional().catch(undefined),
+  /** Back from Stripe's checkout. */
+  billing: z.enum(['done']).optional().catch(undefined),
   /** A Google account just connected: open its calendar picker. */
   google: z.uuid().optional().catch(undefined),
   googleError: z.enum(GOOGLE_ERRORS).optional().catch(undefined),

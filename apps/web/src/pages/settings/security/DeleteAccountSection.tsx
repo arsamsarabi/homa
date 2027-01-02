@@ -1,10 +1,12 @@
-import { Button, Group, List, PasswordInput, Stack, Text, Title } from '@mantine/core';
+import { Alert, Button, Group, List, PasswordInput, Stack, Text, Title } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { type ChangeEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authClient } from '@/api';
 import { ConfirmDialog } from '@/components';
+import { useBilling } from '@/hooks/billing';
 import { useInstance } from '@/hooks/instance';
 import { useSignOut } from '@/hooks/session/useSignOut';
 import { notifySuccess } from '@/lib/notify';
@@ -19,6 +21,7 @@ export function DeleteAccountSection(): JSX.Element | null {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const signOut = useSignOut();
+  const storePlan = useBilling().data?.subscription?.provider === 'revenuecat';
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [hasPassword, setHasPassword] = useState<boolean>();
@@ -93,6 +96,11 @@ export function DeleteAccountSection(): JSX.Element | null {
           )
         }
       >
+        {storePlan && (
+          <Alert color="yellow" icon={<IconAlertTriangle size={18} aria-hidden />}>
+            {t('deleteAccount.storePlan')}
+          </Alert>
+        )}
         <Text size="sm">{t('deleteAccount.whatGoes')}</Text>
         <List size="sm" spacing={4}>
           <List.Item>{t('deleteAccount.goesData')}</List.Item>

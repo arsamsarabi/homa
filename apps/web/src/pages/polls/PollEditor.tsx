@@ -16,7 +16,16 @@ import { IconCalendarQuestion, IconClock, IconX } from '@tabler/icons-react';
 import type { TFunction } from 'i18next';
 import { type ChangeEvent, type FormEvent, type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AmountPicker, FormDrawer, FormFooter, LocationText, placeFromForm, useSecondPicker } from '@/components';
+import {
+  AmountPicker,
+  FormDrawer,
+  FormFooter,
+  LocationText,
+  PlanLock,
+  placeFromForm,
+  useSecondPicker,
+} from '@/components';
+import { useAllowed } from '@/hooks/billing';
 import { useCalendars } from '@/hooks/calendar';
 import { useConfirmClose } from '@/hooks/confirm-close';
 import { type PollFields, usePollMutations } from '@/hooks/polls';
@@ -103,6 +112,8 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
   const [calendarId, setCalendarId] = useState<string | null>(null);
   const [quorum, setQuorum] = useState<number | string>('');
   const [mode, setMode] = useState<PollMode>('slots');
+  const modesAllowed = useAllowed('pollModes');
+  const assistAllowed = useAllowed('pollAssist');
   const [mv, setMv] = useState<ModeValue>(() => modeValue(undefined, tz));
   const [modeErrors, setModeErrors] = useState<ModeProblems>({});
   const guard = useConfirmClose(() => {
@@ -238,7 +249,11 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
               fullWidth
               value={mode}
               disabled={sent}
-              data={POLL_MODES.map((m) => ({ value: m, label: t(`polls.mode.${m}`) }))}
+              data={POLL_MODES.map((m) => ({
+                value: m,
+                label: t(`polls.mode.${m}`),
+                disabled: !modesAllowed && m !== 'slots' && m !== mode,
+              }))}
               onChange={(v: string): void => {
                 dirty();
                 setMode(v as PollMode);
@@ -250,6 +265,7 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
                 {t('polls.mode.fixed')}
               </Text>
             )}
+            {!modesAllowed && !sent && <PlanLock feature="pollModes" />}
           </Stack>
           {mode !== 'trip' && (
             <AmountPicker<'minutes' | 'hours'>
@@ -352,12 +368,14 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
                 <Title order={2} size="h4">
                   {t('polls.fields.times')}
                 </Title>
-                <SuggestTimes
-                  durationMinutes={duration}
-                  tz={zone}
-                  people={members}
-                  onAdd={(starts: string[]): void => starts.forEach(addSlot)}
-                />
+                {assistAllowed && (
+                  <SuggestTimes
+                    durationMinutes={duration}
+                    tz={zone}
+                    people={members}
+                    onAdd={(starts: string[]): void => starts.forEach(addSlot)}
+                  />
+                )}
               </Group>
               <Text size="xs" c="dimmed">
                 {t('polls.gridHint')}
@@ -441,7 +459,8 @@ export function PollEditor({ opened, poll, onClose, onSaved }: PollEditorProps):
             description={t('polls.deadlineHint')}
             defaultValue={poll?.deadline ? isoLocal(wallOf(new Date(poll.deadline), zone)) : ''}
           />
-          {!painted && (
+          {!assistAllowed && !painted && <PlanLock feature="pollAssist" />}
+          {!painted && (assistAllowed || holds) && (
             <Checkbox
               label={t('polls.fields.holds')}
               description={t('polls.holdsHint')}

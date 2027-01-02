@@ -17,12 +17,14 @@ export const homaClient: HomaClient = createHomaClient('/api', {
   fetch: (input: Request): Promise<Response> => globalThis.fetch(input),
 });
 
-/** An API failure: the server's error message and the HTTP status. */
+/** An API failure: the server's error message, the HTTP status and, for a plan refusal, what it was for. */
 export class ApiError extends Error {
   override name = 'ApiError';
   constructor(
     message: string,
     readonly status: number,
+    readonly code?: string,
+    readonly feature?: string,
   ) {
     super(message);
   }
@@ -32,8 +34,13 @@ export class ApiError extends Error {
 export async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
   const { data, error, response } = await call;
   if (error !== undefined || !response.ok) {
-    const message = (error as { error?: unknown } | undefined)?.error;
-    throw new ApiError(typeof message === 'string' ? message : response.statusText, response.status);
+    const body = error as { error?: unknown; code?: string; feature?: string } | undefined;
+    throw new ApiError(
+      typeof body?.error === 'string' ? body.error : response.statusText,
+      response.status,
+      body?.code,
+      body?.feature,
+    );
   }
   return data as T;
 }
