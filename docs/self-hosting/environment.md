@@ -75,6 +75,19 @@ Calendar apps connect over CalDAV at `/dav/`, and find it from `/.well-known/cal
 | `HOMA_NOTIFY_ALLOW_PRIVATE_NETWORKS` | `false` | Lets notification addresses (browser push services, and people's ntfy, Gotify and webhook channels) be plain `http` and on loopback, private and link-local networks, for an ntfy or Gotify on your LAN. Off by default, so a user-supplied address can't make the server reach its own network or a cloud metadata address. Push and public ntfy work without it |
 | `HOMA_SMTP_URL`, `HOMA_MAIL_FROM` | (unset) | The SMTP server Homa sends email through (`smtp://user:pass@host:587` with STARTTLS, or `smtps://user:pass@host:465`) and the sender (`Homa <homa@example.com>`): email reminders, address confirmation and password reset links. Set both or neither; without them email isn't offered and forgotten passwords are reset on the server (see [Accounts and passwords](./operations.md#accounts-and-passwords)). See [Notifications](./notifications.md) |
 
+## Paid plans (hosted instances)
+
+Leave all of these unset on your own Homa: everything is unlimited.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `HOMA_BILLING` | `false` | Free accounts get limits; needs the Stripe or RevenueCat values |
+| `HOMA_PRIVATE_DIRECTORY` | `false` | For strangers sharing an instance: you see only people linked to you, and find others by their exact email |
+| `HOMA_STRIPE_SECRET_KEY`, `HOMA_STRIPE_WEBHOOK_SECRET` | | Stripe Managed Payments. Point a webhook at `${HOMA_URL}/api/billing/webhooks/stripe` for `customer.subscription.*` and `checkout.session.completed` |
+| `HOMA_STRIPE_PRICE_PRO_MONTH`, `_PRO_YEAR`, `_FAMILY_MONTH`, `_FAMILY_YEAR` | | The four price ids. Set all six Stripe values or none |
+| `HOMA_REVENUECAT_SECRET_KEY`, `HOMA_REVENUECAT_WEBHOOK_AUTH` | | App store purchases. The webhook goes to `${HOMA_URL}/api/billing/webhooks/revenuecat` and sends the second value as `Authorization` (it can't start with `Bearer`) |
+| `HOMA_REVENUECAT_SANDBOX_USERS` | | User ids whose test purchases count, comma-separated |
+
 ## Quick add
 
 Quick add has no settings: the parser runs in the browser.

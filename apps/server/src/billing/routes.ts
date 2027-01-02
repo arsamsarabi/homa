@@ -4,7 +4,11 @@ import { UnavailableError } from '@homa/core';
 import type { Db } from '@homa/db';
 import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
 import { type Auth, requireUser, type UserVars } from '@/auth';
+import { emailLanguage } from '@/auth/emails';
 import { errorResponses as errors, jsonBody, jsonContent, newApi } from '@/http/openapi';
+import { getInstanceSettings } from '@/instance/instance-service';
+import type { NotifySettings } from '@/reminders';
+import * as family from './family';
 import * as revenuecat from './revenuecat';
 import * as service from './service';
 import type { BillingSettings } from './settings';
@@ -31,6 +35,7 @@ const Billing = z
       bookingApproval: z.boolean(),
       channels: z.boolean(),
       apiKeys: z.boolean(),
+      mobileExtras: z.boolean(),
     }),
     subscription: z
       .object({
@@ -49,6 +54,15 @@ const Billing = z
   .openapi('Billing');
 
 const done = { description: 'Done' };
+const Family = z
+  .object({
+    role: z.enum(['owner', 'member']).nullable(),
+    owner: z.object({ name: z.string(), email: z.string() }).nullable().openapi({ description: 'For members' }),
+    members: z.array(z.object({ id: z.string(), name: z.string(), email: z.string() })),
+    invites: z.array(z.object({ id: z.uuid(), email: z.string(), expiresAt: z.iso.datetime() })),
+    seats: z.number().int().openapi({ description: 'The owner included' }),
+  })
+  .openapi('Family');
 
 const r = {
   get: createRoute({
@@ -91,6 +105,50 @@ const r = {
     request: jsonBody(Choice),
     responses: { 204: done, 409: errors[409], 401: errors[401], 404: errors[404], 503: errors[503] },
   }),
+  family: createRoute({
+    method: 'get',
+    path: '/billing/family',
+    operationId: 'getFamily',
+    tags,
+    summary: 'Your family plan’s seats',
+    responses: { 200: jsonContent(Family, 'The family'), 401: errors[401] },
+  }),
+  invite: createRoute({
+    method: 'post',
+    path: '/billing/family/invites',
+    operationId: 'inviteToFamily',
+    tags,
+    summary: 'Email someone an invite to a seat',
+    request: jsonBody(z.object({ email: z.email() })),
+    responses: { 204: done, 401: errors[401], 402: errors[402], 409: errors[409], 503: errors[503] },
+  }),
+  revoke: createRoute({
+    method: 'delete',
+    path: '/billing/family/invites/{id}',
+    operationId: 'revokeFamilyInvite',
+    tags,
+    summary: 'Withdraw an invite',
+    request: { params: z.object({ id: z.uuid() }) },
+    responses: { 204: done, 401: errors[401], 404: errors[404] },
+  }),
+  join: createRoute({
+    method: 'post',
+    path: '/billing/family/join',
+    operationId: 'joinFamily',
+    tags,
+    summary: 'Take the seat you were invited to',
+    request: jsonBody(z.object({ token: z.string().min(1).max(100) })),
+    responses: { 204: done, 401: errors[401], 404: errors[404], 409: errors[409] },
+  }),
+  remove: createRoute({
+    method: 'delete',
+    path: '/billing/family/members/{id}',
+    operationId: 'removeFamilyMember',
+    tags,
+    summary: 'Remove a member, or leave',
+    request: { params: z.object({ id: z.string() }) },
+    responses: { 204: done, 401: errors[401], 404: errors[404] },
+  }),
   refresh: createRoute({
     method: 'post',
     path: '/billing/refresh',
@@ -101,10 +159,17 @@ const r = {
   }),
 };
 
-export function billingApi(deps?: { db: Db; auth: Auth; billing?: BillingSettings }): OpenAPIHono<UserVars> {
+export function billingApi(deps?: {
+  db: Db;
+  auth: Auth;
+  billing?: BillingSettings;
+  notify?: NotifySettings;
+}): OpenAPIHono<UserVars> {
   const app = newApi<UserVars>();
   for (const path of ['/billing', '/billing/checkout', '/billing/portal', '/billing/change', '/billing/refresh'])
     app.use(path, requireUser(deps?.auth));
+  app.use('/billing/family', requireUser(deps?.auth));
+  app.use('/billing/family/*', requireUser(deps?.auth));
   const db = (): Db => {
     if (!deps) throw new Error('billing routes ran without a database');
     return deps.db;
@@ -137,6 +202,29 @@ export function billingApi(deps?: { db: Db; auth: Auth; billing?: BillingSetting
     .openapi(r.change, async (c) => {
       const { tier, interval } = c.req.valid('json');
       await service.changePlan(db(), billing(), c.var.userId, tier, interval);
+      return c.body(null, 204);
+    })
+    .openapi(r.family, async (c) => c.json(await family.getFamily(db(), c.var.userId), 200))
+    .openapi(r.invite, async (c) => {
+      const send = deps?.notify?.sendMail;
+      const mail = send && {
+        send,
+        appUrl: deps?.notify?.appUrl ?? '',
+        language: emailLanguage(c.req.raw, (await getInstanceSettings(db())).defaultLanguage),
+      };
+      await family.invite(db(), c.var.userId, c.req.valid('json').email, mail);
+      return c.body(null, 204);
+    })
+    .openapi(r.revoke, async (c) => {
+      await family.revoke(db(), c.var.userId, c.req.valid('param').id);
+      return c.body(null, 204);
+    })
+    .openapi(r.join, async (c) => {
+      await family.join(db(), c.var.userId, c.req.valid('json').token);
+      return c.body(null, 204);
+    })
+    .openapi(r.remove, async (c) => {
+      await family.remove(db(), c.var.userId, c.req.valid('param').id);
       return c.body(null, 204);
     })
     .openapi(r.refresh, async (c) => {

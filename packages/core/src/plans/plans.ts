@@ -18,7 +18,8 @@ export const FREE_LIMITS = {
 
 export type CountFeature = 'connections' | 'openPolls' | 'bookingTypes' | 'routines' | 'planDays';
 export type FlagFeature = Exclude<keyof typeof FREE_LIMITS, CountFeature>;
-export type Feature = CountFeature | FlagFeature;
+/** `family` is the Family plan itself: inviting people to it. */
+export type Feature = CountFeature | FlagFeature | 'family';
 export type Limits = Record<CountFeature, number | null> & Record<FlagFeature, boolean>;
 
 export const PAID_LIMITS: Limits = {
