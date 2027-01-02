@@ -65,6 +65,8 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number];
 /** The settings route's search params: the open tab, and where the API's Google and Microsoft callbacks send the user back. */
 export const SettingsSearchSchema = z.object({
   tab: z.enum(SETTINGS_TABS).optional().catch(undefined),
+  /** Back from Stripe's checkout. */
+  billing: z.enum(['done']).optional().catch(undefined),
   /** A Google account just connected: open its calendar picker. */
   google: z.uuid().optional().catch(undefined),
   googleError: z.enum(GOOGLE_ERRORS).optional().catch(undefined),

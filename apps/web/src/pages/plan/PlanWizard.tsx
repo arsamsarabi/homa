@@ -29,7 +29,12 @@ function Wizard(): JSX.Element {
     heading.current?.focus();
   }, [m.step]);
   const Body = BODIES[m.step];
-  const blocked = m.step === 0 ? Boolean(m.rangeProblem) || m.hoursProblem : m.step === 1 ? m.ticked.size === 0 : false;
+  const blocked =
+    m.step === 0
+      ? Boolean(m.rangeProblem) || m.hoursProblem || m.beyondPlan
+      : m.step === 1
+        ? m.ticked.size === 0
+        : false;
   return (
     <Stack gap="lg">
       <Stack gap={6}>

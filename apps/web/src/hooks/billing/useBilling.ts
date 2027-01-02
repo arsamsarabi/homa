@@ -6,9 +6,11 @@ import { type Billing, BillingSchema, type CountFeature, type FlagFeature } from
 
 export const billingKeys = { me: ['billing'] as const, family: ['billing', 'family'] as const };
 
-export const useBilling = (): UseQueryResult<Billing> =>
+/** `watch` refetches every 2 s, while waiting for a payment to arrive. */
+export const useBilling = (watch = false): UseQueryResult<Billing> =>
   useQuery({
     queryKey: billingKeys.me,
+    refetchInterval: watch ? 2_000 : false,
     queryFn: async (): Promise<Billing> => BillingSchema.parse(await unwrap(homaClient.GET('/billing'))),
     staleTime: 60_000,
   });
