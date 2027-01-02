@@ -215,6 +215,6 @@ export async function scheduleTask(db: Executor, userId: string, id: string, b: 
 /** Takes the task's time block off the calendar (deletes its event). */
 export async function unscheduleTask(db: Db, userId: string, id: string): Promise<TaskOut> {
   const t = await found(db, userId, id);
-  if (t.scheduledEventId) await deleteEvent(db, userId, t.scheduledEventId);
+  if (t.scheduledEventId) await deleteEvent(db, userId, t.scheduledEventId, 'all', undefined, true);
   return found(db, userId, id);
 }

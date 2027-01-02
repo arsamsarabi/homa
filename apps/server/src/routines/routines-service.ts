@@ -139,7 +139,7 @@ async function removeOpenFutureRuns(tx: Executor, userId: string, id: string, no
     tx,
     open.map((r) => r.id),
   );
-  for (const run of open) if (run.eventId) await deleteEvent(tx, userId, run.eventId);
+  for (const run of open) if (run.eventId) await deleteEvent(tx, userId, run.eventId, 'all', undefined, true);
 }
 
 /**
@@ -239,7 +239,7 @@ export async function deleteRun(
   if (refill && ended) throw new ValidationError("A past session can't be replaced");
   return db.transaction(async (tx) => {
     if (refill) await repo.deleteRuns(tx, [run.id]);
-    if (run.eventId) await deleteEvent(tx, userId, run.eventId);
+    if (run.eventId) await deleteEvent(tx, userId, run.eventId, 'all', undefined, true);
     if (!refill) {
       // The user took the session off the calendar, so it's skipped; one done and over stays done.
       if (!(ended && run.status === 'done')) await repo.setRunStatus(tx, run.id, 'skipped', now);

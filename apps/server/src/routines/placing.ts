@@ -5,6 +5,7 @@
 import { type Interval, placeRuns, type Run, weekOf } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import { activeIds } from '@/billing';
+import { calendarAccess } from '@/calendar/access';
 import { getAvailability } from '@/calendar/availability-service';
 import { createEvent } from '@/calendar/events-service';
 import { errorFields, log } from '@/log';
@@ -56,6 +57,7 @@ async function placeLocked(
   if (!r || r.pausedAt || r.archivedAt || !r.calendarId) return 0;
   const live = (await repo.listRoutines(db, userId)).filter((x) => !x.pausedAt && !x.archivedAt);
   if (!(await activeIds(db, userId, 'routines', live)).has(r.id)) return 0;
+  if ((await calendarAccess(db, userId, r.calendarId))?.paused) return 0;
   await repo.skipOrphanRuns(db, userId, now);
   const tz = r.tz;
   const weekStartDay = await weekStartOf(db, userId);

@@ -8,6 +8,7 @@ import { createKey } from '@/api-keys/api-keys-service';
 import { createBookingType, updateBookingType } from '@/booking/booking-types-service';
 import { publicType } from '@/booking/bookings-service';
 import { BookingTypeInput } from '@/booking/schemas';
+import { deleteEvent } from '@/calendar/events-service';
 import { loadConfig } from '@/config';
 import { listConnections, syncNow } from '@/connections/connections-service';
 import { createApp } from '@/http';
@@ -142,7 +143,14 @@ describe.skipIf(!testDatabaseUrl)('plan gates', () => {
 
     const due = async () =>
       (await repo.listDueConnections(t.db, new Date(Date.now() + 60_000), 1000, 2)).map((c) => c.id);
+    // Made while paid, cleaned up after.
+    const task = await add(calendar.id);
     await lapse(me.id);
+    const drop = () => deleteEvent(t.db, me.id, String(task.body.id), 'all', undefined, true);
+    expect(await refused(() => deleteEvent(t.db, me.id, String(task.body.id))).catch((e) => e.name)).toBe(
+      'ReadOnlyError',
+    );
+    await drop();
     expect(await due()).toContain(rows[0]?.id as string);
     expect(await due()).not.toContain(third);
     expect((await listConnections(t.db, me.id)).map((c) => c.paused)).toEqual([false, false, true]);
@@ -178,6 +186,16 @@ describe.skipIf(!testDatabaseUrl)('plan gates', () => {
     const routines = [];
     for (let i = 0; i < 4; i++) routines.push(await routine(me.id, me.calendarId));
     const last = routines[3]?.id ?? '';
+    // A routine within the limit, but writing into an account that gets paused.
+    const accounts = [];
+    for (let i = 0; i < 3; i++) accounts.push(await connect(me.id, 'caldav'));
+    const calendar = await repo.insertCalendar(t.db, me.id, {
+      name: 'Work',
+      connectionId: accounts[2]?.id ?? '',
+      readOnly: false,
+    });
+    const first = routines[0]?.id ?? '';
+    await updateRoutine(t.db, me.id, first, { calendarId: calendar.id });
     await repo.setUsernameIfUnset(t.db, me.id, `gate${n}`);
     const username = (await repo.findUsername(t.db, me.id)) ?? '';
     expect((await publicType(t.db, username, second.slug)).type.id).toBe(second.id);
@@ -185,6 +203,8 @@ describe.skipIf(!testDatabaseUrl)('plan gates', () => {
     await lapse(me.id);
     expect((await listRoutines(t.db, me.id)).map((r) => r.overLimit)).toEqual([false, false, false, true]);
     expect((await replaceRuns(t.db, me.id, last)).nextRun).toBeNull();
+    // Its old sessions are tidied away and none are placed.
+    expect((await replaceRuns(t.db, me.id, first)).nextRun).toBeNull();
     await expect(publicType(t.db, username, second.slug)).rejects.toThrow();
     const types = await req('GET', '/api/booking-types', { cookie: me.cookie });
     expect((types.body as unknown as Json[]).map((b) => b.overLimit)).toEqual([false, true]);

@@ -46,7 +46,6 @@ export {
   clearConnectionNotice,
   countConnections,
   deleteConnection,
-  findConnectionOwner,
   findOwnedConnection,
   finishSync,
   insertConnection,

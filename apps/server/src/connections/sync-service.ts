@@ -22,7 +22,7 @@ import {
   type SyncCursor,
   SyncError,
 } from '@homa/sync';
-import { billingOn, pausedConnectionIds } from '@/billing';
+import { billingOn } from '@/billing';
 import { errorFields, log } from '@/log';
 import { applyPull, conflictNotice } from './apply-pull';
 import { pushOutbox } from './outbox-push';
@@ -233,12 +233,6 @@ export async function syncDueConnections(
   return counts;
 }
 
-async function isPaused(db: Db, id: string): Promise<boolean> {
-  if (!billingOn()) return false;
-  const owner = await repo.findConnectionOwner(db, id);
-  return owner !== undefined && (await pausedConnectionIds(db, owner)).has(id);
-}
-
 /**
  * Pushes the outbox of every connection with a due op, between full syncs, so local changes reach
  * the server within a minute or two. A connection that's syncing is skipped (its sync pushes).
@@ -250,8 +244,12 @@ export async function pushDueOutboxes(
 ): Promise<{ connections: number; busy: number; failed: number }> {
   const counts = { connections: 0, busy: 0, failed: 0 };
   if (!settings.key) return counts;
-  for (const { id } of await repo.listOutboxConnections(db, now, BATCH)) {
-    if (await isPaused(db, id)) continue;
+  for (const { id } of await repo.listOutboxConnections(
+    db,
+    now,
+    BATCH,
+    billingOn() ? FREE_LIMITS.connections : undefined,
+  )) {
     const connection = await repo.claimConnection(db, id, new Date(now.getTime() - STALE_CLAIM_MS), {
       pushOnly: true,
     });

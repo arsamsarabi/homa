@@ -46,12 +46,13 @@ async function writeReminders(tx: Executor, e: repo.EventRow, minutes: readonly 
 }
 
 /** Event the viewer can edit (owner or edit grant); calendar must accept writes. */
-async function editableEvent(db: Executor, userId: string, id: string): Promise<repo.EventRow> {
+async function editableEvent(db: Executor, userId: string, id: string, cleanup = false): Promise<repo.EventRow> {
   const e = await repo.findEvent(db, id);
   if (!e) throw new NotFoundError();
   const access = await calendarAccess(db, userId, e.calendarId);
   if (!access || !accessAtLeast(access.access, 'edit')) throw new NotFoundError();
-  assertWritable(access.calendar);
+  // A plan pause never blocks tidying up (a cancelled booking, a deleted task or routine).
+  if (!(cleanup && access.paused)) assertWritable(access.calendar);
   return e;
 }
 
@@ -257,9 +258,11 @@ export async function deleteEvent(
   id: string,
   scope: Scope = 'all',
   recurrenceId?: Date,
+  /** Set when the delete follows from removing something else, so a paused calendar allows it. */
+  cleanup = false,
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    const e = await editableEvent(tx, userId, id);
+    const e = await editableEvent(tx, userId, id, cleanup);
     const plan = planDelete(e, scope, recurrenceId);
     await enqueueOps(tx, e.ownerUserId, opsForDelete(e, plan));
     switch (plan.kind) {

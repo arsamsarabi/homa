@@ -16,6 +16,7 @@ import {
   ValidationError,
 } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
+import { calendarAccess } from '@/calendar/access';
 import { getAvailability } from '@/calendar/availability-service';
 import { createEvent, deleteEvent } from '@/calendar/events-service';
 import type { EmailLanguage } from '@/email/layout';
@@ -77,6 +78,8 @@ export async function publicType(
   if (!found) throw new NotFoundError();
   // A page over the owner's plan looks like no page at all.
   if (!(await servedTypeIds(db, found.type.userId)).has(found.type.id)) throw new NotFoundError();
+  // Nor can a page take bookings into a paused calendar.
+  if ((await calendarAccess(db, found.type.userId, found.type.calendarId))?.paused) throw new NotFoundError();
   return found;
 }
 
@@ -156,7 +159,8 @@ async function bookingEvent(tx: Executor, t: repo.BookingTypeRow, b: repo.Bookin
 
 /** Deletes the booking's event, if it still has one. */
 async function dropEvent(tx: Executor, t: repo.BookingTypeRow, b: repo.BookingRow): Promise<void> {
-  if (b.eventId && (await repo.findEvent(tx, b.eventId))) await deleteEvent(tx, t.userId, b.eventId);
+  if (b.eventId && (await repo.findEvent(tx, b.eventId)))
+    await deleteEvent(tx, t.userId, b.eventId, 'all', undefined, true);
 }
 
 async function notifyOwner(
