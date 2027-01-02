@@ -1,7 +1,7 @@
 import { Checkbox, Group, Radio, Stack, Switch, Text, TextInput, Title } from '@mantine/core';
 import type { ChangeEvent, JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSecondPicker } from '@/components';
+import { PlanLock, useSecondPicker } from '@/components';
 import { useSecondDate } from '@/hooks/locale';
 import { PlanningHoursFields } from '@/pages/settings/PlanningFields';
 import type { RangeChoice } from '@/services/plan';
@@ -55,6 +55,7 @@ export function RangeStep(): JSX.Element {
           />
         </Group>
       )}
+      {m.beyondPlan && <PlanLock feature="planDays" />}
       <Stack gap="sm" component="section" aria-labelledby="plan-hours">
         <Title order={3} size="h5" id="plan-hours">
           {t('plan.hours')}

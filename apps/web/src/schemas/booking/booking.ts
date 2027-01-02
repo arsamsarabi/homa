@@ -8,6 +8,7 @@ export const BOOKING_STATUSES = ['pending', 'confirmed', 'declined', 'cancelled'
 
 export const BookingTypeSchema = z.object({
   id: z.string(),
+  overLimit: z.boolean().optional(),
   title: z.string(),
   slug: z.string(),
   description: z.string().nullable(),

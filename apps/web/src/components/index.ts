@@ -17,6 +17,7 @@ export * from './notification-bell';
 export * from './page-breadcrumbs';
 export * from './page-shell';
 export * from './page-tabs';
+export * from './plan-lock';
 export * from './query-error-alert';
 export * from './reminder-chips';
 export * from './repeat-picker';

@@ -601,7 +601,8 @@
     "errors": {
       "denied": "Google wasn't connected: access wasn't granted.",
       "state": "Google wasn't connected: the request expired or didn't come from this browser. Try again.",
-      "failed": "Google wasn't connected. Try again, and allow Homa to see and edit your calendars."
+      "failed": "Google wasn't connected. Try again, and allow Homa to see and edit your calendars.",
+      "limit": "Google wasn't connected: free accounts connect 2 calendar accounts."
     }
   },
   "microsoft": {
@@ -609,7 +610,8 @@
     "errors": {
       "denied": "Outlook wasn't connected: access wasn't granted.",
       "state": "Outlook wasn't connected: the request expired or didn't come from this browser. Try again.",
-      "failed": "Outlook wasn't connected. Try again, and allow Homa to read and write your calendars."
+      "failed": "Outlook wasn't connected. Try again, and allow Homa to read and write your calendars.",
+      "limit": "Outlook wasn't connected: free accounts connect 2 calendar accounts."
     }
   },
   "quickAdd": {
@@ -1874,5 +1876,24 @@
     "confirm": "Delete account",
     "deleted": "{{email}} was deleted.",
     "loadFailed": "Couldn't load the accounts"
+  },
+  "billing": {
+    "lock": {
+      "title": "Part of Homa Pro",
+      "connections": "Free accounts connect 2 calendar accounts. Pro connects as many as you like.",
+      "openPolls": "Free accounts run 3 polls at a time.",
+      "bookingTypes": "Free accounts have 1 booking page.",
+      "routines": "Free accounts keep 3 active routines.",
+      "planDays": "Planning more than a week ahead is part of Pro.",
+      "pollModes": "Trip and window polls are part of Pro.",
+      "pollAssist": "Suggested times and holds are part of Pro.",
+      "bookingApproval": "Approving bookings first is part of Pro.",
+      "channels": "ntfy, Gotify and webhooks are part of Pro.",
+      "apiKeys": "API keys and the assistant connection are part of Pro.",
+      "mobileExtras": "More widgets and Apple Watch are part of Pro."
+    },
+    "seePlans": "See plans",
+    "paused": "Paused",
+    "overLimit": "Over your plan"
   }
 }

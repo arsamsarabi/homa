@@ -10,6 +10,8 @@ export const ConnectionSchema = z.object({
   label: z.string().nullable(),
   /** Travel time syncs with the provider (iCloud); elsewhere it stays in Homa. */
   syncsTravel: z.boolean().default(false),
+  /** Over the plan: not synced, and its calendars are read-only. */
+  paused: z.boolean().optional(),
   status: z.enum(CONNECTION_STATUSES),
   lastError: z.string().nullable(),
   lastSyncedAt: z.iso.datetime({ offset: true }).nullable(),
@@ -44,7 +46,7 @@ export type RemoteCalendar = z.infer<typeof RemoteCalendarSchema>;
 export const RemoteCalendarListSchema = z.array(RemoteCalendarSchema);
 
 /** Why an OAuth connect (Google or Microsoft) failed, as the API's callback says. */
-export const GOOGLE_ERRORS = ['denied', 'state', 'failed'] as const;
+export const GOOGLE_ERRORS = ['denied', 'state', 'failed', 'limit'] as const;
 
 /** The Settings page's tabs, in order. */
 export const SETTINGS_TABS = [
@@ -56,6 +58,7 @@ export const SETTINGS_TABS = [
   'security',
   'developer',
   'data',
+  'plan',
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 

@@ -3,7 +3,8 @@ import { IconPlus } from '@tabler/icons-react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PageShell, QueryErrorAlert } from '@/components';
+import { PageShell, PlanLock, QueryErrorAlert } from '@/components';
+import { useAtLimit } from '@/hooks/billing';
 import { useRoutines } from '@/hooks/routines';
 import { ROUTINE_FILTERS, type RoutineFilter } from '@/schemas';
 import { routinesIn } from '@/services/routines';
@@ -19,18 +20,21 @@ export function RoutinesPage(): JSX.Element {
   const routines = useRoutines();
   const [creating, setCreating] = useState(false);
   const shown = routines.data ? routinesIn(routines.data, filter) : [];
+  const active = routines.data?.filter((r) => !r.pausedAt && !r.archivedAt).length ?? 0;
+  const full = useAtLimit('routines', active);
   const pick = (next: string): void => {
     const found = ROUTINE_FILTERS.find((x) => x === next);
     if (found) void navigate({ to: '/routines', search: { filter: found }, replace: true });
   };
   const newButton = (
-    <Button leftSection={<IconPlus size={16} aria-hidden />} onClick={(): void => setCreating(true)}>
+    <Button leftSection={<IconPlus size={16} aria-hidden />} disabled={full} onClick={(): void => setCreating(true)}>
       {t('routines.new')}
     </Button>
   );
 
   return (
     <PageShell crumb={t('routines.title')} title={t('routines.title')} action={newButton}>
+      {full && <PlanLock feature="routines" />}
       <SegmentedControl
         aria-label={t('routines.show')}
         value={filter}

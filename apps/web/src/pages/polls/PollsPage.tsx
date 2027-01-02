@@ -3,7 +3,8 @@ import { IconPlus } from '@tabler/icons-react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PageShell, PageTabs, QueryErrorAlert } from '@/components';
+import { PageShell, PageTabs, PlanLock, QueryErrorAlert } from '@/components';
+import { useAtLimit } from '@/hooks/billing';
 import { usePolls } from '@/hooks/polls';
 import { useHomeZone } from '@/hooks/settings';
 import { POLL_TABS, type PollSummary, type PollTab } from '@/schemas';
@@ -19,6 +20,9 @@ export function PollsPage(): JSX.Element {
   const navigate = useNavigate();
   const answer = usePolls('answer');
   const [creating, setCreating] = useState(false);
+  // The server counts what you organize that isn't finished with.
+  const going = usePolls('mine').data?.filter((p) => p.organizing && ['draft', 'open', 'closed'].includes(p.status));
+  const full = useAtLimit('openPolls', going?.length ?? 0);
   // To answer is the default when it has something in it.
   const tab: PollTab = search.tab ?? (answer.data && answer.data.length === 0 ? 'mine' : 'answer');
   const pick = (next: PollTab): void => void navigate({ to: '/polls', search: { tab: next }, replace: true });
@@ -28,11 +32,16 @@ export function PollsPage(): JSX.Element {
       crumb={t('polls.title')}
       title={t('polls.title')}
       action={
-        <Button leftSection={<IconPlus size={16} aria-hidden />} onClick={(): void => setCreating(true)}>
+        <Button
+          leftSection={<IconPlus size={16} aria-hidden />}
+          disabled={full}
+          onClick={(): void => setCreating(true)}
+        >
           {t('polls.new')}
         </Button>
       }
     >
+      {full && <PlanLock feature="openPolls" />}
       <PageTabs
         tabs={POLL_TABS}
         value={tab}

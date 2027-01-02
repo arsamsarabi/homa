@@ -1,8 +1,10 @@
 // The planning wizard's state: the step, the range and hours, the picked tasks and estimates, the
 // two preview calls and the confirm. The proposal's edits live in useProposal.
+
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLimit } from '@/hooks/billing';
 import { useCalendarLocale } from '@/hooks/locale';
 import { PlanClashError, useConfirmPlan, usePlanPreview } from '@/hooks/plan';
 import { useHomeZone } from '@/hooks/settings';
@@ -15,6 +17,7 @@ import {
   type PlanRange,
   type PlanRangeError,
   type RangeChoice,
+  rangeDays,
   rangeError,
   rangeOf,
   replan,
@@ -37,6 +40,8 @@ export type PlanModel = {
   setCustom: (r: PlanRange) => void;
   range: PlanRange;
   rangeProblem: PlanRangeError | undefined;
+  /** The range ends further ahead than the plan allows. */
+  beyondPlan: boolean;
   hours: Hours;
   setHours: (h: Hours) => void;
   hoursProblem: boolean;
@@ -98,6 +103,9 @@ export function usePlanModel(settings: Settings): PlanModel {
 
   const range = rangeOf(choice, today, weekStart, custom);
   const rangeProblem = rangeError(range, today);
+  const planDays = useLimit('planDays');
+  // Today counts as the first day.
+  const beyondPlan = planDays !== null && !rangeProblem && rangeDays({ from: today, to: range.to }).length > planDays;
   const byId = useMemo(() => new Map(candidates.map((c) => [c.id, c])), [candidates]);
   const estimateOf = (id: string): number | null =>
     id in estimates ? (estimates[id] ?? null) : (byId.get(id)?.estimateMinutes ?? null);
@@ -204,6 +212,7 @@ export function usePlanModel(settings: Settings): PlanModel {
     setCustom,
     range,
     rangeProblem,
+    beyondPlan,
     hours,
     setHours,
     hoursProblem: hours.from >= hours.to,
