@@ -1,5 +1,6 @@
 // The HTTP app: the /api routes, Better Auth's handler, the /feeds ICS links, the /mcp server, /dav and
 // (in production) the built web app.
+
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Db } from '@homa/db';
@@ -10,6 +11,8 @@ import { serveStatic } from 'hono/bun';
 import { secureHeaders } from 'hono/secure-headers';
 import { apiKeyAuth, apiKeysApi } from '@/api-keys';
 import { type Auth, CLIENT_IP_HEADER } from '@/auth';
+import { billingApi } from '@/billing/routes';
+import type { BillingSettings } from '@/billing/settings';
 import { bookingApi, bookingLinksApi, bookingMail, publicBookingApi } from '@/booking';
 import { calendarApi } from '@/calendar';
 import type { OidcSettings } from '@/config';
@@ -65,6 +68,8 @@ export type AppDeps = {
   db: Db;
   auth: Auth;
   sync?: SyncSettings;
+  /** The payment providers that are set up. */
+  billing?: BillingSettings;
   push?: PushSettings;
   notify?: NotifySettings;
   demo?: boolean;
@@ -101,6 +106,7 @@ export function createApi(deps?: AppDeps): OpenAPIHono {
   api.route('/', planApi(deps));
   api.route('/', searchApi(deps));
   api.route('/', apiKeysApi(deps));
+  api.route('/', billingApi(deps));
   api.route('/', guestPollsApi(deps));
   api.route('/', bookingApi(deps));
   api.route('/', publicBookingApi(deps));

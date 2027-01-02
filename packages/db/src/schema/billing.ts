@@ -9,8 +9,8 @@ export const subscriptions = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    source: text('source', { enum: ['paddle', 'revenuecat', 'grant'] }).notNull(),
-    /** Paddle subscription id, or `<userId>:<entitlement>` for RevenueCat. */
+    source: text('source', { enum: ['stripe', 'revenuecat', 'grant'] }).notNull(),
+    /** Stripe subscription id, or `<userId>:<entitlement>` for RevenueCat. */
     externalId: text('external_id').notNull(),
     customerId: text('customer_id'),
     tier: text('tier', { enum: ['pro', 'family'] }).notNull(),
