@@ -8,6 +8,7 @@ export const Connection = z
   .object({
     id: z.uuid(),
     provider: z.enum(CONNECTION_PROVIDERS),
+    paused: z.boolean().openapi({ description: 'Over your plan: not synced, and its calendars are read-only' }),
     label: z.string().nullable().openapi({
       description:
         'The account, such as "ada on caldav.fastmail.com" or a Google or Microsoft email; null for ICS feeds',

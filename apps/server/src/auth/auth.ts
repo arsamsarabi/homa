@@ -13,6 +13,7 @@
 // API keys (9b) use @better-auth/api-key for storage, hashing, expiry and the per-key rate limit.
 // Its own HTTP endpoints are switched off: keys are made, listed and revoked only through
 // /api/api-keys (session only), and checked by the Bearer middleware in src/api-keys/.
+
 import { apiKey } from '@better-auth/api-key';
 import { expo } from '@better-auth/expo';
 import { passkey } from '@better-auth/passkey';
@@ -21,6 +22,8 @@ import { type BetterAuthOptions, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { admin, bearer, genericOAuth } from 'better-auth/plugins';
+import { cancelWebSubscriptions } from '@/billing/service';
+import type { BillingSettings } from '@/billing/settings';
 import type { BookingMail } from '@/booking/bookings-service';
 import { assignUsername } from '@/booking/usernames';
 import { createCalendar } from '@/calendar/calendars-service';
@@ -65,6 +68,8 @@ type AuthOptions = {
   oidc?: OidcSettings | null;
   /** Booking emails, so deleting an account tells its upcoming guests. */
   bookingMail?: BookingMail;
+  /** So deleting an account stops its web subscription first. */
+  billing?: BillingSettings;
 };
 
 /** Where the links in account emails land in the web app. */
@@ -178,12 +183,29 @@ function authConfig(db: Db, opts: AuthOptions) {
     // by the HTTP app, never on an X-Forwarded-For a client could send itself.
     advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     // Self-service deletion (phase 10): POST /api/auth/delete-user, checked in hooks.before.
-    user: { deleteUser: { enabled: true } },
+    user: {
+      deleteUser: {
+        enabled: true,
+        // After the password is checked and before anything is removed.
+        beforeDelete: async (user: { id: string }): Promise<void> => {
+          await cancelWebSubscriptions(db, opts.billing, user.id);
+        },
+      },
+    },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== '/delete-user') return;
+        const removing = ctx.path === '/admin/remove-user';
+        if (ctx.path !== '/delete-user' && !removing) return;
         const session = await getSessionFromCtx(ctx);
         if (!session) return; // Better Auth answers 401 itself.
+        if (removing) {
+          // Only for a real removal: the admin plugin refuses everyone else after this hook.
+          const target = (ctx.body as { userId?: unknown } | undefined)?.userId;
+          const admin = (session.user as { role?: string | null }).role === 'admin';
+          if (admin && typeof target === 'string' && target !== session.user.id)
+            await cancelWebSubscriptions(db, opts.billing, target);
+          return;
+        }
         const accounts = await ctx.context.internalAdapter.findAccounts(session.user.id);
         await checkSelfDeletion(db, session.user, session.session, {
           password: (ctx.body as { password?: unknown } | undefined)?.password,

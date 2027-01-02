@@ -2,6 +2,7 @@
 // confirm writes them as 5b time blocks in the user's own calendars, all or nothing, once per
 // idempotency key.
 // See docs/design/phase-8b-plan-wizard.md ("Which tasks", "API").
+
 import { createHash } from 'node:crypto';
 import {
   byUrgency,
@@ -9,6 +10,7 @@ import {
   freeByDay,
   type Interval,
   NotFoundError,
+  PlanLimitError,
   type PlanningHours,
   type PlanTask,
   planTasks,
@@ -17,6 +19,7 @@ import {
 } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
+import { limitsFor } from '@/billing';
 import { getAvailability } from '@/calendar/availability-service';
 import { scheduleTask } from '@/tasks/tasks-service';
 import { PLAN_MAX_DAYS, PLAN_MAX_TASKS, type PlanConfirmed, type PlanPreview } from './schemas';
@@ -78,6 +81,17 @@ const CONFIRM_AHEAD_MS = 32 * 24 * 3_600_000;
  * the user's busy time in the range, and `planTasks`' proposal for the ticked ones. A repeating
  * task is planned for its current due (its next occurrence).
  */
+/** `day` must be within the plan's planning window, which counts from today. */
+async function requirePlanDays(
+  db: Executor,
+  userId: string,
+  today: Temporal.PlainDate,
+  day: Temporal.PlainDate,
+): Promise<void> {
+  const max = (await limitsFor(db, userId)).planDays;
+  if (max !== null && today.until(day).days >= max) throw new PlanLimitError('planDays');
+}
+
 export async function previewPlan(
   db: Db,
   userId: string,
@@ -92,6 +106,7 @@ export async function previewPlan(
   if (range.from.until(range.to).days + 1 > PLAN_MAX_DAYS)
     throw new ValidationError(`Plan at most ${PLAN_MAX_DAYS} days at a time`);
   if (Temporal.PlainDate.compare(range.from, today) < 0) throw new ValidationError('The range starts in the past');
+  await requirePlanDays(db, userId, today, range.to);
   const rangeStart = startOfDay(range.from, tz);
   const rangeEnd = startOfDay(range.to.add({ days: 1 }), tz);
 
@@ -218,6 +233,13 @@ export function confirmPlan(
     const latest = now.getTime() + CONFIRM_AHEAD_MS;
     if (input.blocks.some((b) => b.start.getTime() < earliest || b.end.getTime() > latest))
       throw new ValidationError('Blocks must be from now to 32 days ahead');
+    // No zone here, so compare instants: nothing preview accepts is refused (the hour covers a DST day).
+    const maxDays = (await limitsFor(tx, userId)).planDays;
+    if (
+      maxDays !== null &&
+      input.blocks.some((b) => b.start.getTime() >= now.getTime() + (maxDays * 24 + 1) * 3_600_000)
+    )
+      throw new PlanLimitError('planDays');
     const own = await ownCalendarIds(tx, userId);
     if (!own.has(input.calendarId)) throw new ValidationError('Pick one of your own calendars');
     const open = new Map((await repo.listOpenTasks(tx, userId)).map((t) => [t.id, t]));

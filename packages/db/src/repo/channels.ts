@@ -67,12 +67,13 @@ export async function deleteOwnedChannel(db: Executor, ownerUserId: string, id: 
 export async function listEnabledChannels(
   db: Executor,
   ownerUserIds: readonly string[],
-): Promise<Pick<ChannelRow, 'id' | 'ownerUserId' | 'reminderKinds'>[]> {
+): Promise<Pick<ChannelRow, 'id' | 'ownerUserId' | 'kind' | 'reminderKinds'>[]> {
   if (!ownerUserIds.length) return [];
   return db
     .select({
       id: notificationChannels.id,
       ownerUserId: notificationChannels.ownerUserId,
+      kind: notificationChannels.kind,
       reminderKinds: notificationChannels.reminderKinds,
     })
     .from(notificationChannels)

@@ -3,8 +3,9 @@ import type { repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
 import type { Booking, BookingType } from './schemas';
 
-export const bookingTypeOut = (t: repo.BookingTypeRow): z.infer<typeof BookingType> => ({
+export const bookingTypeOut = (t: repo.BookingTypeRow, served: Set<string>): z.infer<typeof BookingType> => ({
   id: t.id,
+  overLimit: !served.has(t.id),
   title: t.title,
   slug: t.slug,
   description: t.description,

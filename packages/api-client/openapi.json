@@ -210,6 +210,31 @@
           "name"
         ]
       },
+      "PlanError": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "plan_required"
+                ]
+              },
+              "feature": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "feature"
+            ]
+          }
+        ]
+      },
       "CalendarPatch": {
         "type": "object",
         "properties": {
@@ -2034,6 +2059,10 @@
               "microsoft"
             ]
           },
+          "paused": {
+            "type": "boolean",
+            "description": "Over your plan: not synced, and its calendars are read-only"
+          },
           "label": {
             "type": [
               "string",
@@ -2097,6 +2126,7 @@
         "required": [
           "id",
           "provider",
+          "paused",
           "label",
           "syncsTravel",
           "status",
@@ -5041,6 +5071,10 @@
             "type": "integer",
             "description": "Sessions this week is short of the target (no room)"
           },
+          "overLimit": {
+            "type": "boolean",
+            "description": "Over your plan: no new sessions are placed"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -5071,6 +5105,7 @@
           "stats",
           "nextRun",
           "unplacedThisWeek",
+          "overLimit",
           "createdAt",
           "updatedAt"
         ]
@@ -6156,6 +6191,271 @@
           "expiresInDays"
         ]
       },
+      "Billing": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether this Homa has paid plans"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "free",
+              "pro",
+              "family"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "connections": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "null is unlimited"
+              },
+              "openPolls": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "null is unlimited"
+              },
+              "bookingTypes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "null is unlimited"
+              },
+              "routines": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "null is unlimited"
+              },
+              "planDays": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "null is unlimited"
+              },
+              "pollModes": {
+                "type": "boolean"
+              },
+              "pollAssist": {
+                "type": "boolean"
+              },
+              "bookingApproval": {
+                "type": "boolean"
+              },
+              "channels": {
+                "type": "boolean"
+              },
+              "apiKeys": {
+                "type": "boolean"
+              },
+              "mobileExtras": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "connections",
+              "openPolls",
+              "bookingTypes",
+              "routines",
+              "planDays",
+              "pollModes",
+              "pollAssist",
+              "bookingApproval",
+              "channels",
+              "apiKeys",
+              "mobileExtras"
+            ]
+          },
+          "subscription": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "stripe",
+                  "revenuecat",
+                  "grant"
+                ]
+              },
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "pro",
+                  "family"
+                ]
+              },
+              "periodEnd": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "cancelAtPeriodEnd": {
+                "type": "boolean"
+              },
+              "pastDue": {
+                "type": "boolean"
+              },
+              "trial": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "provider",
+              "tier",
+              "periodEnd",
+              "cancelAtPeriodEnd",
+              "pastDue",
+              "trial"
+            ]
+          },
+          "family": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "owner",
+              "member",
+              null
+            ]
+          },
+          "trialEligible": {
+            "type": "boolean"
+          },
+          "web": {
+            "type": "boolean",
+            "description": "Whether checkout on the web is set up"
+          }
+        },
+        "required": [
+          "enabled",
+          "tier",
+          "limits",
+          "subscription",
+          "family",
+          "trialEligible",
+          "web"
+        ]
+      },
+      "BillingLink": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "Family": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "owner",
+              "member",
+              null
+            ]
+          },
+          "owner": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "email"
+            ],
+            "description": "For members"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "email"
+              ]
+            }
+          },
+          "invites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "email",
+                "expiresAt"
+              ]
+            }
+          },
+          "seats": {
+            "type": "integer",
+            "description": "The owner included"
+          }
+        },
+        "required": [
+          "role",
+          "owner",
+          "members",
+          "invites",
+          "seats"
+        ]
+      },
       "GuestPoll": {
         "allOf": [
           {
@@ -6434,6 +6734,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "overLimit": {
+            "type": "boolean",
+            "description": "Over your plan: the public page answers 404"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -6461,6 +6765,7 @@
           "requiresApproval",
           "enabled",
           "id",
+          "overLimit",
           "createdAt",
           "updatedAt"
         ]
@@ -7139,6 +7444,16 @@
               }
             }
           },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Not allowed (or a read-only calendar)",
             "content": {
@@ -7564,6 +7879,16 @@
               }
             }
           },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Not allowed (or a read-only calendar)",
             "content": {
@@ -7678,6 +8003,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
                 }
               }
             }
@@ -8260,6 +8595,16 @@
               }
             }
           },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Not allowed (or a read-only calendar)",
             "content": {
@@ -8498,6 +8843,16 @@
               }
             }
           },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
           "503": {
             "description": "HOMA_ENCRYPTION_KEY is not set on the server",
             "content": {
@@ -8569,7 +8924,7 @@
           "Connected calendars"
         ],
         "summary": "Where Google sends the user back",
-        "description": "Saves the account without calendars and redirects to /settings?google={connection id}, where the user chooses them; on failure to /settings?googleError=denied|state|failed.",
+        "description": "Saves the account without calendars and redirects to /settings?google={connection id}, where the user chooses them; on failure to /settings?googleError=denied|state|failed|limit (the plan’s accounts are full).",
         "parameters": [
           {
             "schema": {
@@ -8684,7 +9039,7 @@
           "Connected calendars"
         ],
         "summary": "Where Microsoft sends the user back",
-        "description": "Saves the account without calendars and redirects to /settings?microsoft={connection id}, where the user chooses them; on failure to /settings?microsoftError=denied|state|failed.",
+        "description": "Saves the account without calendars and redirects to /settings?microsoft={connection id}, where the user chooses them; on failure to /settings?microsoftError=denied|state|failed|limit (the plan’s accounts are full).",
         "parameters": [
           {
             "schema": {
@@ -9004,6 +9359,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
                 }
               }
             }
@@ -9767,6 +10132,16 @@
               }
             }
           },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Not set up on this server",
             "content": {
@@ -9843,6 +10218,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
                 }
               }
             }
@@ -11977,6 +12362,16 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
           }
         }
       }
@@ -12028,6 +12423,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
                 }
               }
             }
@@ -12140,6 +12545,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
                 }
               }
             }
@@ -13242,6 +13657,16 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
           }
         }
       }
@@ -13352,6 +13777,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
                 }
               }
             }
@@ -13755,6 +14190,16 @@
               }
             }
           },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found",
             "content": {
@@ -13812,6 +14257,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
                 }
               }
             }
@@ -14024,6 +14479,16 @@
               }
             }
           },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Not allowed (or a read-only calendar)",
             "content": {
@@ -14082,6 +14547,554 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/billing": {
+      "get": {
+        "operationId": "getBilling",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Your plan",
+        "responses": {
+          "200": {
+            "description": "The plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Billing"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/billing/checkout": {
+      "post": {
+        "operationId": "startCheckout",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Open a checkout page for a new plan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tier": {
+                    "type": "string",
+                    "enum": [
+                      "pro",
+                      "family"
+                    ]
+                  },
+                  "interval": {
+                    "type": "string",
+                    "enum": [
+                      "month",
+                      "year"
+                    ]
+                  }
+                },
+                "required": [
+                  "tier",
+                  "interval"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Send the person here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/billing/portal": {
+      "post": {
+        "operationId": "openBillingPortal",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Open the page to change cards, see invoices or cancel",
+        "responses": {
+          "200": {
+            "description": "Send the person here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/billing/change": {
+      "post": {
+        "operationId": "changePlan",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Move to another plan or billing period",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tier": {
+                    "type": "string",
+                    "enum": [
+                      "pro",
+                      "family"
+                    ]
+                  },
+                  "interval": {
+                    "type": "string",
+                    "enum": [
+                      "month",
+                      "year"
+                    ]
+                  }
+                },
+                "required": [
+                  "tier",
+                  "interval"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/billing/family": {
+      "get": {
+        "operationId": "getFamily",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Your family plan’s seats",
+        "responses": {
+          "200": {
+            "description": "The family",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Family"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/billing/family/invites": {
+      "post": {
+        "operationId": "inviteToFamily",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Email someone an invite to a seat",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/billing/family/invites/{id}": {
+      "delete": {
+        "operationId": "revokeFamilyInvite",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Withdraw an invite",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/billing/family/join": {
+      "post": {
+        "operationId": "joinFamily",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Take the seat you were invited to",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Clashes with the current state (taken)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/billing/family/members/{id}": {
+      "delete": {
+        "operationId": "removeFamilyMember",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Remove a member, or leave",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/billing/refresh": {
+      "post": {
+        "operationId": "refreshBilling",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Read your app store purchases again",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -14622,6 +15635,16 @@
               }
             }
           },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Clashes with the current state (taken)",
             "content": {
@@ -14690,6 +15713,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
                 }
               }
             }

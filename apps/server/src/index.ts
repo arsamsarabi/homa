@@ -1,7 +1,10 @@
 // Entry point. HOMA_ROLE picks what this process runs: the API, the job worker, or both.
+
 import { createDb, repo, runMigrations } from '@homa/db';
 import type { PgBoss } from 'pg-boss';
 import { createAuth } from './auth';
+import { setBilling } from './billing';
+import { billingSettingsFrom } from './billing/settings';
 import { bookingMail } from './booking';
 import { type Config, loadConfig, oidcFrom, passkeyFrom } from './config';
 import { syncSettingsFrom } from './connections';
@@ -13,9 +16,13 @@ import { getInstanceSettings } from './instance/instance-service';
 import { createUpdateCheck } from './instance/update-check';
 import { startWorker } from './jobs';
 import { log } from './log';
+import { setPrivateDirectory } from './people';
 import { notifySettingsFrom, pushSettingsFrom } from './reminders';
 
 const config = loadConfig();
+setBilling(config.HOMA_BILLING);
+const billing = billingSettingsFrom(config);
+setPrivateDirectory(config.HOMA_PRIVATE_DIRECTORY);
 const { db, pool } = createDb(config.DATABASE_URL);
 const role: Config['HOMA_ROLE'] = config.HOMA_ROLE;
 const sync = syncSettingsFrom(config);
@@ -77,8 +84,10 @@ const server =
               passkey: passkeyFrom(config, (await getInstanceSettings(db)).name),
               oidc,
               bookingMail: bookingMail({ notify, secret: config.BETTER_AUTH_SECRET }),
+              billing,
             }),
             sync,
+            billing,
             push,
             notify,
             demo: config.HOMA_DEMO,

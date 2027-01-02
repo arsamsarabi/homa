@@ -38,6 +38,7 @@ export const routineOut = (r: RoutineView, now: Date = new Date()): z.infer<type
   stats: r.stats,
   nextRun: r.nextRun ? runOut(r.nextRun, now) : null,
   unplacedThisWeek: r.unplacedThisWeek,
+  overLimit: r.overLimit,
   createdAt: r.createdAt.toISOString(),
   updatedAt: r.updatedAt.toISOString(),
 });

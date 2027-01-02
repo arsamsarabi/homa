@@ -1,3 +1,4 @@
+export { setPrivateDirectory } from './directory';
 export {
   claimInviteForSignUp,
   INVITE_HEADER,

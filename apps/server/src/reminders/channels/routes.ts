@@ -27,7 +27,13 @@ const r = {
     tags,
     summary: "Add an email, ntfy, Gotify or webhook channel (a webhook's secret is in this answer only)",
     request: jsonBody(ChannelInput),
-    responses: { 201: jsonContent(Channel, 'Created'), 400: errors[400], 401: errors[401], 503: unavailable },
+    responses: {
+      402: errors[402],
+      201: jsonContent(Channel, 'Created'),
+      400: errors[400],
+      401: errors[401],
+      503: unavailable,
+    },
   }),
   update: createRoute({
     method: 'patch',
@@ -37,6 +43,7 @@ const r = {
     summary: 'Change a channel; omitted tokens are kept',
     request: { params: Id, ...jsonBody(ChannelPatch) },
     responses: {
+      402: errors[402],
       200: jsonContent(Channel, 'Updated'),
       400: errors[400],
       401: errors[401],

@@ -1,9 +1,10 @@
 // The outbox of local changes waiting to be pushed to two-way calendars. One row per remote
 // resource (calendar + UID): enqueueing again replaces the pending op and bumps its version, so a
 // push only finishes the version it sent.
-import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, lte, not, sql } from 'drizzle-orm';
 import type { Executor } from '../client';
 import { type OutboxKind, outbox } from '../schema';
+import { overPlan } from './connections';
 
 export type OutboxRow = typeof outbox.$inferSelect;
 export type OutboxValues = {
@@ -56,8 +57,23 @@ export const listDueOutbox = (db: Executor, connectionId: string, now: Date, lim
     .limit(limit);
 
 /** Connections with an op due by `now`. */
-export const listOutboxConnections = (db: Executor, now: Date, limit: number): Promise<{ id: string }[]> =>
-  db.selectDistinct({ id: outbox.connectionId }).from(outbox).where(lte(outbox.nextAttemptAt, now)).limit(limit);
+export const listOutboxConnections = (
+  db: Executor,
+  now: Date,
+  limit: number,
+  /** As in listDueConnections: paused accounts keep their queue for later. */
+  freeAccounts?: number,
+): Promise<{ id: string }[]> =>
+  db
+    .selectDistinct({ id: outbox.connectionId })
+    .from(outbox)
+    .where(
+      and(
+        lte(outbox.nextAttemptAt, now),
+        freeAccounts === undefined ? undefined : not(overPlan(outbox.connectionId, freeAccounts)),
+      ),
+    )
+    .limit(limit);
 
 /** Removes the op if it is still the version that was pushed. */
 export async function completeOutbox(db: Executor, id: string, version: number): Promise<void> {

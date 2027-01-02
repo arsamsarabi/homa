@@ -5,6 +5,7 @@
 // decrypts for the same user and provider, hasn't expired and its state matches the one sent back
 // (CSRF), then trades the code for tokens and saves the connection without calendars; the user
 // picks them next.
+
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { UnavailableError } from '@homa/core';
 import { type Db, repo } from '@homa/db';
@@ -21,6 +22,7 @@ import {
   pkcePair,
   SyncError,
 } from '@homa/sync';
+import { hasAccountRoom } from '@/billing';
 import { log } from '@/log';
 import { failureMessage, GOOGLE_MISSING, MICROSOFT_MISSING, requireKey } from './sync-service';
 import type { SyncSettings } from './sync-settings';
@@ -91,7 +93,7 @@ export function startOAuth(
 
 export type OAuthCallback = { code?: string; state?: string; error?: string };
 /** `state`: no flow of this user's to finish (a forged, stale or someone else's callback). */
-export type OAuthOutcome = { connectionId: string } | { error: 'denied' | 'state' | 'failed' };
+export type OAuthOutcome = { connectionId: string } | { error: 'denied' | 'state' | 'failed' | 'limit' };
 
 function pendingOf(
   provider: OAuthProvider,
@@ -139,6 +141,7 @@ export async function finishOAuth(
     log.warn(`${provider} connect failed`, { userId, reason: failureMessage(err) });
     return { error: 'failed' };
   }
+  if (!(await hasAccountRoom(db, userId))) return { error: 'limit' };
   const id = crypto.randomUUID();
   await repo.insertConnection(db, {
     id,

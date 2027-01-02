@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { loadConfig, oidcFrom, passkeyFrom } from './config';
 
 const valid = { DATABASE_URL: 'postgres://homa@localhost/homa', BETTER_AUTH_SECRET: 'x'.repeat(32) };
@@ -166,5 +166,18 @@ test('oidcFrom and passkeyFrom derive redirect URI, rpID and origin from HOMA_UR
     rpID: 'homa.example.com',
     rpName: 'Family',
     origin: 'https://homa.example.com',
+  });
+});
+
+describe('payment settings', () => {
+  const base = { DATABASE_URL: 'postgres://x@localhost/x', BETTER_AUTH_SECRET: 'x'.repeat(32) };
+
+  test('come in complete groups, and limits need one of them', () => {
+    expect(() => loadConfig({ ...base, HOMA_STRIPE_SECRET_KEY: 'sk' })).toThrow('HOMA_STRIPE_SECRET_KEY');
+    expect(() => loadConfig({ ...base, HOMA_REVENUECAT_SECRET_KEY: 'k' })).toThrow('HOMA_REVENUECAT_WEBHOOK_AUTH');
+    expect(() => loadConfig({ ...base, HOMA_BILLING: 'true' })).toThrow('HOMA_BILLING');
+    const rc = { HOMA_REVENUECAT_SECRET_KEY: 'k', HOMA_REVENUECAT_WEBHOOK_AUTH: 'v' };
+    expect(loadConfig({ ...base, ...rc, HOMA_BILLING: 'true' }).HOMA_BILLING).toBe(true);
+    expect(() => loadConfig({ ...base, ...rc, HOMA_REVENUECAT_WEBHOOK_AUTH: 'Bearer v' })).toThrow('Bearer');
   });
 });

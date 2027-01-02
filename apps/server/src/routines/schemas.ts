@@ -58,6 +58,7 @@ export const Routine = z
     stats: RoutineStats,
     nextRun: RoutineRun.nullable().openapi({ description: "The next open session that hasn't ended" }),
     unplacedThisWeek: z.int().openapi({ description: 'Sessions this week is short of the target (no room)' }),
+    overLimit: z.boolean().openapi({ description: 'Over your plan: no new sessions are placed' }),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })

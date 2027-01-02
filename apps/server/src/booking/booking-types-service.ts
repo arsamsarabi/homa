@@ -1,5 +1,6 @@
 // The owner's booking types (9c). Bookings go to one of the owner's own writable calendars; a slug is
 // unique among the owner's types.
+
 import {
   applyPlacePatch,
   ConflictError,
@@ -10,14 +11,21 @@ import {
 } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
+import { activeIds, pausedConnectionIds, requireFeature, requireRoom } from '@/billing';
 import type { BookingTypeInput, BookingTypePatch } from './schemas';
+
+/** Of the owner's booking pages, the ids the plan still serves (the oldest). */
+export const servedTypeIds = async (db: Executor, userId: string): Promise<Set<string>> =>
+  activeIds(db, userId, 'bookingTypes', await repo.listOwnedBookingTypes(db, userId));
 
 export const listBookingTypes = (db: Db, userId: string): Promise<repo.BookingTypeRow[]> =>
   repo.listOwnedBookingTypes(db, userId);
 
 async function checkCalendar(db: Executor, userId: string, calendarId: string): Promise<void> {
   const cal = await repo.findOwnedCalendar(db, userId, calendarId);
-  if (!cal || cal.readOnly) throw new ValidationError('Pick one of your own calendars that you can add events to');
+  const paused = cal?.connectionId && (await pausedConnectionIds(db, userId)).has(cal.connectionId);
+  if (!cal || cal.readOnly || paused)
+    throw new ValidationError('Pick one of your own calendars that you can add events to');
 }
 
 async function checkSlug(db: Executor, userId: string, slug: string, exceptId?: string): Promise<void> {
@@ -33,6 +41,8 @@ export async function createBookingType(
   return db.transaction(async (tx) => {
     await checkCalendar(tx, userId, input.calendarId);
     await checkSlug(tx, userId, input.slug);
+    await requireRoom(tx, userId, 'bookingTypes', (await repo.listOwnedBookingTypes(tx, userId)).length);
+    if (input.requiresApproval) await requireFeature(tx, userId, 'bookingApproval');
     const hours = input.hours ?? (await repo.findSettings(tx, userId))?.planningHours ?? DEFAULT_PLANNING_HOURS;
     return repo.insertBookingType(tx, {
       ...input,
@@ -54,6 +64,7 @@ export async function updateBookingType(
     if (patch.slug) await checkSlug(tx, userId, patch.slug, id);
     const current = await repo.findOwnedBookingType(tx, userId, id);
     if (!current) throw new NotFoundError();
+    if (patch.requiresApproval && !current.requiresApproval) await requireFeature(tx, userId, 'bookingApproval');
     const placed =
       patch.location !== undefined || patch.locationLat !== undefined || patch.locationLng !== undefined
         ? applyPlacePatch(

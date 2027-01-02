@@ -1,7 +1,9 @@
 // Calendar grant checks for route handlers (phase 6b). One place decides: resolveAccess over
 // repo inputs, then every read/write path goes through accessibleCalendars or calendarAccess.
+
 import { type AccessLevel, accessAtLeast, resolveAccess } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
+import { pausedConnectionIds } from '@/billing';
 
 /** A calendar the viewer can see at freebusy or higher (own or shared). */
 export type AccessibleCalendar = {
@@ -12,6 +14,8 @@ export type AccessibleCalendar = {
   hidden: boolean;
   /** The calendar's color, or for a shared one the viewer's own pick when they made one. */
   color: string;
+  /** Read-only only because its connection is over the owner's plan. */
+  paused?: true;
 };
 
 export { accessAtLeast };
@@ -41,13 +45,29 @@ export async function calendarAccess(
     hidden = pref?.hidden ?? false;
     color = pref?.color ?? color;
   }
+  const { connectionId, ownerUserId } = input.calendar;
+  const paused = connectionId !== null && (await pausedConnectionIds(db, ownerUserId)).has(connectionId);
   return {
-    calendar: input.calendar,
+    calendar: paused ? { ...input.calendar, readOnly: true } : input.calendar,
+    ...(paused && { paused }),
     access,
     owner: { id: input.calendar.ownerUserId, name: input.ownerName },
     hidden,
     color,
   };
+}
+
+/** Calendars of a connection over its owner's plan take no writes. */
+async function readOnlyWhenPaused(db: Db | Executor, list: AccessibleCalendar[]): Promise<AccessibleCalendar[]> {
+  const paused = new Set<string>();
+  // One after another, for the same reason as below.
+  for (const owner of new Set(list.filter((a) => a.calendar.connectionId).map((a) => a.calendar.ownerUserId)))
+    for (const id of await pausedConnectionIds(db, owner)) paused.add(id);
+  return list.map((a) =>
+    a.calendar.connectionId && paused.has(a.calendar.connectionId)
+      ? { ...a, paused: true as const, calendar: { ...a.calendar, readOnly: true } }
+      : a,
+  );
 }
 
 /**
@@ -103,5 +123,5 @@ export async function accessibleCalendars(
   }
 
   shared.sort((a, b) => a.calendar.createdAt.getTime() - b.calendar.createdAt.getTime());
-  return [...own, ...shared];
+  return readOnlyWhenPaused(db, [...own, ...shared]);
 }

@@ -1,6 +1,8 @@
 // A user's circles: named groups of other people on the instance, private to their owner.
+
 import { NotFoundError, ValidationError } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
+import { directoryIsPrivate } from './directory';
 import { PEOPLE_LIMITS } from './schemas';
 
 /** Default palette for new circles (matches the web calendar swatches). */
@@ -43,11 +45,12 @@ export type CirclePatchInput = {
   avatarImage?: string | null;
 };
 
-export const listPeople = (db: Db, userId: string): Promise<repo.Person[]> => repo.listPeople(db, userId);
+export const listPeople = (db: Db, userId: string): Promise<repo.Person[]> =>
+  repo.listPeople(db, userId, directoryIsPrivate());
 
 /** Matches for Follow someone. Two characters minimum is checked by the route. */
 export const searchPeople = (db: Db, userId: string, q: string): Promise<repo.Person[]> =>
-  repo.searchPeople(db, userId, q, 20);
+  repo.searchPeople(db, userId, q, 20, directoryIsPrivate());
 
 export const listCircles = (db: Db, userId: string): Promise<repo.CircleWithMembers[]> => repo.listCircles(db, userId);
 

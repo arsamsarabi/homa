@@ -12,7 +12,7 @@ export const SCOPE_RESOURCE = 'homa';
 /** POSTs that only read: queries whose input is too big for a URL. A `read` key may call them. */
 const READ_ONLY_POSTS = ['/api/availability', '/api/plan/preview'];
 
-const BLOCKED_PREFIXES = ['/api/auth', '/api/admin', '/api/api-keys'];
+const BLOCKED_PREFIXES = ['/api/auth', '/api/admin', '/api/api-keys', '/api/billing'];
 
 /** Paths under /api that no key may call, whatever its scopes. */
 export function blockedForKeys(path: string): boolean {

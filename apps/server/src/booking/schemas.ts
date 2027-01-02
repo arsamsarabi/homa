@@ -48,6 +48,7 @@ export const BookingTypePatch = TypeFields.partial().openapi('BookingTypePatch')
 
 export const BookingType = TypeFields.extend({
   id: z.uuid(),
+  overLimit: z.boolean().openapi({ description: 'Over your plan: the public page answers 404' }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 }).openapi('BookingType');

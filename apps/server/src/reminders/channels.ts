@@ -1,7 +1,9 @@
 // The channels a notification goes out on. In-app is the notification row itself (the bell); the
 // rest each get a delivery row that the job sends and retries: `push` (every browser the user
 // subscribed) and `channel:{id}` for each of the user's channels that takes the notification's kind.
+
 import { type Db, type Executor, type ReminderKind, repo } from '@homa/db';
+import { limitsFor } from '@/billing';
 
 /** A send failed. `retriable` failures are tried again with backoff; others fail the delivery. */
 export class DeliveryError extends Error {
@@ -39,7 +41,10 @@ export async function deliveriesFor(
 ): Promise<{ notificationId: string; channel: string }[]> {
   const owners = [...new Set(list.map((n) => n.ownerUserId))];
   const withPush = await repo.usersWithPush(db, owners);
-  const channels = await repo.listEnabledChannels(db, owners);
+  const enabled = await repo.listEnabledChannels(db, owners);
+  const allowed = new Set<string>();
+  for (const owner of owners) if ((await limitsFor(db, owner)).channels) allowed.add(owner);
+  const channels = enabled.filter((c) => c.kind === 'email' || allowed.has(c.ownerUserId));
   return list.flatMap((n) => {
     const kind = channelKind(notificationKind(n));
     return [

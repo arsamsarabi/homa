@@ -1,5 +1,6 @@
 // The MCP endpoint (9b): Streamable HTTP at /mcp, stateless (a new server and transport per
 // request), authenticated with a `read` or `write` API key. Outside /api, like /feeds.
+
 import type { Db } from '@homa/db';
 import { repo } from '@homa/db';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -7,6 +8,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { Hono } from 'hono';
 import { bearerKey, checkKey, INVALID_KEY, KEY_NOT_ALLOWED } from '@/api-keys';
 import type { Auth } from '@/auth';
+import { requireFeature } from '@/billing';
 import { version } from '@/http/openapi';
 import { type Dispatch, registerTools } from './tools';
 
@@ -22,6 +24,7 @@ export function mcpApi(deps: { db: Db; auth: Auth; fetch: (req: Request) => Resp
     }
     if (!check.scopes.includes('read') && !check.scopes.includes('write'))
       return c.json({ error: KEY_NOT_ALLOWED }, 403);
+    await requireFeature(deps.db, check.userId, 'apiKeys');
 
     const api: Dispatch = async (method: string, path: string, body?: unknown) => {
       const res = await deps.fetch(

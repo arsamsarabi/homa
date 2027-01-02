@@ -5,7 +5,13 @@ import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
 import { type Auth, requireUser, type UserVars } from '@/auth';
 import { errorResponses as errors, jsonBody, jsonContent, newApi } from '@/http/openapi';
 import type { NotifySettings } from '@/reminders';
-import { createBookingType, deleteBookingType, listBookingTypes, updateBookingType } from './booking-types-service';
+import {
+  createBookingType,
+  deleteBookingType,
+  listBookingTypes,
+  servedTypeIds,
+  updateBookingType,
+} from './booking-types-service';
 import { answerBooking, type BookingMail, cancelBooking, listBookings } from './bookings-service';
 import { bookingOut, bookingTypeOut } from './responses';
 import { Booking, BookingType, BookingTypeInput, BookingTypePatch, Id } from './schemas';
@@ -29,6 +35,7 @@ const r = {
     summary: 'Make a booking type, bookable at /b/{username}/{slug}',
     request: jsonBody(BookingTypeInput),
     responses: {
+      402: errors[402],
       201: jsonContent(BookingType, 'Made'),
       400: errors[400],
       401: errors[401],
@@ -43,6 +50,7 @@ const r = {
     summary: 'Change a booking type',
     request: { params: Id, ...jsonBody(BookingTypePatch) },
     responses: {
+      402: errors[402],
       200: jsonContent(BookingType, 'Changed'),
       400: errors[400],
       401: errors[401],
@@ -119,16 +127,22 @@ export function bookingApi(deps?: {
   };
   const mail = (): BookingMail | undefined => bookingMail(deps);
   return app
-    .openapi(r.listTypes, async (c) => c.json((await listBookingTypes(db(), c.var.userId)).map(bookingTypeOut), 200))
-    .openapi(r.createType, async (c) =>
-      c.json(bookingTypeOut(await createBookingType(db(), c.var.userId, c.req.valid('json'))), 201),
-    )
-    .openapi(r.updateType, async (c) =>
-      c.json(
-        bookingTypeOut(await updateBookingType(db(), c.var.userId, c.req.valid('param').id, c.req.valid('json'))),
+    .openapi(r.listTypes, async (c) => {
+      const types = await listBookingTypes(db(), c.var.userId);
+      const served = await servedTypeIds(db(), c.var.userId);
+      return c.json(
+        types.map((t) => bookingTypeOut(t, served)),
         200,
-      ),
-    )
+      );
+    })
+    .openapi(r.createType, async (c) => {
+      const row = await createBookingType(db(), c.var.userId, c.req.valid('json'));
+      return c.json(bookingTypeOut(row, await servedTypeIds(db(), c.var.userId)), 201);
+    })
+    .openapi(r.updateType, async (c) => {
+      const row = await updateBookingType(db(), c.var.userId, c.req.valid('param').id, c.req.valid('json'));
+      return c.json(bookingTypeOut(row, await servedTypeIds(db(), c.var.userId)), 200);
+    })
     .openapi(r.deleteType, async (c) => {
       await deleteBookingType(db(), c.var.userId, c.req.valid('param').id);
       return c.body(null, 204);

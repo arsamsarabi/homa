@@ -2,7 +2,8 @@
 // outbox (CalDAV, Google and Microsoft), then pulls each calendar with the provider's adapter outside any transaction and
 // applies the result in one transaction per calendar. A failure is stored on the connection as a
 // message safe to show (never the URL or a password) and never stops the run.
-import { UnavailableError, ValidationError } from '@homa/core';
+
+import { FREE_LIMITS, UnavailableError, ValidationError } from '@homa/core';
 import { type Db, repo } from '@homa/db';
 import {
   type CaldavCredentials,
@@ -21,6 +22,7 @@ import {
   type SyncCursor,
   SyncError,
 } from '@homa/sync';
+import { billingOn } from '@/billing';
 import { errorFields, log } from '@/log';
 import { applyPull, conflictNotice } from './apply-pull';
 import { pushOutbox } from './outbox-push';
@@ -213,7 +215,12 @@ export async function syncDueConnections(
 ): Promise<Record<SyncOutcome, number>> {
   const counts: Record<SyncOutcome, number> = { changed: 0, unchanged: 0, failed: 0, busy: 0 };
   if (!settings.key) return counts;
-  const due = await repo.listDueConnections(db, new Date(now.getTime() - settings.intervalMinutes * 60_000), BATCH);
+  const due = await repo.listDueConnections(
+    db,
+    new Date(now.getTime() - settings.intervalMinutes * 60_000),
+    BATCH,
+    billingOn() ? FREE_LIMITS.connections : undefined,
+  );
   for (const { id } of due) {
     try {
       counts[await syncConnection(db, settings, id, now)]++;
@@ -237,7 +244,12 @@ export async function pushDueOutboxes(
 ): Promise<{ connections: number; busy: number; failed: number }> {
   const counts = { connections: 0, busy: 0, failed: 0 };
   if (!settings.key) return counts;
-  for (const { id } of await repo.listOutboxConnections(db, now, BATCH)) {
+  for (const { id } of await repo.listOutboxConnections(
+    db,
+    now,
+    BATCH,
+    billingOn() ? FREE_LIMITS.connections : undefined,
+  )) {
     const connection = await repo.claimConnection(db, id, new Date(now.getTime() - STALE_CLAIM_MS), {
       pushOnly: true,
     });

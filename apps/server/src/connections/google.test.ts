@@ -1,12 +1,14 @@
 // Google connections end to end against the fake Google in @homa/sync/testing: the OAuth start and
 // callback (PKCE, state bound to the user), choosing calendars, pulls, pushes through the outbox,
 // a 412 conflict, a calendar deleted on Google, invalid_grant, and another user's access. Skipped without TEST_DATABASE_URL.
+
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
-import { schema } from '@homa/db';
+import { repo, schema } from '@homa/db';
 import { DEFAULT_FETCH_POLICY, googleEventId, parseCredentialKey } from '@homa/sync';
 import { type FakeGoogle, fakeGoogle } from '@homa/sync/testing';
 import { eq } from 'drizzle-orm';
+import { setBilling } from '@/billing';
 import { createApp } from '@/http';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
 import { pushDueOutboxes } from './sync-service';
@@ -160,6 +162,30 @@ describe.skipIf(!testDatabaseUrl)('Google connections', () => {
     expect(g.tokenRequests).toEqual([]);
     // Without a session at all.
     expect((await callback('', flow, { code: 'good-code', state })).status).toBe(401);
+  });
+
+  test('with limits on, a third account is refused at the start and again on the way back', async () => {
+    const cookie = await signUp('cleo@example.com');
+    const [user] = await t.db.select().from(schema.users).where(eq(schema.users.email, 'cleo@example.com'));
+    const { state, flow } = await start(cookie);
+    for (let i = 0; i < 2; i++)
+      await repo.insertConnection(t.db, {
+        id: crypto.randomUUID(),
+        ownerUserId: user?.id ?? '',
+        provider: 'caldav',
+        credentials: 'x',
+        label: 'x',
+      });
+    setBilling(true);
+    try {
+      const refused = await req('GET', '/connections/google/start', cookie);
+      expect(refused.headers.get('location')).toBe('/settings?googleError=limit');
+      const back = await callback(cookie, flow, { code: 'good-code', state });
+      expect(back.headers.get('location')).toBe('/settings?googleError=limit');
+      expect(await connections(cookie)).toHaveLength(2);
+    } finally {
+      setBilling(false);
+    }
   });
 
   test('a denied consent or a refused code saves nothing', async () => {

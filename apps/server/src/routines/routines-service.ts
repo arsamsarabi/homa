@@ -1,6 +1,7 @@
 // Routines for one user (8a): create, change, pause, archive, re-place and delete, with each
 // routine's stats; and ticking runs done or skipped. Runs are placed by ./placing.
 // See docs/design/phase-8a-routines.md ("The routine", "Placing runs", "API").
+
 import {
   NotFoundError,
   type RoutineStats,
@@ -11,6 +12,7 @@ import {
   weekOf,
 } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
+import { activeIds, requireRoom } from '@/billing';
 import { requireEditCalendar } from '@/calendar/calendars-service';
 import { deleteEvent, setEventReminders, updateEvent } from '@/calendar/events-service';
 import { placeRoutine, toRun, weekStartOf } from './placing';
@@ -26,6 +28,8 @@ export type RoutineView = repo.RoutineRow & {
   stats: RoutineStats;
   /** The next open run that hasn't ended. */
   nextRun: repo.RunRow | null;
+  /** Over the plan's allowance: no new sessions are placed. */
+  overLimit: boolean;
   /** Runs this week is short of its target: "Couldn't fit 1 run this week". */
   unplacedThisWeek: number;
 };
@@ -70,12 +74,15 @@ async function views(
     rows.map((r) => r.id),
   );
   const weekStartDay = await weekStartOf(db, userId);
+  const live = (await repo.listRoutines(db, userId)).filter((r) => !r.pausedAt && !r.archivedAt);
+  const active = await activeIds(db, userId, 'routines', live);
   return rows.map((r) => {
     const own = runs.filter((x) => x.routineId === r.id);
     const thisWeek = weekOf(now, weekStartDay, r.tz);
     const inThisWeek = own.filter((x) => weekOf(x.startsAt, weekStartDay, r.tz).equals(thisWeek)).length;
     return {
       ...r,
+      overLimit: !r.pausedAt && !r.archivedAt && !active.has(r.id),
       stats: routineStats(own.map(toRun), r.perWeek, weekStartDay, r.tz, now),
       nextRun: own.find((x) => x.status === 'open' && x.endsAt > now) ?? null,
       unplacedThisWeek: r.pausedAt || r.archivedAt ? 0 : Math.max(0, r.perWeek - inThisWeek),
@@ -111,11 +118,18 @@ export async function createRoutine(
   const f = normalized({ ...input, tz });
   const row = await db.transaction(async (tx) => {
     await check(tx, userId, f, true);
+    await requireRoutineRoom(tx, userId);
     const created = await repo.insertRoutine(tx, userId, f);
     await placeRoutine(tx, userId, created.id, now);
     return created;
   });
   return getRoutine(db, userId, row.id, now);
+}
+
+/** Room for one more routine that is neither paused nor archived. */
+async function requireRoutineRoom(tx: Executor, userId: string): Promise<void> {
+  const live = (await repo.listRoutines(tx, userId)).filter((r) => !r.pausedAt && !r.archivedAt);
+  await requireRoom(tx, userId, 'routines', live.length);
 }
 
 /** Deletes the open future runs and their events; runs first, so deleting their events doesn't skip them. */
@@ -125,7 +139,7 @@ async function removeOpenFutureRuns(tx: Executor, userId: string, id: string, no
     tx,
     open.map((r) => r.id),
   );
-  for (const run of open) if (run.eventId) await deleteEvent(tx, userId, run.eventId);
+  for (const run of open) if (run.eventId) await deleteEvent(tx, userId, run.eventId, 'all', undefined, true);
 }
 
 /**
@@ -149,6 +163,8 @@ export async function updateRoutine(
   const reminderChanged = changes.reminderMinutes !== undefined && changes.reminderMinutes !== current.reminderMinutes;
   await db.transaction(async (tx) => {
     await check(tx, userId, { ...current, ...changes }, calendarChanged);
+    if ((paused === false && current.pausedAt) || (archived === false && current.archivedAt))
+      await requireRoutineRoom(tx, userId);
     if (archived && !current.archivedAt) await removeOpenFutureRuns(tx, userId, id, now);
     if (calendarChanged || titleChanged || reminderChanged)
       for (const run of await repo.listOpenFutureRuns(tx, id, now)) {
@@ -223,7 +239,7 @@ export async function deleteRun(
   if (refill && ended) throw new ValidationError("A past session can't be replaced");
   return db.transaction(async (tx) => {
     if (refill) await repo.deleteRuns(tx, [run.id]);
-    if (run.eventId) await deleteEvent(tx, userId, run.eventId);
+    if (run.eventId) await deleteEvent(tx, userId, run.eventId, 'all', undefined, true);
     if (!refill) {
       // The user took the session off the calendar, so it's skipped; one done and over stays done.
       if (!(ended && run.status === 'done')) await repo.setRunStatus(tx, run.id, 'skipped', now);

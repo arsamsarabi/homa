@@ -2,7 +2,8 @@
 // accounts alike: list the calendars on it, and choose which of them sync. Each chosen calendar
 // becomes a local calendar tied to its remote id; one the user can't write to on the server stays
 // read-only here. Unchoosing a calendar removes the local copy only, never anything on the server.
-import { NotFoundError, ValidationError } from '@homa/core';
+
+import { NotFoundError, PlanLimitError, ValidationError } from '@homa/core';
 import { type Db, repo } from '@homa/db';
 import {
   type CaldavCredentials,
@@ -12,6 +13,7 @@ import {
   type RemoteCalendar,
   SyncError,
 } from '@homa/sync';
+import { accountCount, pausedConnectionIds, requireRoom } from '@/billing';
 import { type ConnectionView, view } from './connections-service';
 import { adapterFor, credentialsOf, failureMessage, floatingTzOf, requireKey, syncConnection } from './sync-service';
 import type { SyncSettings } from './sync-settings';
@@ -36,6 +38,7 @@ export async function addCaldav(
   input: CaldavInput,
 ): Promise<ConnectionView> {
   const key = requireKey(settings);
+  await requireRoom(db, userId, 'connections', await accountCount(db, userId));
   let server: URL;
   try {
     server = parseFeedUrl(input.serverUrl);
@@ -127,6 +130,7 @@ export async function chooseCalendars(
   remoteIds: readonly string[],
 ): Promise<ConnectionView> {
   const connection = await accountConnection(db, userId, id);
+  if ((await pausedConnectionIds(db, userId)).has(id)) throw new PlanLimitError('connections');
   const remote = new Map((await remoteList(db, settings, connection)).map((c) => [c.remoteId, c]));
   const wanted = new Set(remoteIds);
   const local = await repo.listConnectionCalendars(db, [id]);

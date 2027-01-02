@@ -10,6 +10,15 @@ const isKey = (v: string): boolean => {
   }
 };
 
+const STRIPE_VARS = [
+  'HOMA_STRIPE_SECRET_KEY',
+  'HOMA_STRIPE_WEBHOOK_SECRET',
+  'HOMA_STRIPE_PRICE_PRO_MONTH',
+  'HOMA_STRIPE_PRICE_PRO_YEAR',
+  'HOMA_STRIPE_PRICE_FAMILY_MONTH',
+  'HOMA_STRIPE_PRICE_FAMILY_YEAR',
+] as const;
+
 const Env = z
   .object({
     DATABASE_URL: z.string().url(),
@@ -110,6 +119,28 @@ const Env = z
       .enum(['true', 'false'])
       .default('true')
       .transform((v) => v === 'true'),
+    // The hosted instance sells plans: with this on, free accounts have limits. Off (self-hosted): no limits.
+    HOMA_BILLING: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+    // Web payments (Stripe Managed Payments): the keys and price ids. All of them or none.
+    HOMA_STRIPE_SECRET_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+    HOMA_STRIPE_WEBHOOK_SECRET: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+    HOMA_STRIPE_PRICE_PRO_MONTH: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+    HOMA_STRIPE_PRICE_PRO_YEAR: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+    HOMA_STRIPE_PRICE_FAMILY_MONTH: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+    HOMA_STRIPE_PRICE_FAMILY_YEAR: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+    // Store purchases (RevenueCat): the secret API key and the value its webhook sends as Authorization.
+    HOMA_REVENUECAT_SECRET_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+    HOMA_REVENUECAT_WEBHOOK_AUTH: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+    // User ids whose sandbox store purchases count (testers, App Review), comma-separated.
+    HOMA_REVENUECAT_SANDBOX_USERS: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+    // Strangers share the instance: people are listed only when linked to you, or found by exact email.
+    HOMA_PRIVATE_DIRECTORY: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
     // A public demo: everyone shares one seeded account, and nothing leaves the server (no email,
     // channels, push or connected calendars). Wipes nothing by itself; see docs/self-hosting/demo.md.
     HOMA_DEMO: z
@@ -176,6 +207,26 @@ const Env = z
       path: ['HOMA_DEMO'],
     },
   )
+  .refine(
+    (env) => {
+      const n = STRIPE_VARS.filter((k) => env[k]).length;
+      return n === 0 || n === STRIPE_VARS.length;
+    },
+    { message: `set all of ${STRIPE_VARS.join(', ')}, or none`, path: ['HOMA_STRIPE_SECRET_KEY'] },
+  )
+  .refine((env) => !env.HOMA_REVENUECAT_SECRET_KEY === !env.HOMA_REVENUECAT_WEBHOOK_AUTH, {
+    message: 'set both HOMA_REVENUECAT_SECRET_KEY and HOMA_REVENUECAT_WEBHOOK_AUTH, or neither',
+    path: ['HOMA_REVENUECAT_WEBHOOK_AUTH'],
+  })
+  // Anything starting "Bearer" would be read as a Homa API key before the webhook sees it.
+  .refine((env) => !/^bearer\b/i.test(env.HOMA_REVENUECAT_WEBHOOK_AUTH ?? ''), {
+    message: 'HOMA_REVENUECAT_WEBHOOK_AUTH must not start with "Bearer"',
+    path: ['HOMA_REVENUECAT_WEBHOOK_AUTH'],
+  })
+  .refine((env) => !env.HOMA_BILLING || env.HOMA_STRIPE_SECRET_KEY || env.HOMA_REVENUECAT_SECRET_KEY, {
+    message: 'HOMA_BILLING=true needs a way to pay: set the HOMA_STRIPE_* or HOMA_REVENUECAT_* values',
+    path: ['HOMA_BILLING'],
+  })
   .transform((env) => ({
     ...env,
     HOMA_REQUIRE_EMAIL_VERIFICATION: env.HOMA_REQUIRE_EMAIL_VERIFICATION ?? Boolean(env.HOMA_SMTP_URL),

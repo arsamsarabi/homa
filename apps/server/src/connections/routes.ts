@@ -1,11 +1,13 @@
 // REST routes for connected calendars. Every route needs a signed-in user and only sees their own
 // connections; handlers validate, call the service and map the result.
+
 import type { Db } from '@homa/db';
 import { caldavProvider, HOLIDAY_CATALOG } from '@homa/sync';
 import { createRoute, type OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { type Auth, requireUser, type UserVars } from '@/auth';
+import { hasAccountRoom } from '@/billing';
 import { calendarOut } from '@/calendar';
 import { errorResponses as errors, jsonBody, jsonContent, newApi } from '@/http/openapi';
 import * as caldav from './caldav-service';
@@ -66,7 +68,13 @@ const r = {
     description:
       'Checks the account with an app password (iCloud, Fastmail, Nextcloud and other CalDAV servers) and saves it without calendars; choose them next with PUT /connections/{id}/calendars. The password is stored encrypted and never returned.',
     request: jsonBody(CaldavInput),
-    responses: { 201: jsonContent(Connection, 'Connected'), 400: errors[400], 401: errors[401], 503: unavailable },
+    responses: {
+      402: errors[402],
+      201: jsonContent(Connection, 'Connected'),
+      400: errors[400],
+      401: errors[401],
+      503: unavailable,
+    },
   }),
   startGoogle: createRoute({
     method: 'get',
@@ -85,7 +93,7 @@ const r = {
     tags,
     summary: 'Where Google sends the user back',
     description:
-      'Saves the account without calendars and redirects to /settings?google={connection id}, where the user chooses them; on failure to /settings?googleError=denied|state|failed.',
+      'Saves the account without calendars and redirects to /settings?google={connection id}, where the user chooses them; on failure to /settings?googleError=denied|state|failed|limit (the plan’s accounts are full).',
     request: { query: OAuthCallbackQuery },
     responses: { 302: { description: 'Back to the settings page' }, 401: errors[401], 503: googleUnavailable },
   }),
@@ -106,7 +114,7 @@ const r = {
     tags,
     summary: 'Where Microsoft sends the user back',
     description:
-      'Saves the account without calendars and redirects to /settings?microsoft={connection id}, where the user chooses them; on failure to /settings?microsoftError=denied|state|failed.',
+      'Saves the account without calendars and redirects to /settings?microsoft={connection id}, where the user chooses them; on failure to /settings?microsoftError=denied|state|failed|limit (the plan’s accounts are full).',
     request: { query: OAuthCallbackQuery },
     responses: { 302: { description: 'Back to the settings page' }, 401: errors[401], 503: microsoftUnavailable },
   }),
@@ -159,7 +167,13 @@ const r = {
     summary: 'Sync a connection now',
     description: 'Answers with the connection after the sync; a failure shows in its status and lastError.',
     request: { params: Id },
-    responses: { 200: jsonContent(Connection, 'After the sync'), 401: errors[401], 404: errors[404], 503: unavailable },
+    responses: {
+      402: errors[402],
+      200: jsonContent(Connection, 'After the sync'),
+      401: errors[401],
+      404: errors[404],
+      503: unavailable,
+    },
   }),
   deleteConnection: createRoute({
     method: 'delete',
@@ -180,9 +194,10 @@ const r = {
   }),
 };
 
-const connectionOut = ({ connection: c, calendars }: service.ConnectionView): z.infer<typeof Connection> => ({
+const connectionOut = ({ connection: c, calendars, paused }: service.ConnectionView): z.infer<typeof Connection> => ({
   id: c.id,
   provider: c.provider,
+  paused,
   label: c.label,
   // shortcut: the CalDAV host is read from the label ("ada on caldav.icloud.com"), since the server
   // URL is encrypted; store the host in its own column if a provider needs more than the host.
@@ -231,6 +246,9 @@ export function connectionsApi(deps?: { db: Db; auth: Auth; sync?: SyncSettings 
     });
     return url;
   };
+  /** A full plan goes straight back to Settings: this is a page load, so a 402 would show raw JSON. */
+  const startOrRefuse = async (c: Context<UserVars>, provider: OAuthProvider): Promise<string> =>
+    (await hasAccountRoom(db(), c.var.userId)) ? start(c, provider) : `${SETTINGS}?${provider}Error=limit`;
   /** Finishes the flow; returns the settings page to go back to, with the outcome. */
   const callback = async (
     c: Context<UserVars>,
@@ -255,9 +273,9 @@ export function connectionsApi(deps?: { db: Db; auth: Auth; sync?: SyncSettings 
     .openapi(r.addCaldav, async (c) =>
       c.json(connectionOut(await caldav.addCaldav(db(), settings, c.var.userId, c.req.valid('json'))), 201),
     )
-    .openapi(r.startGoogle, (c) => c.redirect(start(c, 'google'), 302))
+    .openapi(r.startGoogle, async (c) => c.redirect(await startOrRefuse(c, 'google'), 302))
     .openapi(r.googleCallback, async (c) => c.redirect(await callback(c, 'google', c.req.valid('query')), 302))
-    .openapi(r.startMicrosoft, (c) => c.redirect(start(c, 'microsoft'), 302))
+    .openapi(r.startMicrosoft, async (c) => c.redirect(await startOrRefuse(c, 'microsoft'), 302))
     .openapi(r.microsoftCallback, async (c) => c.redirect(await callback(c, 'microsoft', c.req.valid('query')), 302))
     .openapi(r.remoteCalendars, async (c) =>
       c.json(

@@ -62,7 +62,7 @@ const r = {
     tags,
     summary: 'Create a draft poll; you are always in it, and required',
     request: jsonBody(PollInput),
-    responses: { 201: jsonContent(Poll, 'Created'), 400: errors[400], 401: errors[401] },
+    responses: { 402: errors[402], 201: jsonContent(Poll, 'Created'), 400: errors[400], 401: errors[401] },
   }),
   suggest: createRoute({
     method: 'post',
@@ -71,7 +71,12 @@ const r = {
     tags,
     summary: 'Up to 10 times when the required people are free, most others free first',
     request: jsonBody(SuggestInput),
-    responses: { 200: jsonContent(z.array(Suggestion), 'Suggestions'), 400: errors[400], 401: errors[401] },
+    responses: {
+      402: errors[402],
+      200: jsonContent(z.array(Suggestion), 'Suggestions'),
+      400: errors[400],
+      401: errors[401],
+    },
   }),
   get: createRoute({
     method: 'get',
@@ -89,7 +94,7 @@ const r = {
     tags,
     summary: 'Change a poll (organizer); the length only while it is a draft',
     request: { params: Id, ...jsonBody(PollPatch) },
-    responses: one,
+    responses: { ...one, 402: errors[402] },
   }),
   remove: createRoute({
     method: 'delete',

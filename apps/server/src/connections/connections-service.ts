@@ -1,13 +1,20 @@
 // Connected calendars for one user: subscribe to an ICS feed (by URL or from the holiday catalog),
 // list, sync now, remove. Renaming and recoloring use the calendar routes.
-import { NotFoundError, ValidationError } from '@homa/core';
+
+import { NotFoundError, PlanLimitError, ValidationError } from '@homa/core';
 import { type Db, repo } from '@homa/db';
 import { EMPTY_CURSOR, encryptCredentials, findHolidayFeed, icsAdapter, parseFeedUrl, SyncError } from '@homa/sync';
+import { pausedConnectionIds } from '@/billing';
 import { applyPull } from './apply-pull';
 import { failureMessage, requireKey, syncConnection } from './sync-service';
 import type { SyncSettings } from './sync-settings';
 
-export type ConnectionView = { connection: repo.ConnectionRow; calendars: repo.CalendarRow[] };
+export type ConnectionView = {
+  connection: repo.ConnectionRow;
+  calendars: repo.CalendarRow[];
+  /** Over the plan's allowance: not synced, and its calendars are read-only. */
+  paused: boolean;
+};
 
 export type SubscribeInput = ({ url: string } | { holidayId: string }) & { name?: string; color?: string };
 
@@ -17,8 +24,10 @@ export async function listConnections(db: Db, userId: string): Promise<Connectio
     db,
     connections.map((c) => c.id),
   );
+  const paused = await pausedConnectionIds(db, userId);
   return connections.map((connection) => ({
     connection,
+    paused: paused.has(connection.id),
     calendars: calendars.filter((c) => c.connectionId === connection.id),
   }));
 }
@@ -26,7 +35,11 @@ export async function listConnections(db: Db, userId: string): Promise<Connectio
 export async function view(db: Db, userId: string, id: string): Promise<ConnectionView> {
   const connection = await repo.findOwnedConnection(db, userId, id);
   if (!connection) throw new NotFoundError();
-  return { connection, calendars: await repo.listConnectionCalendars(db, [id]) };
+  return {
+    connection,
+    calendars: await repo.listConnectionCalendars(db, [id]),
+    paused: (await pausedConnectionIds(db, userId)).has(id),
+  };
 }
 
 /** Turns a refused or unreadable feed into a 400 with the reason. */
@@ -91,7 +104,8 @@ export async function subscribe(
 
 /** Syncs the user's connection now and returns it with the outcome (status and last error). */
 export async function syncNow(db: Db, settings: SyncSettings, userId: string, id: string): Promise<ConnectionView> {
-  await view(db, userId, id); // 404 unless it's the user's
+  const { paused } = await view(db, userId, id); // 404 unless it's the user's
+  if (paused) throw new PlanLimitError('connections');
   requireKey(settings);
   await syncConnection(db, settings, id);
   return view(db, userId, id);
