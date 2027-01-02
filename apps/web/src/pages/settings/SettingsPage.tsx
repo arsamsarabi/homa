@@ -32,9 +32,10 @@ export function SettingsPage(): JSX.Element {
   const { hash } = useLocation();
   // A Google or Microsoft callback lands on Calendars, where its picker opens.
   const fromCallback = Boolean(search.google || search.googleError || search.microsoft || search.microsoftError);
-  const tab: SettingsTab = search.tab ?? (search.billing ? 'plan' : fromCallback ? 'calendars' : 'general');
+  const asked: SettingsTab = search.tab ?? (search.billing ? 'plan' : fromCallback ? 'calendars' : 'general');
   // No tab on an instance without paid plans.
   const paid = useBilling().data?.enabled;
+  const tab: SettingsTab = asked === 'plan' && paid === false ? 'general' : asked;
   const tabs = SETTINGS_TABS.filter((x) => x !== 'plan' || paid);
   const pick = (next: SettingsTab): void => void navigate({ to: '/settings', search: { tab: next }, replace: true });
   useLayoutEffect(() => {

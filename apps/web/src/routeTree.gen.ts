@@ -24,8 +24,8 @@ import { Route as AppRemindersRouteImport } from './routes/_app/reminders'
 import { Route as AppSearchRouteImport } from './routes/_app/search'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
+import { Route as FamilyJoinRouteImport } from './routes/family.join'
 import { Route as PTokenRouteImport } from './routes/p.$token'
-import { Route as AppFamilyJoinRouteImport } from './routes/_app/family.join'
 import { Route as AppPollsIndexRouteImport } from './routes/_app/polls.index'
 import { Route as AppPollsPollIdRouteImport } from './routes/_app/polls.$pollId'
 import { Route as AppRoutinesIndexRouteImport } from './routes/_app/routines.index'
@@ -107,15 +107,15 @@ const AppTasksRoute = AppTasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => AppRoute,
 } as any)
+const FamilyJoinRoute = FamilyJoinRouteImport.update({
+  id: '/family/join',
+  path: '/family/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PTokenRoute = PTokenRouteImport.update({
   id: '/p/$token',
   path: '/p/$token',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AppFamilyJoinRoute = AppFamilyJoinRouteImport.update({
-  id: '/family/join',
-  path: '/family/join',
-  getParentRoute: () => AppRoute,
 } as any)
 const AppPollsIndexRoute = AppPollsIndexRouteImport.update({
   id: '/polls/',
@@ -163,8 +163,8 @@ export interface FileRoutesByFullPath {
   '/search': typeof AppSearchRoute
   '/settings': typeof AppSettingsRoute
   '/tasks': typeof AppTasksRoute
+  '/family/join': typeof FamilyJoinRoute
   '/p/$token': typeof PTokenRoute
-  '/family/join': typeof AppFamilyJoinRoute
   '/polls/$pollId': typeof AppPollsPollIdRoute
   '/routines/$routineId': typeof AppRoutinesRoutineIdRoute
   '/b/$username/$slug': typeof BUsernameSlugRoute
@@ -186,9 +186,9 @@ export interface FileRoutesByTo {
   '/search': typeof AppSearchRoute
   '/settings': typeof AppSettingsRoute
   '/tasks': typeof AppTasksRoute
+  '/family/join': typeof FamilyJoinRoute
   '/p/$token': typeof PTokenRoute
   '/': typeof AppIndexRoute
-  '/family/join': typeof AppFamilyJoinRoute
   '/polls/$pollId': typeof AppPollsPollIdRoute
   '/routines/$routineId': typeof AppRoutinesRoutineIdRoute
   '/b/$username/$slug': typeof BUsernameSlugRoute
@@ -212,9 +212,9 @@ export interface FileRoutesById {
   '/_app/search': typeof AppSearchRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/tasks': typeof AppTasksRoute
+  '/family/join': typeof FamilyJoinRoute
   '/p/$token': typeof PTokenRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/family/join': typeof AppFamilyJoinRoute
   '/_app/polls/$pollId': typeof AppPollsPollIdRoute
   '/_app/routines/$routineId': typeof AppRoutinesRoutineIdRoute
   '/b/$username/$slug': typeof BUsernameSlugRoute
@@ -239,8 +239,8 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/tasks'
-    | '/p/$token'
     | '/family/join'
+    | '/p/$token'
     | '/polls/$pollId'
     | '/routines/$routineId'
     | '/b/$username/$slug'
@@ -262,9 +262,9 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/tasks'
+    | '/family/join'
     | '/p/$token'
     | '/'
-    | '/family/join'
     | '/polls/$pollId'
     | '/routines/$routineId'
     | '/b/$username/$slug'
@@ -287,9 +287,9 @@ export interface FileRouteTypes {
     | '/_app/search'
     | '/_app/settings'
     | '/_app/tasks'
+    | '/family/join'
     | '/p/$token'
     | '/_app/'
-    | '/_app/family/join'
     | '/_app/polls/$pollId'
     | '/_app/routines/$routineId'
     | '/b/$username/$slug'
@@ -306,6 +306,7 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  FamilyJoinRoute: typeof FamilyJoinRoute
   PTokenRoute: typeof PTokenRoute
   BUsernameSlugRoute: typeof BUsernameSlugRoute
   PJoinTokenRoute: typeof PJoinTokenRoute
@@ -418,19 +419,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTasksRouteImport
       parentRoute: typeof AppRoute
     }
+    '/family/join': {
+      id: '/family/join'
+      path: '/family/join'
+      fullPath: '/family/join'
+      preLoaderRoute: typeof FamilyJoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/p/$token': {
       id: '/p/$token'
       path: '/p/$token'
       fullPath: '/p/$token'
       preLoaderRoute: typeof PTokenRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_app/family/join': {
-      id: '/_app/family/join'
-      path: '/family/join'
-      fullPath: '/family/join'
-      preLoaderRoute: typeof AppFamilyJoinRouteImport
-      parentRoute: typeof AppRoute
     }
     '/_app/polls/': {
       id: '/_app/polls/'
@@ -486,7 +487,6 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppTasksRoute: typeof AppTasksRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppFamilyJoinRoute: typeof AppFamilyJoinRoute
   AppPollsPollIdRoute: typeof AppPollsPollIdRoute
   AppRoutinesRoutineIdRoute: typeof AppRoutinesRoutineIdRoute
   AppPollsIndexRoute: typeof AppPollsIndexRoute
@@ -502,7 +502,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppTasksRoute: AppTasksRoute,
   AppIndexRoute: AppIndexRoute,
-  AppFamilyJoinRoute: AppFamilyJoinRoute,
   AppPollsPollIdRoute: AppPollsPollIdRoute,
   AppRoutinesRoutineIdRoute: AppRoutinesRoutineIdRoute,
   AppPollsIndexRoute: AppPollsIndexRoute,
@@ -519,6 +518,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  FamilyJoinRoute: FamilyJoinRoute,
   PTokenRoute: PTokenRoute,
   BUsernameSlugRoute: BUsernameSlugRoute,
   PJoinTokenRoute: PJoinTokenRoute,

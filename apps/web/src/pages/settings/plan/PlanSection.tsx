@@ -11,6 +11,12 @@ import { PlanCards } from './PlanCards';
 /** How long to watch for the payment after checkout. */
 const WATCH_MS = 60_000;
 
+/** What switching does to the money, as the server asks Stripe for it. */
+function changeEffect(sub: Billing['subscription'] | undefined, to: PaidTier | undefined): string {
+  if (sub?.trial) return to === 'family' ? 'trialEnds' : 'trialStays';
+  return sub?.tier === 'family' && to === 'pro' ? 'familyLeaves' : 'prorated';
+}
+
 /** Settings → Plan: what you're on, buying, changing and managing it, and the family's seats. */
 export function PlanSection({ justPaid }: { justPaid: boolean }): JSX.Element {
   const { t, i18n } = useTranslation();
@@ -114,7 +120,7 @@ export function PlanSection({ justPaid }: { justPaid: boolean }): JSX.Element {
             change.mutate({ tier: switching, interval }, { onSettled: (): void => setSwitching(undefined) });
         }}
       >
-        <Text size="sm">{t('billing.switchBody')}</Text>
+        <Text size="sm">{t(`billing.switchBody.${changeEffect(sub, switching)}`)}</Text>
       </ConfirmDialog>
     </Stack>
   );

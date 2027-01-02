@@ -1926,7 +1926,12 @@
     "switch": "Switch to {{plan}}",
     "current": "Your plan is {{plan}}.",
     "switchTitle": "Change your plan?",
-    "switchBody": "The difference is charged or credited now.",
+    "switchBody": {
+      "prorated": "The difference is charged or credited now.",
+      "trialEnds": "Your free trial ends and you're charged for Family now.",
+      "trialStays": "Your free trial carries on. The first charge uses the new price.",
+      "familyLeaves": "The people in your family lose Pro. The unused part is credited."
+    },
     "switchConfirm": "Change plan",
     "renews": "Renews on {{date}}.",
     "ends": "Ends on {{date}}.",
@@ -1954,7 +1959,12 @@
       "joinBody": "This gives you Pro on someone's Family plan. It doesn't share either of your calendars.",
       "join": "Take the seat",
       "joined": "You're in the family.",
-      "badLink": "This invite link isn't valid for this account."
+      "badLink": "This invite link isn't valid for this account.",
+      "signInFirst": "Sign in, or create an account, with the email address the invite was sent to. Then open the invite link again."
+    },
+    "billed": {
+      "month": "Change to monthly billing",
+      "year": "Change to yearly billing"
     }
   }
 }

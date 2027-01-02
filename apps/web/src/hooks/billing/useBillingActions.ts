@@ -28,6 +28,8 @@ export function useBillingActions(): BillingActions {
     checkout: useMutation({
       mutationFn: async (body: PlanChoice): Promise<void> =>
         leaveFor.page(BillingLinkSchema.parse(await unwrap(homaClient.POST('/billing/checkout', { body }))).url),
+      // A 409 means they already have a plan: reading it again brings up "Manage billing".
+      onError: refresh,
     }),
     portal: useMutation({
       mutationFn: async (): Promise<void> =>

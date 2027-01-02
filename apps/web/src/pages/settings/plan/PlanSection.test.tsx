@@ -1,44 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { leaveFor } from '@/hooks/billing/useBillingActions';
+import { billingBody, paidLimits } from '@/testing/billing';
 import { json, renderApp, signedIn } from '@/testing/renderApp';
-
-const paid = {
-  connections: null,
-  openPolls: null,
-  bookingTypes: null,
-  routines: null,
-  planDays: null,
-  pollModes: true,
-  pollAssist: true,
-  bookingApproval: true,
-  channels: true,
-  apiKeys: true,
-  mobileExtras: true,
-};
-const free = {
-  connections: 2,
-  openPolls: 3,
-  bookingTypes: 1,
-  routines: 3,
-  planDays: 7,
-  pollModes: false,
-  pollAssist: false,
-  bookingApproval: false,
-  channels: false,
-  apiKeys: false,
-  mobileExtras: false,
-};
-const billing = (over: object = {}): object => ({
-  enabled: true,
-  tier: 'free',
-  limits: free,
-  subscription: null,
-  family: null,
-  trialEligible: true,
-  web: true,
-  ...over,
-});
 
 let went: string[] = [];
 const leave = leaveFor.page;
@@ -54,7 +18,7 @@ describe('settings: plan', () => {
   test('a free account buys Pro yearly', async () => {
     const posted: unknown[] = [];
     renderApp('/settings?tab=plan', async (url, req) => {
-      if (url.pathname === '/api/billing') return json(billing());
+      if (url.pathname === '/api/billing') return json(billingBody());
       if (url.pathname === '/api/billing/checkout') {
         posted.push(await req.json());
         return json({ url: 'https://pay.example/c' });
@@ -73,9 +37,9 @@ describe('settings: plan', () => {
     renderApp('/settings?tab=plan', (url, req) => {
       if (url.pathname === '/api/billing')
         return json(
-          billing({
+          billingBody({
             tier: 'family',
-            limits: paid,
+            limits: paidLimits,
             family: 'owner',
             subscription: {
               provider: 'stripe',
@@ -106,7 +70,7 @@ describe('settings: plan', () => {
   test('no Plan tab when the instance has no paid plans', async () => {
     renderApp('/settings', (url, req) =>
       url.pathname === '/api/billing'
-        ? json(billing({ enabled: false, limits: paid, web: false }))
+        ? json(billingBody({ enabled: false, limits: paidLimits, web: false }))
         : signedIn(url, req),
     );
     expect(await screen.findByRole('tab', { name: 'General' })).toBeTruthy();
@@ -116,7 +80,7 @@ describe('settings: plan', () => {
   test('a free account sees the lock in place of API keys', async () => {
     renderApp('/settings?tab=developer', (url, req) =>
       url.pathname === '/api/billing'
-        ? json(billing())
+        ? json(billingBody())
         : url.pathname === '/api/api-keys'
           ? json({ keys: [] })
           : signedIn(url, req),
@@ -124,5 +88,25 @@ describe('settings: plan', () => {
     expect(await screen.findByText('API keys and the assistant connection are part of Pro.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'See plans' }).getAttribute('href')).toBe('/settings?tab=plan');
     expect(screen.queryByRole('button', { name: 'Create key' })).toBeNull();
+  });
+
+  test('an invite link read signed out asks to sign in first', async () => {
+    renderApp('/family/join?token=abc', (url, req) =>
+      url.pathname === '/api/auth/get-session' ? json(null) : signedIn(url, req),
+    );
+    expect(await screen.findByText(/with the email address the invite was sent to/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in');
+  });
+
+  test('a signed-in invitee takes the seat', async () => {
+    const posted: unknown[] = [];
+    renderApp('/family/join?token=abc', async (url, req) => {
+      if (url.pathname !== '/api/billing/family/join') return signedIn(url, req);
+      posted.push(await req.json());
+      return new Response(null, { status: 204 });
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Take the seat' }));
+    expect(await screen.findByText("You're in the family.")).toBeTruthy();
+    expect(posted).toEqual([{ token: 'abc' }]);
   });
 });

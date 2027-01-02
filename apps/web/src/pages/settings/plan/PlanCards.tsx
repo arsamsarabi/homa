@@ -47,7 +47,10 @@ export function PlanCards(p: PlanCardsProps): JSX.Element {
                   )}
                 </Stack>
                 <Button loading={p.busy} onClick={(): void => p.onPick(tier)}>
-                  {t(p.current ? 'billing.switch' : 'billing.buy', { plan })}
+                  {/* The plan in hand: only the billing period can change. */}
+                  {tier === p.current
+                    ? t(`billing.billed.${p.interval}`)
+                    : t(p.current ? 'billing.switch' : 'billing.buy', { plan })}
                 </Button>
               </Stack>
             </Card>
