@@ -4,6 +4,7 @@
 // bookings), so two guests racing for one time get one booking and one 409. A pending booking is a
 // tentative hold (repo.listHolds) until the owner answers, or the job expires it after 48 hours.
 // Emails go out after the transaction commits; a failed email is logged and never fails the request.
+
 import {
   type BookingRules,
   bookableSlots,
@@ -20,6 +21,7 @@ import { createEvent, deleteEvent } from '@/calendar/events-service';
 import type { EmailLanguage } from '@/email/layout';
 import { errorFields, log } from '@/log';
 import { type Mail, notify } from '@/reminders';
+import { servedTypeIds } from './booking-types-service';
 import { bookingWhen, type GuestMailKind, guestBookingEmail, type OwnerMailKind, ownerBookingEmail } from './emails';
 import {
   answerUrls,
@@ -73,6 +75,8 @@ export async function publicType(
 ): Promise<{ type: repo.BookingTypeRow; ownerName: string }> {
   const found = await repo.findPublicBookingType(db, username, slug);
   if (!found) throw new NotFoundError();
+  // A page over the owner's plan looks like no page at all.
+  if (!(await servedTypeIds(db, found.type.userId)).has(found.type.id)) throw new NotFoundError();
   return found;
 }
 

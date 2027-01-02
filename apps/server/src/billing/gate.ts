@@ -53,6 +53,14 @@ export async function hasAccountRoom(db: Executor, userId: string): Promise<bool
   return max === null || (await accountCount(db, userId)) < max;
 }
 
+/** The owner's connected accounts that are over the plan: they stop syncing and turn read-only. */
+export async function pausedConnectionIds(db: Executor, userId: string): Promise<Set<string>> {
+  if (!billing) return new Set();
+  const accounts = (await repo.listConnections(db, userId)).filter((c) => c.provider !== 'ics');
+  const active = await activeIds(db, userId, 'connections', accounts);
+  return new Set(accounts.filter((c) => !active.has(c.id)).map((c) => c.id));
+}
+
 /** Of `rows` (oldest first), the ids that still work under the plan. */
 export async function activeIds(
   db: Executor,

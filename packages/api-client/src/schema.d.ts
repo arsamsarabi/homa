@@ -393,7 +393,7 @@ export interface paths {
         };
         /**
          * Where Google sends the user back
-         * @description Saves the account without calendars and redirects to /settings?google={connection id}, where the user chooses them; on failure to /settings?googleError=denied|state|failed.
+         * @description Saves the account without calendars and redirects to /settings?google={connection id}, where the user chooses them; on failure to /settings?googleError=denied|state|failed|limit (the plan’s accounts are full).
          */
         get: operations["googleCallback"];
         put?: never;
@@ -433,7 +433,7 @@ export interface paths {
         };
         /**
          * Where Microsoft sends the user back
-         * @description Saves the account without calendars and redirects to /settings?microsoft={connection id}, where the user chooses them; on failure to /settings?microsoftError=denied|state|failed.
+         * @description Saves the account without calendars and redirects to /settings?microsoft={connection id}, where the user chooses them; on failure to /settings?microsoftError=denied|state|failed|limit (the plan’s accounts are full).
          */
         get: operations["microsoftCallback"];
         put?: never;
@@ -1995,6 +1995,11 @@ export interface components {
             name: string;
             color?: string;
         };
+        PlanError: components["schemas"]["Error"] & {
+            /** @enum {string} */
+            code: "plan_required";
+            feature: string;
+        };
         CalendarPatch: {
             name?: string;
             color?: string;
@@ -2603,6 +2608,8 @@ export interface components {
             id: string;
             /** @enum {string} */
             provider: "ics" | "caldav" | "google" | "microsoft";
+            /** @description Over your plan: not synced, and its calendars are read-only */
+            paused: boolean;
             /** @description The account, such as "ada on caldav.fastmail.com" or a Google or Microsoft email; null for ICS feeds */
             label: string | null;
             /** @description Travel time syncs with the provider (iCloud); elsewhere it's kept only in Homa */
@@ -3431,6 +3438,8 @@ export interface components {
             nextRun: components["schemas"]["RoutineRun"];
             /** @description Sessions this week is short of the target (no room) */
             unplacedThisWeek: number;
+            /** @description Over your plan: no new sessions are placed */
+            overLimit: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -3833,6 +3842,8 @@ export interface components {
             enabled: boolean;
             /** Format: uuid */
             id: string;
+            /** @description Over your plan: the public page answers 404 */
+            overLimit: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -4203,6 +4214,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Needs a paid plan */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanError"];
+                };
+            };
             /** @description Not allowed (or a read-only calendar) */
             403: {
                 headers: {
@@ -4474,6 +4494,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Needs a paid plan */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanError"];
+                };
+            };
             /** @description Not allowed (or a read-only calendar) */
             403: {
                 headers: {
@@ -4565,6 +4594,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Needs a paid plan */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanError"];
                 };
             };
             /** @description Not allowed (or a read-only calendar) */
@@ -5018,6 +5056,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Needs a paid plan */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanError"];
                 };
             };
             /** @description Not allowed (or a read-only calendar) */
@@ -9537,6 +9584,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Needs a paid plan */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanError"];
                 };
             };
             /** @description Not allowed (or a read-only calendar) */

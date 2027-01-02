@@ -1,8 +1,10 @@
 // Placing a routine's runs (8a): fill this week and next up to the target, in the user's free
 // time, as ordinary events made through the event service (reminders, cache, sync-out).
 // See docs/design/phase-8a-routines.md ("Placing runs").
+
 import { type Interval, placeRuns, type Run, weekOf } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
+import { activeIds } from '@/billing';
 import { getAvailability } from '@/calendar/availability-service';
 import { createEvent } from '@/calendar/events-service';
 import { errorFields, log } from '@/log';
@@ -52,6 +54,8 @@ async function placeLocked(
 ): Promise<number> {
   const r = await repo.findOwnedRoutine(db, userId, routineId);
   if (!r || r.pausedAt || r.archivedAt || !r.calendarId) return 0;
+  const live = (await repo.listRoutines(db, userId)).filter((x) => !x.pausedAt && !x.archivedAt);
+  if (!(await activeIds(db, userId, 'routines', live)).has(r.id)) return 0;
   await repo.skipOrphanRuns(db, userId, now);
   const tz = r.tz;
   const weekStartDay = await weekStartOf(db, userId);

@@ -1,8 +1,9 @@
 // Connections to external calendars. User-facing reads and deletes filter by owner; the sync
 // worker reads and claims by id.
-import { and, asc, eq, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, lt, not, or, type SQL, sql } from 'drizzle-orm';
 import type { Executor } from '../client';
 import { type ConnectionProvider, type ConnectionStatus, connections } from '../schema';
+import { liveRow } from './billing';
 
 export type ConnectionRow = typeof connections.$inferSelect;
 
@@ -81,8 +82,27 @@ export async function finishSync(
     .where(eq(connections.id, id));
 }
 
+/** Account connections past a free owner's allowance, newest first (family members are covered). */
+const overPlan = (allowed: number): SQL => sql`${connections.id} in (
+  select r.id from (
+    select id, owner_user_id, row_number() over (partition by owner_user_id order by created_at, id) as rn
+    from connections where provider <> 'ics'
+  ) r
+  where r.rn > ${allowed}
+    and not exists (select 1 from subscriptions where subscriptions.user_id = r.owner_user_id and ${liveRow})
+    and not exists (
+      select 1 from family_members f join subscriptions on subscriptions.user_id = f.owner_id
+      where f.member_id = r.owner_user_id and subscriptions.tier = 'family' and ${liveRow})
+)`;
+
 /** Ids of connections last synced before `before` (or never), oldest first, that no sync holds. */
-export const listDueConnections = (db: Executor, before: Date, limit: number): Promise<{ id: string }[]> =>
+export const listDueConnections = (
+  db: Executor,
+  before: Date,
+  limit: number,
+  /** With billing on, how many accounts a free owner keeps; the rest are skipped. */
+  freeAccounts?: number,
+): Promise<{ id: string }[]> =>
   db
     .select({ id: connections.id })
     .from(connections)
@@ -90,10 +110,16 @@ export const listDueConnections = (db: Executor, before: Date, limit: number): P
       and(
         isNull(connections.syncStartedAt),
         or(isNull(connections.lastSyncedAt), lt(connections.lastSyncedAt, before)),
+        freeAccounts === undefined ? undefined : not(overPlan(freeAccounts)),
       ),
     )
     .orderBy(sql`${connections.lastSyncedAt} asc nulls first`)
     .limit(limit);
+
+export async function findConnectionOwner(db: Executor, id: string): Promise<string | undefined> {
+  const [row] = await db.select({ owner: connections.ownerUserId }).from(connections).where(eq(connections.id, id));
+  return row?.owner;
+}
 
 /** Releases a push-only claim without touching the status or the last sync time. */
 export async function releaseConnection(db: Executor, id: string): Promise<void> {

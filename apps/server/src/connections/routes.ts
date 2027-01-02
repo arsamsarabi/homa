@@ -182,9 +182,10 @@ const r = {
   }),
 };
 
-const connectionOut = ({ connection: c, calendars }: service.ConnectionView): z.infer<typeof Connection> => ({
+const connectionOut = ({ connection: c, calendars, paused }: service.ConnectionView): z.infer<typeof Connection> => ({
   id: c.id,
   provider: c.provider,
+  paused,
   label: c.label,
   // shortcut: the CalDAV host is read from the label ("ada on caldav.icloud.com"), since the server
   // URL is encrypted; store the host in its own column if a provider needs more than the host.

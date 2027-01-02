@@ -210,6 +210,31 @@
           "name"
         ]
       },
+      "PlanError": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "plan_required"
+                ]
+              },
+              "feature": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "feature"
+            ]
+          }
+        ]
+      },
       "CalendarPatch": {
         "type": "object",
         "properties": {
@@ -2034,6 +2059,10 @@
               "microsoft"
             ]
           },
+          "paused": {
+            "type": "boolean",
+            "description": "Over your plan: not synced, and its calendars are read-only"
+          },
           "label": {
             "type": [
               "string",
@@ -2097,6 +2126,7 @@
         "required": [
           "id",
           "provider",
+          "paused",
           "label",
           "syncsTravel",
           "status",
@@ -5041,6 +5071,10 @@
             "type": "integer",
             "description": "Sessions this week is short of the target (no room)"
           },
+          "overLimit": {
+            "type": "boolean",
+            "description": "Over your plan: no new sessions are placed"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -5071,6 +5105,7 @@
           "stats",
           "nextRun",
           "unplacedThisWeek",
+          "overLimit",
           "createdAt",
           "updatedAt"
         ]
@@ -6434,6 +6469,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "overLimit": {
+            "type": "boolean",
+            "description": "Over your plan: the public page answers 404"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -6461,6 +6500,7 @@
           "requiresApproval",
           "enabled",
           "id",
+          "overLimit",
           "createdAt",
           "updatedAt"
         ]
@@ -7139,6 +7179,16 @@
               }
             }
           },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Not allowed (or a read-only calendar)",
             "content": {
@@ -7564,6 +7614,16 @@
               }
             }
           },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Not allowed (or a read-only calendar)",
             "content": {
@@ -7678,6 +7738,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
                 }
               }
             }
@@ -8260,6 +8330,16 @@
               }
             }
           },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Not allowed (or a read-only calendar)",
             "content": {
@@ -8569,7 +8649,7 @@
           "Connected calendars"
         ],
         "summary": "Where Google sends the user back",
-        "description": "Saves the account without calendars and redirects to /settings?google={connection id}, where the user chooses them; on failure to /settings?googleError=denied|state|failed.",
+        "description": "Saves the account without calendars and redirects to /settings?google={connection id}, where the user chooses them; on failure to /settings?googleError=denied|state|failed|limit (the plan’s accounts are full).",
         "parameters": [
           {
             "schema": {
@@ -8684,7 +8764,7 @@
           "Connected calendars"
         ],
         "summary": "Where Microsoft sends the user back",
-        "description": "Saves the account without calendars and redirects to /settings?microsoft={connection id}, where the user chooses them; on failure to /settings?microsoftError=denied|state|failed.",
+        "description": "Saves the account without calendars and redirects to /settings?microsoft={connection id}, where the user chooses them; on failure to /settings?microsoftError=denied|state|failed|limit (the plan’s accounts are full).",
         "parameters": [
           {
             "schema": {
@@ -14020,6 +14100,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Needs a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanError"
                 }
               }
             }

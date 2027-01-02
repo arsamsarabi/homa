@@ -5,6 +5,7 @@ export {
   hasAccountRoom,
   limitsFor,
   type Plan,
+  pausedConnectionIds,
   requireFeature,
   requireRoom,
   setBilling,

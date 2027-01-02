@@ -6,14 +6,17 @@ import { repo, schema } from '@homa/db';
 import { eq } from 'drizzle-orm';
 import { createKey } from '@/api-keys/api-keys-service';
 import { createBookingType, updateBookingType } from '@/booking/booking-types-service';
+import { publicType } from '@/booking/bookings-service';
 import { BookingTypeInput } from '@/booking/schemas';
 import { loadConfig } from '@/config';
+import { listConnections, syncNow } from '@/connections/connections-service';
 import { createApp } from '@/http';
 import { confirmPlan, previewPlan } from '@/plan/plan-service';
 import { createPoll, suggest, updatePoll } from '@/polls/polls-service';
 import { PollInput, SuggestInput } from '@/polls/schemas';
 import { notifySettingsFrom } from '@/reminders';
-import { createRoutine, updateRoutine } from '@/routines/routines-service';
+import { deliveriesFor } from '@/reminders/channels';
+import { createRoutine, listRoutines, replaceRuns, updateRoutine } from '@/routines/routines-service';
 import { freshDb, testAuth, testDatabaseUrl } from '@/testing';
 import { setBilling } from './gate';
 
@@ -61,6 +64,8 @@ describe.skipIf(!testDatabaseUrl)('plan gates', () => {
       status: 'active',
       occurredAt: new Date(),
     });
+  /** The plan lapses. */
+  const lapse = (userId: string) => repo.endSubscription(t.db, 'grant', userId, new Date(Date.now() + 1000));
   /** The feature a call was refused for, or null when the plan let it through. */
   const refused = (run: () => Promise<unknown>) =>
     run().then(
@@ -108,6 +113,95 @@ describe.skipIf(!testDatabaseUrl)('plan gates', () => {
       label: 'x',
     });
   const caldav = { serverUrl: 'http://127.0.0.1:9', username: 'a', password: 'b' };
+
+  test('after a downgrade, the newest account stops syncing and takes no writes', async () => {
+    const me = await account();
+    await pay(me.id);
+    const rows = [];
+    // One at a time: created_at decides which ones the plan keeps.
+    for (let i = 0; i < 3; i++) rows.push(await connect(me.id, 'caldav'));
+    const third = rows[2]?.id ?? '';
+    const calendar = await repo.insertCalendar(t.db, me.id, {
+      name: 'Work',
+      color: '#000000',
+      connectionId: third,
+      readOnly: false,
+    });
+    const event = {
+      calendarId: calendar.id,
+      summary: 'x',
+      start: `${day(3)}T10:00:00Z`,
+      end: `${day(3)}T11:00:00Z`,
+      allDay: false,
+      tz: 'Europe/London',
+    };
+    const add = (calendarId: string) => req('POST', '/api/events', { cookie: me.cookie }, { ...event, calendarId });
+    const native = await add(me.calendarId);
+    expect(native.status).toBe(201);
+    expect((await add(calendar.id)).status).toBe(201);
+
+    const due = async () =>
+      (await repo.listDueConnections(t.db, new Date(Date.now() + 60_000), 1000, 2)).map((c) => c.id);
+    await lapse(me.id);
+    expect(await due()).toContain(rows[0]?.id as string);
+    expect(await due()).not.toContain(third);
+    expect((await listConnections(t.db, me.id)).map((c) => c.paused)).toEqual([false, false, true]);
+    expect(await refused(() => syncNow(t.db, { key: Buffer.alloc(32, 1) } as never, me.id, third))).toBe('connections');
+    expect((await add(calendar.id)).status).toBe(403);
+    const moved = await req(
+      'PATCH',
+      `/api/events/${native.body.id}`,
+      { cookie: me.cookie },
+      { calendarId: calendar.id },
+    );
+    expect(moved.status).toBe(403);
+    expect(await refused(() => routine(me.id, calendar.id)).catch((e) => e.name)).toBe('ReadOnlyError');
+
+    await pay(me.id);
+    await repo.upsertSubscription(t.db, {
+      userId: me.id,
+      source: 'grant',
+      externalId: me.id,
+      tier: 'pro',
+      status: 'active',
+      occurredAt: new Date(Date.now() + 5000),
+    });
+    expect(await due()).toContain(third);
+    expect((await add(calendar.id)).status).toBe(201);
+  });
+
+  test('after a downgrade, the newest routine places nothing and the newest booking page is gone', async () => {
+    const me = await account();
+    await pay(me.id);
+    await createBookingType(t.db, me.id, booking(me.calendarId));
+    const second = await createBookingType(t.db, me.id, booking(me.calendarId));
+    const routines = [];
+    for (let i = 0; i < 4; i++) routines.push(await routine(me.id, me.calendarId));
+    const last = routines[3]?.id ?? '';
+    await repo.setUsernameIfUnset(t.db, me.id, `gate${n}`);
+    const username = (await repo.findUsername(t.db, me.id)) ?? '';
+    expect((await publicType(t.db, username, second.slug)).type.id).toBe(second.id);
+
+    await lapse(me.id);
+    expect((await listRoutines(t.db, me.id)).map((r) => r.overLimit)).toEqual([false, false, false, true]);
+    expect((await replaceRuns(t.db, me.id, last)).nextRun).toBeNull();
+    await expect(publicType(t.db, username, second.slug)).rejects.toThrow();
+    const types = await req('GET', '/api/booking-types', { cookie: me.cookie });
+    expect((types.body as unknown as Json[]).map((b) => b.overLimit)).toEqual([false, true]);
+  });
+
+  test('after a downgrade, only email channels are delivered', async () => {
+    const me = await account();
+    await pay(me.id);
+    const add = (body: Json) => req('POST', '/api/notification-channels', { cookie: me.cookie }, body);
+    await repo.insertChannel(t.db, { ownerUserId: me.id, kind: 'email', name: 'e' });
+    await add({ kind: 'webhook', name: 'h', url: 'https://example.com/hook' });
+    const note = { id: crypto.randomUUID(), ownerUserId: me.id, eventId: null, taskId: null, pollId: null };
+    const count = async () => (await deliveriesFor(t.db, [note])).length;
+    expect(await count()).toBe(2);
+    await lapse(me.id);
+    expect(await count()).toBe(1);
+  });
 
   beforeAll(async () => {
     t = await freshDb();

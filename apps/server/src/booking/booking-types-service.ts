@@ -11,15 +11,21 @@ import {
 } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
 import type { z } from '@hono/zod-openapi';
-import { requireFeature, requireRoom } from '@/billing';
+import { activeIds, pausedConnectionIds, requireFeature, requireRoom } from '@/billing';
 import type { BookingTypeInput, BookingTypePatch } from './schemas';
+
+/** Of the owner's booking pages, the ids the plan still serves (the oldest). */
+export const servedTypeIds = async (db: Executor, userId: string): Promise<Set<string>> =>
+  activeIds(db, userId, 'bookingTypes', await repo.listOwnedBookingTypes(db, userId));
 
 export const listBookingTypes = (db: Db, userId: string): Promise<repo.BookingTypeRow[]> =>
   repo.listOwnedBookingTypes(db, userId);
 
 async function checkCalendar(db: Executor, userId: string, calendarId: string): Promise<void> {
   const cal = await repo.findOwnedCalendar(db, userId, calendarId);
-  if (!cal || cal.readOnly) throw new ValidationError('Pick one of your own calendars that you can add events to');
+  const paused = cal?.connectionId && (await pausedConnectionIds(db, userId)).has(cal.connectionId);
+  if (!cal || cal.readOnly || paused)
+    throw new ValidationError('Pick one of your own calendars that you can add events to');
 }
 
 async function checkSlug(db: Executor, userId: string, slug: string, exceptId?: string): Promise<void> {

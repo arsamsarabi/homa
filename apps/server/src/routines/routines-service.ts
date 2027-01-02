@@ -12,7 +12,7 @@ import {
   weekOf,
 } from '@homa/core';
 import { type Db, type Executor, repo } from '@homa/db';
-import { requireRoom } from '@/billing';
+import { activeIds, requireRoom } from '@/billing';
 import { requireEditCalendar } from '@/calendar/calendars-service';
 import { deleteEvent, setEventReminders, updateEvent } from '@/calendar/events-service';
 import { placeRoutine, toRun, weekStartOf } from './placing';
@@ -28,6 +28,8 @@ export type RoutineView = repo.RoutineRow & {
   stats: RoutineStats;
   /** The next open run that hasn't ended. */
   nextRun: repo.RunRow | null;
+  /** Over the plan's allowance: no new sessions are placed. */
+  overLimit: boolean;
   /** Runs this week is short of its target: "Couldn't fit 1 run this week". */
   unplacedThisWeek: number;
 };
@@ -72,12 +74,15 @@ async function views(
     rows.map((r) => r.id),
   );
   const weekStartDay = await weekStartOf(db, userId);
+  const live = (await repo.listRoutines(db, userId)).filter((r) => !r.pausedAt && !r.archivedAt);
+  const active = await activeIds(db, userId, 'routines', live);
   return rows.map((r) => {
     const own = runs.filter((x) => x.routineId === r.id);
     const thisWeek = weekOf(now, weekStartDay, r.tz);
     const inThisWeek = own.filter((x) => weekOf(x.startsAt, weekStartDay, r.tz).equals(thisWeek)).length;
     return {
       ...r,
+      overLimit: !r.pausedAt && !r.archivedAt && !active.has(r.id),
       stats: routineStats(own.map(toRun), r.perWeek, weekStartDay, r.tz, now),
       nextRun: own.find((x) => x.status === 'open' && x.endsAt > now) ?? null,
       unplacedThisWeek: r.pausedAt || r.archivedAt ? 0 : Math.max(0, r.perWeek - inThisWeek),
