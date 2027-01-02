@@ -110,6 +110,16 @@ const Env = z
       .enum(['true', 'false'])
       .default('true')
       .transform((v) => v === 'true'),
+    // The hosted instance sells plans: with this on, free accounts have limits. Off (self-hosted): no limits.
+    HOMA_BILLING: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+    // Strangers share the instance: people are listed only when linked to you, or found by exact email.
+    HOMA_PRIVATE_DIRECTORY: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
     // A public demo: everyone shares one seeded account, and nothing leaves the server (no email,
     // channels, push or connected calendars). Wipes nothing by itself; see docs/self-hosting/demo.md.
     HOMA_DEMO: z
